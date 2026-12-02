@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Pages 소스가 '브랜치에서 배포'로 남아 있으면 그 배포가 끝난 뒤 다시 덮어써서
+  # 항상 빌드 결과가 최종 배포가 되게 한다.
+  workflow_run:
+    workflows: ["pages build and deployment"]
+    types: [completed]
 
 permissions:
   contents: read
