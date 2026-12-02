@@ -1,16 +1,17 @@
 "use client";
 import clsx from "clsx";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
-  CalendarDays, Home, Users, LayoutGrid, DoorOpen, BarChart3, Bell, ClipboardList, Menu, X, ChevronsUpDown, PanelLeftDashed, Settings,
+  CalendarDays, Home, Users, LayoutGrid, DoorOpen, BarChart3, Bell, ClipboardList, Menu, X, PanelLeftDashed, LogOut,
 } from "lucide-react";
 import { LogoMark } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 import { NOW } from "@/lib/mock";
+import { Role, clearRole, getRole } from "@/lib/session";
 
-export type Role = "teacher" | "student" | "parent" | "director";
+export type { Role };
 export const ROLE_LABEL: Record<Role, string> = { teacher: "선생님", student: "학생", parent: "학부모", director: "원장" };
 const ROLE_USER: Record<Role, string> = { teacher: "김서연", student: "정하윤", parent: "정하윤 보호자", director: "오정민" };
 
@@ -60,9 +61,26 @@ export function AppShell({
   role, page, children, productMenu,
 }: { role: Role; page: string; children: React.ReactNode; productMenu?: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const groups = NAV[role];
   const active = activeHref(pathname, groups);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [allowed, setAllowed] = useState(false);
+
+  // 로그인한 계정의 역할 화면만 연다. 로그인 전이면 로그인으로, 다른 역할이면 자기 화면으로.
+  useEffect(() => {
+    const signedIn = getRole();
+    if (!signedIn) router.replace("/login");
+    else if (signedIn !== role) router.replace(`/${signedIn}`);
+    else setAllowed(true);
+  }, [role, router]);
+
+  const logout = () => {
+    clearRole();
+    router.replace("/login");
+  };
+
+  if (!allowed) return <div className="h-dvh bg-background" />;
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background">
@@ -80,33 +98,20 @@ export function AppShell({
             <span className="rounded-full border border-border-strong px-1.5 text-[10px] leading-4 text-foreground-lighter">목업</span>
           </span>
           <Divider className="hidden sm:block" />
-          <details className="group relative">
-            <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-md px-1.5 py-1 text-foreground hover:bg-surface-300 [&::-webkit-details-marker]:hidden">
-              <span className="text-foreground-light">{ROLE_LABEL[role]}</span>
-              <span className="hidden sm:inline">{ROLE_USER[role]}</span>
-              <ChevronsUpDown size={14} strokeWidth={STROKE} className="text-foreground-lighter" />
-            </summary>
-            <div className="absolute left-0 top-9 z-50 w-56 rounded-md border bg-background-alternative p-1 shadow-overlay">
-              <p className="px-2 py-1.5 text-xs text-foreground-lighter">역할 전환</p>
-              {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
-                <Link key={r} href={`/${r}`} className={clsx("flex items-center justify-between rounded px-2 py-1.5 text-sm hover:bg-surface-300", r === role ? "text-foreground" : "text-foreground-light")}>
-                  <span>{ROLE_LABEL[r]} <span className="text-foreground-lighter">· {ROLE_USER[r]}</span></span>
-                  {r === role && <span className="h-1.5 w-1.5 rounded-full bg-brand" />}
-                </Link>
-              ))}
-              <div className="my-1 h-px bg-border" />
-              <Link href="/login" className="block rounded px-2 py-1.5 text-sm text-foreground-light hover:bg-surface-300">로그아웃</Link>
-            </div>
-          </details>
+          <span className="flex items-center gap-1.5 px-1.5">
+            <span className="text-foreground-light">{ROLE_LABEL[role]}</span>
+            <span className="hidden text-foreground sm:inline">{ROLE_USER[role]}</span>
+          </span>
           <Divider />
           <span className="truncate text-foreground">{page}</span>
         </nav>
         <div className="flex items-center gap-2 pr-3">
           <span className="tabular hidden text-xs text-foreground-lighter lg:inline">{NOW.label} 16:40</span>
           <ThemeToggle />
-          <span className="flex h-[26px] w-[26px] items-center justify-center rounded-full border border-border-strong bg-surface-200 text-[11px] text-foreground-light">
-            {ROLE_USER[role].slice(0, 1)}
-          </span>
+          <button onClick={logout} className="inline-flex h-[26px] items-center gap-1.5 rounded-md px-2 text-xs text-foreground-lighter transition-colors hover:bg-surface-300 hover:text-foreground">
+            <LogOut size={14} strokeWidth={STROKE} />
+            <span className="hidden sm:inline">로그아웃</span>
+          </button>
         </div>
       </header>
 
@@ -120,9 +125,6 @@ export function AppShell({
                   {g.map((it) => <SideLink key={it.href} item={it} active={active === it.href} />)}
                 </ul>
               ))}
-              <ul className="mt-2 flex flex-col gap-0.5 border-t px-2 pt-2">
-                <SideLink item={{ href: "/login", label: "역할 선택", icon: Settings }} active={false} />
-              </ul>
             </nav>
             <div className="px-2 pb-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-md text-foreground-lighter"><PanelLeftDashed size={ICON} strokeWidth={STROKE} /></span>
