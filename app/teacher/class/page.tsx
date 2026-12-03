@@ -1,0 +1,138 @@
+"use client";
+import { Suspense, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import clsx from "clsx";
+import { Search, Table2 } from "lucide-react";
+import { AppShell, ProductMenuGroup, ProductMenuItem, STAFF } from "@/components/AppShell";
+import { Skeleton } from "@/components/common";
+import { Input, Select, Tabs } from "@/components/ui";
+import { supabase } from "@/lib/supabase";
+import { ClassRow, Student, useBase, useQuery } from "@/lib/data";
+import type { Profile } from "@/lib/session";
+import { StudentsTab } from "./StudentsTab";
+import { AttendanceTab } from "./AttendanceTab";
+import { LessonsTab } from "./LessonsTab";
+import { HomeworkTab } from "./HomeworkTab";
+import { WordsTab } from "./WordsTab";
+import { CreditsTab } from "./CreditsTab";
+import { NotesTab } from "./NotesTab";
+
+const TABS = [
+  { value: "students", label: "학생" },
+  { value: "attendance", label: "출결" },
+  { value: "lessons", label: "진도 · 숙제" },
+  { value: "homework", label: "원아워 · 독서" },
+  { value: "words", label: "단어시험" },
+  { value: "credits", label: "크레딧" },
+  { value: "notes", label: "상담" },
+] as const;
+type Tab = (typeof TABS)[number]["value"];
+
+export default function ClassPage() {
+  return <Suspense><ClassPageInner /></Suspense>;
+}
+
+function ClassPageInner() {
+  const params = useSearchParams();
+  const base = useBase();
+  const id = params.get("id");
+  const cls = base?.classes.find((c) => c.id === id);
+  return (
+    <AppShell roles={STAFF} page={cls?.name ?? "반"} productMenu={<ClassMenu current={id} />}>
+      {(me) => <ClassWorkspace me={me} classId={id} />}
+    </AppShell>
+  );
+}
+
+function ClassMenu({ current }: { current: string | null }) {
+  const base = useBase();
+  const [q, setQ] = useState("");
+  if (!base) return <div className="p-4"><Skeleton /></div>;
+  const groups = [
+    { title: "초등 월수금", list: base.classes.filter((c) => c.program === "elementary" && c.days === "MWF") },
+    { title: "초등 화목", list: base.classes.filter((c) => c.program === "elementary" && c.days === "TTH") },
+    { title: "중등", list: base.classes.filter((c) => c.program === "middle") },
+  ];
+  return (
+    <>
+      <div className="border-b px-3 py-3">
+        <div className="relative">
+          <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="반 검색" className="h-[26px] pl-7 text-xs" />
+        </div>
+      </div>
+      {groups.map((g) => {
+        const list = g.list.filter((c) => c.name.toLowerCase().includes(q.trim().toLowerCase()));
+        return list.length > 0 && (
+          <ProductMenuGroup key={g.title} title={g.title}>
+            {list.map((c) => (
+              <ProductMenuItem key={c.id} href={`/teacher/class?id=${c.id}`} active={c.id === current}>
+                <span className="flex items-center gap-2"><Table2 size={14} strokeWidth={1.5} className="shrink-0 text-foreground-lighter" />{c.name}</span>
+              </ProductMenuItem>
+            ))}
+          </ProductMenuGroup>
+        );
+      })}
+    </>
+  );
+}
+
+function ClassWorkspace({ me, classId }: { me: Profile; classId: string | null }) {
+  const base = useBase();
+  const router = useRouter();
+  const params = useSearchParams();
+  const tab = (params.get("tab") as Tab) || "students";
+  const cls = base?.classes.find((c) => c.id === classId);
+  const students = useQuery<Student[]>(
+    () => supabase.from("enrollments").select("students(*)").eq("class_id", classId ?? "")
+      .then(({ data, error }) => ({ data: (data ?? []).map((r) => (r as unknown as { students: Student }).students).filter(Boolean).sort((a, b) => a.name_ko.localeCompare(b.name_ko, "ko")), error })),
+    [classId]);
+
+  const homeroom = useMemo(() => base?.classes.filter((c) => c.homeroom_teacher_id === me.teacher_id) ?? [], [base, me.teacher_id]);
+  if (!base) return <div className="p-6"><Skeleton rows={6} /></div>;
+  if (!cls) {
+    const first = homeroom[0] ?? base.classes[0];
+    if (first) router.replace(`/teacher/class?id=${first.id}`);
+    return null;
+  }
+  const go = (t: Tab) => router.replace(`/teacher/class?id=${cls.id}&tab=${t}`);
+  const teacher = base.teachers.find((t) => t.id === cls.homeroom_teacher_id);
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="border-b px-4 pt-4 sm:px-6">
+        <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h1 className="text-xl text-foreground">{cls.name}</h1>
+          <span className="text-sm text-foreground-lighter">
+            {cls.program === "middle" ? "중등" : "초등"} · {cls.days} · 담임 {teacher?.name ?? "-"}{cls.room_id ? ` · ${cls.room_id}` : ""}{cls.reading_platform ? ` · 독서 ${cls.reading_platform}` : ""}
+          </span>
+          <div className="ml-auto lg:hidden">
+            <Select aria-label="반 선택" value={cls.id} onChange={(e) => router.replace(`/teacher/class?id=${e.target.value}&tab=${tab}`)} className="h-[26px] w-48 text-xs">
+              {base.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </Select>
+          </div>
+        </div>
+        <Tabs items={TABS.map((t) => ({ ...t }))} value={tab} onChange={go} className="border-b-0" />
+      </div>
+      <div className={clsx("min-h-0 flex-1 overflow-auto")}>
+        {students.loading ? <div className="p-6"><Skeleton rows={6} /></div> : (
+          <ClassTab tab={tab} cls={cls} students={students.data ?? []} me={me} reloadStudents={students.reload} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ClassTab({ tab, cls, students, me, reloadStudents }: { tab: Tab; cls: ClassRow; students: Student[]; me: Profile; reloadStudents: () => void }) {
+  const props = { cls, students, me };
+  switch (tab) {
+    case "attendance": return <AttendanceTab {...props} />;
+    case "lessons": return <LessonsTab {...props} />;
+    case "homework": return <HomeworkTab {...props} />;
+    case "words": return <WordsTab {...props} />;
+    case "credits": return <CreditsTab {...props} />;
+    case "notes": return <NotesTab {...props} />;
+    default: return <StudentsTab {...props} reload={reloadStudents} />;
+  }
+}
+

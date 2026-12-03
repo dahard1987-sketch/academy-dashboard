@@ -230,3 +230,13 @@ export function Table({ children, className }: { children: React.ReactNode; clas
     </div>
   );
 }
+
+/* ───────── Chip — Supabase 필터 칩 ───────── */
+export function Chip({ selected, className, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { selected?: boolean }) {
+  return (
+    <button type="button" aria-pressed={selected}
+      className={clsx("inline-flex h-[26px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs transition-colors",
+        selected ? "border-foreground-muted bg-surface-300 text-foreground" : "border-border-strong text-foreground-lighter hover:text-foreground", className)}
+      {...props} />
+  );
+}

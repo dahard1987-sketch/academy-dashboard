@@ -1,120 +1,168 @@
+"use client";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
 import clsx from "clsx";
-import { AppShell } from "@/components/AppShell";
-import { DayTimeline, SessionRow } from "@/components/Schedule";
-import { subjectTint } from "@/lib/subject";
-import { Admonition, Badge, Card, CardHeader, Meter, PageContainer, PageHeader, PageSection, Table, buttonClass } from "@/components/ui";
-import { DAYS, ME_TEACHER, NOW, attendanceFor, classOf, classes, findConflicts, fmt, homework, roomOf, sessions } from "@/lib/mock";
+import { ChevronRight } from "lucide-react";
+import { AppShell, STAFF } from "@/components/AppShell";
+import { DayStrip, dotOf } from "@/components/Timetable";
+import { Admonition, Card, CardHeader, EmptyState, PageContainer, PageHeader, PageSection, Table, buttonClass } from "@/components/ui";
+import { supabase } from "@/lib/supabase";
+import {
+  CalEvent, ClassRow, DAYS_OF, SLOT_SELECT, Slot, addDays, hhmm, mdLabel, startOfWeek, toMin, today, useBase, useQuery, weekdayOf,
+} from "@/lib/data";
+import { useNowMin } from "@/lib/useNow";
+import type { Profile } from "@/lib/session";
+import { EventBadge, Skeleton } from "@/components/common";
 
-export default function TeacherHome() {
-  const myClasses = classes.filter((c) => c.teacherId === ME_TEACHER);
-  const mine = sessions.filter((s) => classOf(s.classId).teacherId === ME_TEACHER);
-  const today = mine.filter((s) => s.day === NOW.day).sort((a, b) => a.start - b.start);
-  const live = today.find((s) => s.start <= NOW.minutes && NOW.minutes < s.end);
-  const next = today.find((s) => s.start > NOW.minutes);
-  const conflicts = findConflicts(sessions);
-  const myConflicts = mine.filter((s) => conflicts.has(s.id));
-  const students = myClasses.reduce((a, c) => a + c.studentIds.length, 0);
+export default function TeacherHomePage() {
+  return <AppShell roles={STAFF} page="홈">{(p) => <TeacherHome me={p} />}</AppShell>;
+}
+
+type Todo = { key: string; tone: "destructive" | "warning" | "note"; title: string; detail: string; href: string };
+
+function TeacherHome({ me }: { me: Profile }) {
+  const base = useBase();
+  const nowMin = useNowMin();
+  const day = today();
+  const wd = weekdayOf(day);
+  const tid = me.teacher_id;
+
+  const slots = useQuery<Slot[]>(() => supabase.from("timetable_slots").select(SLOT_SELECT).eq("teacher_id", tid ?? "").returns<Slot[]>(), [tid]);
+  const weekStart = startOfWeek(day);
+  const events = useQuery<CalEvent[]>(() => supabase.from("calendar_events").select("*")
+    .lte("start_date", addDays(weekStart, 6)).gte("end_date", weekStart).not("kind", "in", "(lesson_no,weekly_focus)").order("start_date").returns<CalEvent[]>(), [weekStart]);
+  const todos = useQuery<Todo[]>(async () => ({ data: await buildTodos(tid, day), error: null }), [tid, day]);
+
+  const classById = new Map(base?.classes.map((c) => [c.id, c]) ?? []);
+  const mine = slots.data ?? [];
+  const todaySlots = mine.filter((s) => s.weekday === wd && s.courses?.name !== undefined);
+  const live = todaySlots.find((s) => toMin(s.start_time) <= nowMin && nowMin < toMin(s.end_time));
+  const next = todaySlots.filter((s) => toMin(s.start_time) > nowMin).sort((a, b) => toMin(a.start_time) - toMin(b.start_time))[0];
+  const last = [...todaySlots].sort((a, b) => toMin(b.end_time) - toMin(a.end_time))[0];
+  const homeroom = base?.classes.filter((c) => c.homeroom_teacher_id === tid) ?? [];
+  const label = (s: Slot) => ({ title: classById.get(s.class_id)?.name ?? s.class_id, sub: `${s.courses?.name ?? ""}${s.room_id ? ` · ${s.room_id}` : ""}`, colorKey: s.class_id });
 
   return (
-    <AppShell role="teacher" page="홈">
-      <PageHeader
-        title="김서연 선생님"
-        description={NOW.label}
-        actions={<>
-          <Link href="/teacher/schedule" className={buttonClass("primary", "tiny")}>일정 편집</Link>
-        </>}
-      />
+    <>
+      <PageHeader title={`${me.display_name} 선생님`} description={mdLabel(day)}
+        actions={<Link href="/teacher/schedule" className={buttonClass("default", "tiny")}>시간표</Link>} />
       <PageContainer>
         <PageSection>
           <Card>
             <div className="grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              <Stat label="지금" value={live ? classOf(live.classId).name : "수업 없음"} sub={live ? `${roomOf(live.roomId).name} · ${fmt(live.end)} 종료` : undefined} dot={live ? "bg-success" : undefined} />
-              <Stat label="다음" value={next ? classOf(next.classId).name : "없음"} sub={next ? `${fmt(next.start)} · ${roomOf(next.roomId).name} · ${next.start - NOW.minutes}분 뒤` : undefined} />
-              <Stat label="종료" value={today.length ? fmt(today[today.length - 1].end) : "-"} />
+              <Stat label="지금" dot={!!live} value={live ? classById.get(live.class_id)?.name ?? "" : "수업 없음"} sub={live ? `${live.courses?.name ?? ""} · ~${hhmm(live.end_time)}` : undefined} />
+              <Stat label="다음" value={next ? classById.get(next.class_id)?.name ?? "" : "없음"} sub={next ? `${hhmm(next.start_time)} · ${next.room_id ?? ""} · ${toMin(next.start_time) - nowMin}분 뒤` : undefined} />
+              <Stat label="종료" value={last ? hhmm(last.end_time) : "-"} />
             </div>
             <div className="border-t px-5 pb-4 pt-3">
-              <DayTimeline list={today} />
+              {slots.loading ? <Skeleton /> : <DayStrip slots={todaySlots} label={label} nowMin={nowMin} />}
             </div>
           </Card>
-          {myConflicts.length > 0 && (
-            <Admonition type="destructive" title={`강의실 중복 ${myConflicts.length}건`}
-              actions={<Link href={`/teacher/schedule?focus=${myConflicts[0].id}`} className={buttonClass("default", "tiny")}>강의실 바꾸기</Link>}>
-              {myConflicts.map((s) => {
-                const other = sessions.find((o) => o.id !== s.id && o.day === s.day && o.roomId === s.roomId && o.start < s.end && s.start < o.end)!;
-                return <span key={s.id} className="block">{DAYS[s.day]} {fmt(s.start)} · {roomOf(s.roomId).name} · {classOf(s.classId).name} / {classOf(other.classId).name}</span>;
-              })}
-            </Admonition>
+        </PageSection>
+
+        <PageSection title="할 일">
+          {todos.loading ? <Skeleton /> : (todos.data?.length ?? 0) === 0 ? (
+            <EmptyState title="밀린 기록 없음" />
+          ) : (
+            <div className="space-y-2">
+              {todos.data!.map((t) => (
+                <Admonition key={t.key} type={t.tone} title={t.title}
+                  actions={<Link href={t.href} className={buttonClass("default", "tiny")}>열기</Link>}>{t.detail}</Admonition>
+              ))}
+            </div>
           )}
         </PageSection>
 
-        <PageSection title="내 반">
+        <PageSection title="담임반">
           <Card>
-            <Table>
-              <thead><tr><th>반</th><th>요일</th><th className="w-48">인원</th><th className="text-right">출석률</th><th className="w-8" /></tr></thead>
-              <tbody>
-                {myClasses.map((c) => {
-                  const r = (c.studentIds.length / c.capacity) * 100;
-                  const att = c.studentIds.flatMap((s) => attendanceFor(s, c.id));
-                  const rate = Math.round((att.filter((a) => a === "present").length / att.length) * 100);
-                  return (
-                    <tr key={c.id} className="cursor-pointer">
-                      <td><Link href={`/teacher/classes/${c.id}`} className="flex items-center gap-2 text-foreground"><span className={clsx("h-2 w-2 rounded-full", subjectTint[c.subject].dot)} />{c.name}</Link></td>
-                      <td className="text-foreground-light">{[...new Set(sessions.filter((s) => s.classId === c.id).map((s) => DAYS[s.day]))].join(" · ")}</td>
-                      <td>
-                        <div className="flex items-center gap-3">
-                          <Meter value={r} tone={r >= 100 ? "destructive" : r >= 90 ? "warning" : "brand"} className="flex-1" />
-                          <span className="tabular w-12 text-right text-xs text-foreground-light">{c.studentIds.length}/{c.capacity}</span>
-                        </div>
-                      </td>
-                      <td className="tabular text-right text-foreground-light">{rate}%</td>
-                      <td><Link href={`/teacher/classes/${c.id}`} aria-label={`${c.name} 열기`}><ChevronRight size={14} className="text-foreground-muted" /></Link></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </Table>
-          </Card>
-        </PageSection>
-
-        <PageSection title="이번 주">
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card>
-              <CardHeader title="과제" />
+            {homeroom.length === 0 ? <p className="px-5 py-6 text-sm text-foreground-lighter">담임반 없음</p> : (
               <ul className="divide-y">
-                {homework.filter((h) => classOf(h.classId).teacherId === ME_TEACHER).map((h) => (
-                  <li key={h.id} className="flex items-center gap-3 px-5 py-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm text-foreground">{h.title}</p>
-                      <p className="text-xs text-foreground-lighter">{classOf(h.classId).name} · 마감 {h.due}</p>
-                    </div>
-                    <Badge tone="warning">채점 전</Badge>
+                {homeroom.map((c) => (
+                  <li key={c.id}>
+                    <Link href={`/teacher/class?id=${c.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-200">
+                      <span className={clsx("h-2 w-2 rounded-full", dotOf(c.id))} />
+                      <span className="min-w-0 flex-1 truncate text-sm text-foreground">{c.name}</span>
+                      <span className="text-xs text-foreground-lighter">{c.days} · {c.program === "middle" ? "중등" : "초등"}</span>
+                      <ChevronRight size={14} className="text-foreground-muted" />
+                    </Link>
                   </li>
                 ))}
               </ul>
-            </Card>
-            <Card>
-              <CardHeader title="다가오는 수업" />
-              <div className="space-y-2 p-4">
-                {mine.filter((s) => s.day > NOW.day).sort((a, b) => a.day - b.day || a.start - b.start).slice(0, 4).map((s) => (
-                  <SessionRow key={s.id} s={s} showDay conflict={conflicts.has(s.id)} />
-                ))}
-              </div>
-            </Card>
-          </div>
+            )}
+          </Card>
+        </PageSection>
+
+        <PageSection title="이번 주 학원 일정">
+          <Card>
+            {events.loading ? <div className="p-5"><Skeleton /></div> : (
+              <Table>
+                <thead><tr><th>날짜</th><th>일정</th><th>구분</th></tr></thead>
+                <tbody>
+                  {(events.data ?? []).map((e) => (
+                    <tr key={e.id}>
+                      <td className="tabular whitespace-nowrap text-foreground-light">{mdLabel(e.start_date)}{e.end_date !== e.start_date && ` ~ ${mdLabel(e.end_date)}`}</td>
+                      <td className="text-foreground">{e.title}</td>
+                      <td><EventBadge kind={e.kind} /></td>
+                    </tr>
+                  ))}
+                  {(events.data ?? []).length === 0 && <tr><td colSpan={3} className="py-6 text-center text-foreground-lighter">일정 없음</td></tr>}
+                </tbody>
+              </Table>
+            )}
+          </Card>
         </PageSection>
       </PageContainer>
-    </AppShell>
+    </>
   );
 }
 
-function Stat({ label, value, sub, dot }: { label: string; value: string; sub?: string; dot?: string }) {
+function Stat({ label, value, sub, dot }: { label: string; value: string; sub?: string; dot?: boolean }) {
   return (
     <div className="px-5 py-4">
-      <p className="flex items-center gap-1.5 text-xs text-foreground-lighter">{dot && <span className={clsx("h-1.5 w-1.5 rounded-full", dot)} />}{label}</p>
+      <p className="flex items-center gap-1.5 text-xs text-foreground-lighter">{dot && <span className="h-1.5 w-1.5 rounded-full bg-success" />}{label}</p>
       <p className="tabular mt-1.5 truncate text-base text-foreground">{value}</p>
       {sub && <p className="tabular mt-0.5 truncate text-xs text-foreground-lighter">{sub}</p>}
     </div>
   );
+}
+
+/** 담임반 기준으로 비어 있는 기록을 찾는다 (반별 반복 대신 한꺼번에 조회) */
+async function buildTodos(tid: string | null, day: string): Promise<Todo[]> {
+  if (!tid) return [];
+  const { data: classes } = await supabase.from("classes").select("*").eq("homeroom_teacher_id", tid).order("sort").returns<ClassRow[]>();
+  const cids = (classes ?? []).map((c) => c.id);
+  if (!cids.length) return [];
+  const wd = weekdayOf(day);
+  const [enr, att, due, tests] = await Promise.all([
+    supabase.from("enrollments").select("class_id,student_id").in("class_id", cids),
+    supabase.from("attendance").select("class_id").in("class_id", cids).eq("date", day),
+    supabase.from("lesson_items").select("id,class_id,homework,homework_due").in("class_id", cids).not("homework", "is", null)
+      .lte("homework_due", day).gte("homework_due", addDays(day, -14)).order("homework_due", { ascending: false }),
+    supabase.from("word_tests").select("id,class_id,date,range").in("class_id", cids).lte("date", day).gte("date", addDays(day, -7)).order("date", { ascending: false }),
+  ]);
+  const sids = [...new Set((enr.data ?? []).map((e) => e.student_id))];
+  const [hw, wr, rd] = await Promise.all([
+    supabase.from("homework_records").select("lesson_item_id").in("lesson_item_id", (due.data ?? []).map((l) => l.id)),
+    supabase.from("word_test_results").select("test_id").not("score", "is", null).in("test_id", (tests.data ?? []).map((x) => x.id)),
+    wd === 5 ? supabase.from("reading_logs").select("student_id").in("student_id", sids).eq("recorded_on", day) : Promise.resolve({ data: [] as { student_id: string }[] }),
+  ]);
+  const cnt = <T,>(rows: T[] | null | undefined, f: (r: T) => boolean) => (rows ?? []).filter(f).length;
+  const out: Todo[] = [];
+  for (const c of classes ?? []) {
+    const members = (enr.data ?? []).filter((e) => e.class_id === c.id).map((e) => e.student_id);
+    const n = members.length;
+    if (!n) continue;
+    if (DAYS_OF[c.days].includes(wd)) {
+      const k = cnt(att.data, (a) => a.class_id === c.id);
+      if (k < n) out.push({ key: `att-${c.id}`, tone: "warning", title: `${c.name} 오늘 출결 ${k}/${n}`, detail: "출석 체크가 끝나지 않았습니다.", href: `/teacher/class?id=${c.id}&tab=attendance` });
+    }
+    const l = (due.data ?? []).find((x) => x.class_id === c.id && cnt(hw.data, (h) => h.lesson_item_id === x.id) < n);
+    if (l) out.push({ key: `hw-${l.id}`, tone: "warning", title: `${c.name} 교재 숙제 미입력`, detail: `${mdLabel(l.homework_due!)} 마감 · ${l.homework}`, href: `/teacher/class?id=${c.id}&tab=lessons` });
+    const w = (tests.data ?? []).find((x) => x.class_id === c.id && cnt(wr.data, (r) => r.test_id === x.id) < n);
+    if (w) out.push({ key: `wt-${w.id}`, tone: "warning", title: `${c.name} 단어시험 결과 미입력`, detail: `${mdLabel(w.date)} · ${w.range ?? ""}`, href: `/teacher/class?id=${c.id}&tab=words` });
+    if (wd === 5 && c.reading_platform) {
+      const k = cnt(rd.data, (r) => members.includes(r.student_id));
+      if (k < n) out.push({ key: `rd-${c.id}`, tone: "note", title: `${c.name} 금요일 확인`, detail: `독서(${c.reading_platform}) 권수 갱신 ${k}/${n}`, href: `/teacher/class?id=${c.id}&tab=homework` });
+    }
+  }
+  return out;
 }

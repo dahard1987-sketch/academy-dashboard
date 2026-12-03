@@ -1,29 +1,49 @@
-// 목업 로그인 상태. 서버가 없으므로 브라우저 저장소에 역할만 기억한다.
+"use client";
+import { useEffect, useState } from "react";
+import { supabase } from "./supabase";
+
 export type Role = "teacher" | "student" | "parent" | "director";
-const KEY = "mpick-role";
-const ROLES: Role[] = ["teacher", "student", "parent", "director"];
+export type Profile = {
+  user_id: string;
+  login_id: string;
+  role: Role;
+  display_name: string;
+  teacher_id: string | null;
+  student_id: string | null;
+};
 
-export function getRole(): Role | null {
-  try {
-    const v = localStorage.getItem(KEY);
-    return ROLES.includes(v as Role) ? (v as Role) : null;
-  } catch {
-    return null;
-  }
+let cached: Profile | null | undefined;
+
+export async function loadProfile(): Promise<Profile | null> {
+  const { data: s } = await supabase.auth.getSession();
+  if (!s.session) return (cached = null);
+  if (cached && cached.user_id === s.session.user.id) return cached;
+  const { data } = await supabase.from("profiles").select("*").eq("user_id", s.session.user.id).maybeSingle();
+  return (cached = (data as Profile) ?? null);
 }
 
-export function setRole(role: Role) {
-  try {
-    localStorage.setItem(KEY, role);
-  } catch {
-    /* 저장소를 못 쓰면 이번 이동에서만 유지된다 */
-  }
+export async function signOut() {
+  cached = null;
+  await supabase.auth.signOut();
 }
 
-export function clearRole() {
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    /* noop */
-  }
+/** 역할별 첫 화면 */
+export const homeOf = (role: Role) => (role === "director" ? "/director" : `/${role}`);
+
+/** 현재 로그인 프로필. undefined = 확인 중, null = 로그인 안 됨 */
+export function useProfile() {
+  const [profile, setProfile] = useState<Profile | null | undefined>(cached);
+  useEffect(() => {
+    let alive = true;
+    loadProfile().then((p) => alive && setProfile(p));
+    const { data } = supabase.auth.onAuthStateChange(() => {
+      cached = undefined;
+      loadProfile().then((p) => alive && setProfile(p));
+    });
+    return () => {
+      alive = false;
+      data.subscription.unsubscribe();
+    };
+  }, []);
+  return profile;
 }
