@@ -1,13 +1,14 @@
 "use client";
 import { Suspense, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import clsx from "clsx";
 import { Search, Table2 } from "lucide-react";
 import { AppShell, ProductMenuGroup, ProductMenuItem, STAFF } from "@/components/AppShell";
 import { Skeleton } from "@/components/common";
-import { Input, Select, Tabs } from "@/components/ui";
+import { Input, Select, Tabs, buttonClass } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
-import { ClassRow, Student, useBase, useQuery } from "@/lib/data";
+import { ClassRow, Student, today, useBase, useQuery } from "@/lib/data";
 import type { Profile } from "@/lib/session";
 import { StudentsTab } from "./StudentsTab";
 import { AttendanceTab } from "./AttendanceTab";
@@ -106,7 +107,8 @@ function ClassWorkspace({ me, classId }: { me: Profile; classId: string | null }
           <span className="text-sm text-foreground-lighter">
             {cls.program === "middle" ? "중등" : "초등"} · {cls.days} · 담임 {teacher?.name ?? "-"}{cls.room_id ? ` · ${cls.room_id}` : ""}{cls.reading_platform ? ` · 독서 ${cls.reading_platform}` : ""}
           </span>
-          <div className="ml-auto lg:hidden">
+          <Link href={`/print/handout?class=${encodeURIComponent(cls.id)}&month=${today().slice(0, 7)}`} target="_blank" className={clsx(buttonClass("default", "tiny"), "ml-auto")}>유인물 생성</Link>
+          <div className="lg:hidden">
             <Select aria-label="반 선택" value={cls.id} onChange={(e) => router.replace(`/teacher/class?id=${e.target.value}&tab=${tab}`)} className="h-[26px] w-48 text-xs">
               {base.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
