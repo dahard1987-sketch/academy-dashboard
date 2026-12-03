@@ -1,6 +1,6 @@
 // 목업 로그인 상태. 서버가 없으므로 브라우저 저장소에 역할만 기억한다.
 export type Role = "teacher" | "student" | "parent" | "director";
-const KEY = "hagwonplan-role";
+const KEY = "mpick-role";
 const ROLES: Role[] = ["teacher", "student", "parent", "director"];
 
 export function getRole(): Role | null {

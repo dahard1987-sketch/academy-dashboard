@@ -34,7 +34,7 @@ Next.js (App Router) + Tailwind CSS — 사용자 지정. 목업이므로 백엔
 - 보라색 십자 로고(첨부 이미지를 SVG로 벡터화)와 키 컬러 진보라 #613F80 필수.
 - 디자인 1순위: Figma subBase 커뮤니티 파일의 변수·컴포넌트(SUIT 폰트, surface/text/border 의미 토큰, Button·Tab·Chip·Section Message·Bottom Navigation 등).
 - 디자인 2순위: Supabase 공개 소스(apps/www, apps/studio, packages/ui)의 레이아웃·컴포넌트 패턴. Supabase 로고·카피 사용 금지.
-- 제품명: [추론] "학원플랜" (사용자 미지정, 임시명).
+- 제품명: "M-Pick" (사용자 지정).
 
 ## Evidence on Hand
 

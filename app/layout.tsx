@@ -3,7 +3,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 
 export const metadata: Metadata = {
-  title: "학원플랜 — 학원 일정 관리",
+  title: "M-Pick",
   description: "수업·강의실·반 편성을 한 화면에서 관리하는 학원 일정 대시보드 목업",
 };
 

@@ -146,7 +146,7 @@ export function AppShell({
           <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
           <aside className="absolute inset-y-0 left-0 flex w-72 flex-col border-r bg-background-sidebar shadow-overlay">
             <div className="flex h-12 items-center justify-between border-b px-3">
-              <span className="flex items-center gap-2 text-sm"><LogoMark className="h-5 w-5" />학원플랜</span>
+              <span className="flex items-center gap-2 text-sm"><LogoMark className="h-5 w-5" />M-Pick</span>
               <button onClick={() => setMobileOpen(false)} className="rounded-md p-1 text-foreground-lighter hover:bg-surface-300" aria-label="메뉴 닫기"><X size={18} /></button>
             </div>
             <nav className="flex-1 overflow-y-auto py-2" onClick={() => setMobileOpen(false)}>
