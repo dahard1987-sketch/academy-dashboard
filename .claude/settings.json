@@ -1,0 +1,5 @@
+{
+  "permissions": {
+    "allow": ["Bash", "Edit", "Write", "mcp__Supabase", "mcp__Google_Sheets", "Artifact"]
+  }
+}
