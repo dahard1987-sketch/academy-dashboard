@@ -117,6 +117,7 @@ export function lessonText(progress: string): { title: string; sub: string | nul
   let title = p.replace(/[“"][^”"\n]*[”"]/g, " ").replace(/[“”"]/g, "")
     .replace(/^(grammar|writing|listening|reading)\b\s*:?\s*(?=\S)(?!star\b)/i, "")
     .replace(/\b\d{2,3}-\d\b\s*:?/g, "")
+    .replace(/\s*\bFocus\s*\d+(?:\s*[-~–]\s*\d+)?/gi, "")
     .replace(/\bchapter\s*0*(\d+)/gi, "Ch. $1").replace(/\bCh\.\s*0*(\d+)/g, "Ch. $1")
     .replace(/\b(units?)\s*0*(\d+)\s*(?:~|&|–|-)\s*0*(\d+)/gi, (_, u: string, a: string, b: string) => `${u[0].toUpperCase()}${u.slice(1).toLowerCase()} ${a}-${b}`)
     .replace(/\bunit\.?\s*0*(\d+)(?!-)/gi, "Unit $1")
@@ -149,6 +150,7 @@ export function tidyHomework(raw: string | null): string | null {
   if (!t || /^(없음|none|-)$/i.test(t)) return null;
   t = tidyPages(t)
     .replace(/\s*선생님이\s*말해오는\s*페이지까지\s*풀기/g, " (선생님이 지정한 페이지)")
+    .replace(/선생님이\s*추가로\s*내준\s*숙제(?:\s*있으면\s*하기)?/g, "지정 숙제")
     .replace(/\s*있으면\s*하기/g, "")
     .replace(/원아워|\b1\s*hour\b/gi, ONEHOUR);
   return shortHomework(t);

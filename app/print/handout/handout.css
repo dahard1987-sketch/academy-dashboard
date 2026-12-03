@@ -97,7 +97,7 @@
 .ho .cls .p{color:var(--sub);font-weight:500}
 .ho .cls.sx .s{display:none}
 .ho .sv{--sc:var(--ink)}
-.ho .oh{height:1em;vertical-align:-.15em;margin-left:1px}
+.ho .oh{display:inline-block;height:1em;vertical-align:-.15em;margin-left:1px}
 .ho .bk{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;margin-right:2px}
 .ho .bk .bm{height:28px}.ho .bk .bw{height:19px}
 .ho .rp{font-weight:800;margin-right:4px}
