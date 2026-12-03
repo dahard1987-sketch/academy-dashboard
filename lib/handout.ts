@@ -20,7 +20,7 @@ export type HLesson = {
   teacher: string | null; teacherIdx: number; room: string | null;
   homework: string | null; due: string | null;
 };
-export type HRow = { date: string; newWeek: boolean; notes: string[]; test: { label: string | null; range: string } | null | "none"; cells: HLesson[][] };
+export type HRow = { date: string; newWeek: boolean; notes: string[]; test: { parts: { label: string | null; range: string }[] } | null | "none"; cells: HLesson[][] };
 export type HCol = { title: string; room: string | null };
 export type HHomework = { due: string; from: string; subj: Subj; label: string; teacher: string | null; teacherIdx: number; text: string; unit: string | null };
 
@@ -107,9 +107,11 @@ export function lessonText(progress: string): { title: string; sub: string | nul
   let p = lines.join("\n");
   // 쪽수가 하나면 회색 보조로 빼고, 여러 개면 제자리에 둔다
   const all = p.match(new RegExp(PAGES_RE.source, "gi")) ?? [];
-  const pg = all.length === 1 ? p.match(PAGES_RE) : null;
-  const sub = pg ? `pp. ${pg[1]}-${pg[2]}` : null;
-  if (pg) p = p.replace(pg[0], "");
+  // 끝에 붙은 쪽수 하나(뒤따르는 ", 86-87" 포함)만 회색 보조로 뺀다. 괄호 안·여러 개면 제자리
+  const END_RE = new RegExp(`\\s*${PAGES_RE.source}((?:\\s*,\\s*\\d+\\s*[~–-]\\s*\\d+)*)\\s*$`, "i");
+  const pg = all.length === 1 ? p.match(END_RE) : null;
+  const sub = pg ? `pp. ${pg[1]}-${pg[2]}${pg[3].replace(/\s*,\s*/g, ", ").replace(/\s*[~–-]\s*/g, "-")}` : null;
+  if (pg) p = p.slice(0, pg.index);
   else p = tidyPages(p);
   const q = p.match(/[“"]([^”"\n]+)[”"]/);
   let title: string;
@@ -165,6 +167,27 @@ const unitOf = (s: string) => {
 };
 
 /* ───────── 유인물 ───────── */
+/** 단어시험 범위 → [{교재, 범위}] — 칸 안에서 줄바꿈 없이 짧게 */
+export function testParts(raw: string): { label: string | null; range: string }[] {
+  const r = raw.replace(/\([^)]*\)?/g, " ").replace(/\*/g, "").replace(/\s+/g, " ").trim();
+  const parts = r.split(/\s*\/\s*/).filter(Boolean).map((p) => {
+    const idx = p.search(/:|\b(?:pages?|pp?\.)\s*:?\s*\d|\bday\s*\d/i);
+    let label: string | null = idx > 0 ? p.slice(0, idx).replace(/[\s:]+$/, "") : null;
+    let rest = (idx >= 0 ? p.slice(idx) : p).replace(/^:\s*/, "");
+    if (label) label = label.replace(/vocab(?:ulary|\.)?\s*book/i, "Voca").replace(/vocabulary/i, "Voca").replace(/\s{2,}/g, " ").trim() || null;
+    rest = rest.replace(/\bpages?\s*:?\s*/gi, "p. ").replace(/\s*\band\s*(?:p\.\s*)?/gi, ", ");
+    rest = tidyPages(rest).replace(/^p\. (\d+),/, "pp. $1,").replace(/\bday\s*(\d+)\s*[&,~-]\s*(\d+)/i, "Day $1&$2");
+    if (rest.length > 14) {
+      const m = rest.match(/pp?\. [\d,\- ]+\d/);
+      rest = m ? m[0] : `${rest.slice(0, 13)}…`;
+    }
+    const day = rest.match(/^Day (\d+&\d+)$/);
+    if (day && !label) return { label: "Day", range: day[1] };
+    return { label, range: rest.trim() };
+  });
+  return parts.length ? parts : [{ label: null, range: "단어시험" }];
+}
+
 export function buildHandout(input: {
   cls: ClassRow; month: string; slots: HSlot[]; items: LessonItem[]; tests: WordTest[]; events: CalEvent[]; teachers: Teacher[];
 }): Handout {
@@ -236,14 +259,7 @@ export function buildHandout(input: {
     const noTest = events.some((e) => e.kind === "no_word_test" && e.start_date <= date && date <= e.end_date);
     let test: HRow["test"] = null;
     if (t && !noTest) {
-      const r = (t.range ?? "").replace(/\([^)]*\)?/g, " ").replace(/\s+/g, " ").trim();
-      const m = r.match(/^(.*?):\s*(.+)$/);
-      const short = (x: string) => {
-        const y = tidyPages(x);
-        return y.length <= 16 ? y : `${y.slice(0, 15)}…`;
-      };
-      const label = m ? m[1].trim().replace(/vocabulary\s*book/i, "Voca").replace(/vocabulary/i, "Voca") : null;
-      test = m ? { label, range: short(m[2].trim()) } : { label: null, range: short(r) || "단어시험" };
+      test = { parts: testParts(t.range ?? "") };
     } else if (tests.length) test = "none";
     const notes = events.filter((e) => e.kind === "exam" && e.start_date <= date && date <= e.end_date).map((e) => e.title.replace(/^"|"$/g, ""));
     rows.push({ date, newWeek, notes, test, cells });

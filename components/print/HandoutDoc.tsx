@@ -63,7 +63,7 @@ export function HandoutDoc({ h }: { h: Handout }) {
             {h.rows.map((r) => (
               <tr key={r.date} className={r.newWeek ? "wk" : ""}>
                 <td><DateCell date={r.date} notes={r.notes} /></td>
-                {hasTests && <td className="test">{r.test && r.test !== "none" ? <span className="v">{r.test.label && <small>{r.test.label}</small>}{r.test.range}</span> : <span className="none">없음</span>}</td>}
+                {hasTests && <td className="test">{r.test && r.test !== "none" ? <span className="v">{r.test.parts.map((pt, i) => <span key={i} className={`tp${pt.range.length > 9 ? " sm" : ""}`}>{pt.label && <small>{pt.label}</small>}<b>{pt.range}</b></span>)}</span> : <span className="none">없음</span>}</td>}
                 {r.cells.map((cell, i) => <td key={i}>{cell.map((l) => <Lesson key={l.id} l={l} showRoom={h.roomsInCells && !h.cols[i]?.room} />)}</td>)}
               </tr>
             ))}
