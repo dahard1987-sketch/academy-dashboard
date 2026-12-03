@@ -15,7 +15,7 @@
 .ho-bar .msg{color:var(--sub);font-size:12px}
 .ho-scroll{overflow-x:auto;padding:0 16px}
 
-.ho .page{width:210mm;min-height:297mm;margin:24px auto;background:#fff;border:1px solid var(--line);padding:8mm 10mm 7mm}
+.ho .page{box-sizing:border-box;width:210mm;min-height:297mm;margin:24px auto;background:#fff;border:1px solid var(--line);padding:8mm 10mm 7mm}
 .ho .page+.page{break-before:page}
 @page{size:A4 portrait;margin:0}
 @media print{
@@ -51,7 +51,7 @@
 .ho td{vertical-align:top;border-bottom:1px solid var(--line);padding:5px 5px 4px}
 .ho tr{break-inside:avoid}
 .ho tr.wk td{border-top:1.5px solid var(--ink)}
-.ho .main tbody td{height:74.5px}
+.ho .main tbody td{height:var(--rh,64.5px)}
 .ho .d{font-weight:750;font-size:11pt;line-height:1.15;white-space:nowrap}
 .ho .d small{font-size:8.5pt;font-weight:600;color:var(--sub);margin-left:1px}
 .ho .d em{display:block;font-style:normal;font-size:7.2pt;white-space:normal;font-weight:650;color:var(--sub);margin-top:3px}
@@ -81,7 +81,7 @@
 .ho tr.off td.dd{text-align:left;color:var(--ink)}
 
 .ho .list{margin-top:8px}
-.ho .list td{height:10.4mm;vertical-align:middle;padding:3px 6px}
+.ho .list td{height:var(--lh,10.4mm);vertical-align:middle;padding:3px 6px}
 .ho .list tr.g1 td{border-top:1.5px solid var(--ink)}
 .ho .list .ck{border-left:5px solid var(--sc);padding-left:7px;min-height:7mm;display:flex;align-items:center}
 .ho .list .s{font-size:8.6pt;font-weight:750;line-height:1.2}
@@ -91,3 +91,46 @@
 .ho .list .bx{text-align:center}
 .ho .list .bx i{display:inline-block;width:5.5mm;height:5.5mm;border:1.5px solid var(--ink);vertical-align:middle}
 .ho .empty{padding:24px 0;text-align:center;color:var(--sub)}
+
+/* 기준안(Pre M Basic 12월) 보강 */
+.ho .cls .p{color:var(--sub);font-weight:500}
+.ho .cls.sx .s{display:none}
+.ho .sv{--sc:var(--ink)}
+.ho .oh{height:1em;vertical-align:-.15em;margin-left:1px}
+.ho .bk{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;margin-right:2px}
+.ho .bk .bm{height:28px}.ho .bk .bw{height:19px}
+.ho .rp{font-weight:800;margin-right:4px}
+.ho .key dd.daily{gap:4px 8px}
+
+/* 트래커 — A4 가로 */
+.tk .page{width:297mm;height:210mm;min-height:0;padding:9mm 10mm 8mm;display:flex;flex-direction:column;overflow:hidden}
+@media print{.tk .page{width:297mm;height:209.5mm;min-height:0}}
+.tk .top b{font-size:17pt}.tk .top span{font-size:11pt}.tk .top .month{font-size:17pt}
+.tk .warn{margin-top:7px;display:flex;align-items:center;gap:12px;background:var(--ink);color:#fff;padding:6px 12px}
+.tk .warn b{font-size:12.5pt;font-weight:800}.tk .warn span{font-size:9.5pt;font-weight:550;opacity:.85}
+.tk .sec{display:flex;align-items:center;gap:8px;margin:12px 0 6px;font-size:11pt;font-weight:750}
+.tk table{margin-top:0}
+.tk col.cn{width:17mm}
+.tk th,.tk td{border:1px solid var(--line-strong);padding:0}
+.tk thead th{color:var(--ink)}
+.tk .dg{font-size:9.5pt;font-weight:750;padding:3px 0;text-align:center;border-bottom:0;white-space:nowrap;border-left:2px solid var(--ink)}
+.tk .dg.one{font-size:7.4pt;letter-spacing:-.04em}.tk .dg.one small{font-size:6pt}
+.tk .dg small{font-size:7.5pt;color:var(--sub);font-weight:600}
+.tk .sj{padding:0 0 4px;text-align:center;vertical-align:top;font-weight:500;box-shadow:inset 4px 0 0 var(--sc)}
+.tk .sj b{display:block;color:var(--ink);font-size:7.8pt;font-weight:750;padding:4px 0 1px 7px}
+.tk .sj span{display:block;padding-left:7px;font-size:6.6pt;letter-spacing:-.02em;color:var(--sub);white-space:nowrap;overflow:hidden}
+.tk .gs{border-left:2px solid var(--ink)}
+.tk .nm{text-align:right;padding:0 6px;white-space:nowrap}
+.tk .nm b{display:block;font-size:12pt;font-weight:800;line-height:1.1}.tk .nm small{display:block;font-size:9pt;color:var(--sub);font-weight:600;margin-top:2px}
+.tk tbody td.c,.tk tbody th.nm{height:17mm}
+.tk th.corner{border:0}
+.tk .bk .bm{height:30px}.tk .bk .bw{height:21px}
+.tk .goaltxt{font-size:10pt;font-weight:650;color:var(--sub);margin-left:4px}
+.tk .br{display:flex;align-items:center;gap:8px;margin-top:7px}
+.tk .br .nm{width:17mm;flex:none;padding:0 6px 0 0}
+.tk .bar{flex:1;display:grid;grid-template-columns:repeat(20,1fr);border:2px solid #1d2b4f;height:13.5mm}
+.tk .seg{border-right:1px solid #8f9bd6;position:relative}
+.tk .seg.m5{border-right:2px solid #1d2b4f}.tk .seg:last-child{border-right:0}
+.tk .seg i{position:absolute;right:3px;bottom:1px;font-style:normal;font-size:7pt;font-weight:650;color:#8f9bd6}
+.tk .seg.m5 i{color:#1d2b4f;font-size:8pt;font-weight:800}
+.tk .goal{height:15mm;flex:none}

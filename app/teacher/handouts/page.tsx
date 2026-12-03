@@ -36,13 +36,16 @@ function Handouts() {
           <PageSection key={g.title} title={g.title}>
             <Card>
               <Table>
-                <thead><tr><th>반</th><th>교실</th><th className="w-24" /></tr></thead>
+                <thead><tr><th>반</th><th>교실</th><th className="w-40" /></tr></thead>
                 <tbody>
                   {g.list.map((c) => (
                     <tr key={c.id}>
                       <td><span className="flex items-center gap-2 text-foreground"><span className={clsx("h-2 w-2 rounded-full", dotOf(c.id))} />{c.name}</span></td>
                       <td className="text-foreground-lighter">{c.room_id ?? "교시별"}</td>
-                      <td className="text-right"><Link href={`/print/handout?class=${encodeURIComponent(c.id)}&month=${month}`} target="_blank" className={buttonClass("default", "tiny")}>생성</Link></td>
+                      <td className="text-right"><span className="inline-flex gap-1.5">
+                        <Link href={`/print/handout?class=${encodeURIComponent(c.id)}&month=${month}`} target="_blank" className={buttonClass("default", "tiny")}>유인물</Link>
+                        <Link href={`/print/handout?class=${encodeURIComponent(c.id)}&month=${month}&doc=tracker`} target="_blank" className={buttonClass("default", "tiny")}>트래커</Link>
+                      </span></td>
                     </tr>
                   ))}
                 </tbody>

@@ -4,27 +4,31 @@
  */
 import { CalEvent, ClassRow, DAYS_OF, LessonItem, Teacher, WordTest, teacherLabel, addDays, parseISO, startOfWeek, iso, weekdayOf, DAY_LABEL } from "./data";
 
-export type Subj = "r" | "g" | "w" | "l" | "x";
-export const SUBJ_LABEL: Record<Subj, string> = { r: "리딩", g: "문법", w: "라이팅", l: "리스닝", x: "" };
+export type Subj = "r" | "g" | "w" | "l" | "v" | "x";
+export const SUBJ_LABEL: Record<Subj, string> = { r: "리딩", g: "문법", w: "라이팅", l: "리스닝", v: "단어", x: "" };
+const SUBJ_ORDER: Subj[] = ["r", "g", "w", "l", "v", "x"];
 
-export type HSlot = { weekday: number; start: string; end: string; course: string; teacher_id: string | null; room_id: string | null };
+/** 숙제 문구 안의 원아워 로고 자리 */
+export const ONEHOUR = "{1hour}";
+/** 매달 독서 목표(권) */
+export const READING_GOAL = 20;
+
+export type HSlot = { weekday: number; start: string; end: string; course: string; textbook?: string | null; teacher_id: string | null; room_id: string | null };
 
 export type HLesson = {
-  id: number; subj: Subj; label: string; text: string;
+  id: number; subj: Subj; label: string; text: string; sub: string | null;
   teacher: string | null; teacherIdx: number; room: string | null;
   homework: string | null; due: string | null;
 };
-export type HRow =
-  | { kind: "off"; date: string; title: string; newWeek: boolean }
-  | { kind: "day"; date: string; newWeek: boolean; notes: string[]; test: { label: string | null; range: string } | null | "none"; cells: HLesson[][] };
-export type HCol = { title: string; time: string | null; room: string | null };
-export type HHomework = { due: string; from: string; subj: Subj; label: string; teacher: string | null; teacherIdx: number; text: string };
+export type HRow = { date: string; newWeek: boolean; notes: string[]; test: { label: string | null; range: string } | null | "none"; cells: HLesson[][] };
+export type HCol = { title: string; room: string | null };
+export type HHomework = { due: string; from: string; subj: Subj; label: string; teacher: string | null; teacherIdx: number; text: string; unit: string | null };
 
 export type Handout = {
-  className: string; month: string; room: string | null; roomsInCells: boolean;
+  classId: string; className: string; month: string; room: string | null; roomsInCells: boolean;
   teachers: { name: string; homeroom: boolean }[];
   books: { subj: Subj; label: string; name: string }[];
-  reading: string | null;
+  reading: ClassRow["reading_platform"]; hasTests: boolean;
   cols: HCol[]; rows: HRow[]; homework: HHomework[];
 };
 
@@ -35,6 +39,7 @@ export function subjectOf(text: string): Subj {
   if (/grammar|문법|tapa|클리어/.test(t)) return "g";
   if (/writ|라이팅/.test(t)) return "w";
   if (/listen|듣기/.test(t)) return "l";
+  if (/voca|단어/.test(t)) return "v";
   if (/read|독해|wonders|bite|expert|nonfiction|insight|리딩/.test(t)) return "r";
   return "x";
 }
@@ -73,44 +78,6 @@ function assign(items: LessonItem[], slots: HSlot[]): (LessonItem[])[] {
   return out;
 }
 
-const num = (x: string) => String(Number(x));
-const rng = (a: string, b?: string, sep = "-") => (b ? `${num(a)}${sep}${num(b)}` : num(a));
-
-/** 진도 문구를 "Ch1 U1-2" 처럼 단원 표기만 남긴다 */
-export function compactProgress(raw: string): string {
-  const text = raw.replace(/\s+/g, " ").trim();
-  if (!text) return "";
-  if (/성취도\s*평가|assessment test/i.test(text)) return "성취도 평가";
-  const out: string[] = [];
-  const push = (t: string, unit = false) => {
-    if (out[out.length - 1] === t) return;
-    if (unit && out.length) out[out.length - 1] += ",";
-    out.push(t);
-  };
-  const re = /(chapter|ch\.?)\s*0*(\d+)|units?\.?\s*0*(\d+)(?:\s*(?:[~–-]|&)\s*0*(\d+))?|\bU\s*0*(\d+)(?:\s*[–-]\s*0*(\d+))?|module\s*(\d+)|focus\s*0*(\d+)(?:\s*[–-]\s*0*(\d+))?|\bR\s*0*(\d+)(?:\s*[–-]\s*0*(\d+))?\b|part\s*(\d+)|모의고사\s*(\d+)(?:\s*&\s*(\d+))?|\bday\s*(\d+)(?:\s*&\s*(\d+))?|\b(review)\b|\b(1st|2nd)\s*class/gi;
-  for (const m of text.matchAll(re)) {
-    if (m[2]) push(`Ch${num(m[2])}`, true);
-    else if (m[3]) push(`U${rng(m[3], m[4], /&/.test(m[0]) ? "&" : "-")}`, !/^(Ch\d+|Review)$/.test(out[out.length - 1] ?? ""));
-    else if (m[5]) push(`U${rng(m[5], m[6])}`, !/^(Ch\d+|Review)$/.test(out[out.length - 1] ?? ""));
-    else if (m[7]) push(`M${m[7]}`, true);
-    else if (m[8]) push(`F${rng(m[8], m[9])}`);
-    else if (m[10]) push(`R${rng(m[10], m[11])}`);
-    else if (m[12]) push(`Part ${m[12]}`, true);
-    else if (m[13]) push(`모의고사 ${rng(m[13], m[14], "&")}`);
-    else if (m[15]) push(`Day ${rng(m[15], m[16], "&")}`);
-    else if (m[17]) push("Review");
-    else if (m[18]) push(m[18].toLowerCase() === "1st" ? "(1/2)" : "(2/2)");
-  }
-  if (out.length && !out.every((t) => /^\(|^Review$/.test(t))) return out.join(" ");
-  if (/christmas/i.test(text)) return "Christmas Event";
-  if (/writing star/i.test(text) && !/prep|practice/i.test(text)) return "Writing Star";
-  const pg = text.match(/\b(?:pp?|pages?)\.?\s*(\d+)\s*[~–-]\s*(\d+)/i);
-  if (pg) return [...out, `p.${pg[1]}-${pg[2]}`].join(" ");
-  if (out.length) return out.join(" ");
-  const tail = text.includes(":") ? text.slice(text.indexOf(":") + 1).trim() : text;
-  return tail.length > 22 ? `${tail.slice(0, 21)}…` : tail;
-}
-
 export const roomLabel = (r: string) => (/^\d+$/.test(r) ? `${r}호` : r);
 export const shortDate = (s: string) => { const d = parseISO(s); return `${d.getMonth() + 1}/${d.getDate()}`; };
 export const dowLabel = (s: string) => DAY_LABEL[weekdayOf(s)];
@@ -120,6 +87,84 @@ export function monthRange(month: string) {
   return { from: `${month}-01`, to: iso(new Date(y, m, 0)) };
 }
 
+
+/* ───────── 문구 다듬기 (표시용 — DB 값은 그대로 둔다) ───────── */
+const PAGES_RE = /\b(?:pp?\.?|pages?)\s*(\d+)\s*[~–-]\s*(?:pp?\.?\s*)?(\d+)/i;
+
+/** "P.6-11", "P.7~P.17", "pages 1~2" → "pp. 6-11" */
+export function tidyPages(s: string): string {
+  return s
+    .replace(new RegExp(PAGES_RE.source, "gi"), "pp. $1-$2")
+    .replace(/\b[Pp]\.\s*(\d+)\b/g, "p. $1")
+    .replace(/(\d+)\s*~\s*(\d+)/g, "$1-$2");
+}
+
+const isEventText = (t: string) => /event|christmas|market|halloween|행사|no class|휴강/i.test(t);
+
+/** 진도 → 제목 + 회색 보조(쪽수) */
+export function lessonText(progress: string): { title: string; sub: string | null } {
+  const lines = progress.split(/\n/).map((l) => l.replace(/\s+/g, " ").trim()).filter((l) => l && !/단원\s*범위/.test(l));
+  let p = lines.join("\n");
+  // 쪽수가 하나면 회색 보조로 빼고, 여러 개면 제자리에 둔다
+  const all = p.match(new RegExp(PAGES_RE.source, "gi")) ?? [];
+  const pg = all.length === 1 ? p.match(PAGES_RE) : null;
+  const sub = pg ? `pp. ${pg[1]}-${pg[2]}` : null;
+  if (pg) p = p.replace(pg[0], "");
+  else p = tidyPages(p);
+  const q = p.match(/[“"]([^”"\n]+)[”"]/);
+  let title: string;
+  if (q && q[1].trim()) {
+    const after = p.slice(p.indexOf(q[0]) + q[0].length).replace(/^[\s,·:]+|[\s,·:]+$/g, "");
+    title = q[1].trim() + (after ? ` ${after}` : "");
+  } else {
+    let t = p.replace(/[“”"]/g, "");
+    title = t
+      .replace(/^(grammar|writing|listening|reading)\b\s*:?\s*(?=\S)/i, "")
+      .replace(/\b\d{2,3}-\d\b\s*:?/g, "")
+      .replace(/\bchapter\s*0*(\d+)/gi, "Ch.$1").replace(/\bCh\.0+(\d)/g, "Ch.$1")
+      .replace(/\b(units?)\s*0*(\d+)\s*(?:~|&|–|-)\s*0*(\d+)/gi, (_, u: string, a: string, b: string) => `${u[0].toUpperCase()}${u.slice(1).toLowerCase()} ${a}-${b}`)
+      .replace(/\bunit\.?\s*0*(\d+)/gi, "Unit $1")
+      .replace(/\s*[-–]?\s*\(?\s*1st\s*class\s*\)?/gi, " (1/2)")
+      .replace(/\s*[-–]?\s*\(?\s*2nd\s*class\s*\)?/gi, " (2/2)")
+      .replace(/\bread it!/gi, "Read It!")
+      .replace(/(\d+)\s*[~–]\s*(\d+)/g, "$1-$2")
+      .replace(/\b([A-Za-z]{1,6}\.?\s?)0+(\d)/g, "$1$2")
+      .replace(/(\d)-0+(\d)/g, "$1-$2");
+  }
+  title = title.split("\n").map((l) => l.replace(/\s*,(\s*,)+/g, ",").replace(/\s+:\s+/g, " ").replace(/[\s,·:]+$/, "").replace(/\s{2,}/g, " ").trim()).filter(Boolean).join("\n");
+  return { title: title || progress.trim(), sub };
+}
+
+/** 숙제 문구 정리. 원아워는 로고 자리 표시로 바꾼다 */
+export function tidyHomework(raw: string | null): string | null {
+  if (!raw) return null;
+  let t = raw.replace(/[ \t]+/g, " ").replace(/\s*\n\s*/g, "\n").trim();
+  if (!t || /^(없음|none|-)$/i.test(t)) return null;
+  t = tidyPages(t)
+    .replace(/\s*선생님이\s*말해오는\s*페이지까지\s*풀기/g, " (선생님이 지정한 페이지)")
+    .replace(/\s*있으면\s*하기/g, "")
+    .replace(/원아워|\b1\s*hour\b/gi, ONEHOUR);
+  return t;
+}
+
+/** 쉼표·슬래시로 나누되 괄호 안은 건드리지 않는다 */
+function splitParts(t: string): string[] {
+  const out: string[] = []; let depth = 0, cur = "";
+  for (const ch of t) {
+    if (ch === "(") depth++;
+    if (ch === ")") depth = Math.max(0, depth - 1);
+    if (depth === 0 && (ch === "," || ch === "/" || ch === "\n")) { out.push(cur.trim()); cur = ""; } else cur += ch;
+  }
+  out.push(cur.trim());
+  return out.filter(Boolean);
+}
+const isBB = (s: string) => /브라이트\s*북|bright\s*book/i.test(s);
+const unitOf = (s: string) => {
+  const m = s.match(/\bunits?\s*(\d+(?:\s*-\s*\d+)?)/i);
+  return m ? `U${m[1].replace(/\s/g, "")}` : null;
+};
+
+/* ───────── 유인물 ───────── */
 export function buildHandout(input: {
   cls: ClassRow; month: string; slots: HSlot[]; items: LessonItem[]; tests: WordTest[]; events: CalEvent[]; teachers: Teacher[];
 }): Handout {
@@ -130,16 +175,18 @@ export function buildHandout(input: {
   for (const s of slots) byDay.set(s.weekday, [...(byDay.get(s.weekday) ?? []), s]);
   const ncol = Math.max(1, ...[...byDay.values()].map((l) => l.length));
 
-  // 선생님 순서: 담임 → 시간표 등장 순
-  const tOrder: string[] = [];
-  if (cls.homeroom_teacher_id) tOrder.push(cls.homeroom_teacher_id);
-  for (const s of slots) if (s.teacher_id && !tOrder.includes(s.teacher_id)) tOrder.push(s.teacher_id);
   const tName = (id: string | null) => {
     if (!id) return null;
     const t = teachers.find((x) => x.id === id);
     return t ? teacherLabel(t) : id;
   };
-  const tIdx = (id: string | null) => (id ? tOrder.indexOf(id) : -1);
+  const tOrder: string[] = [];
+  if (cls.homeroom_teacher_id) tOrder.push(cls.homeroom_teacher_id);
+  const tIdx = (id: string | null) => {
+    if (!id) return -1;
+    if (!tOrder.includes(id)) tOrder.push(id);
+    return tOrder.indexOf(id);
+  };
 
   // 교실: 한 곳이면 머리줄, 교시마다 같으면 열 제목, 아니면 칸마다
   const allRooms = new Set(slots.map((s) => s.room_id).filter(Boolean) as string[]);
@@ -147,89 +194,135 @@ export function buildHandout(input: {
   const cols: HCol[] = Array.from({ length: ncol }, (_, c) => {
     const inCol = [...byDay.values()].map((l) => l[c]).filter(Boolean) as HSlot[];
     const rooms = new Set(inCol.map((s) => s.room_id).filter(Boolean));
-    const times = new Set(inCol.map((s) => `${s.start}–${s.end}`));
-    return {
-      title: `${c + 1}교시`,
-      time: times.size === 1 ? [...times][0] : null,
-      room: !single && rooms.size === 1 ? [...rooms][0] as string : null,
-    };
+    return { title: `${c + 1}교시`, room: !single && rooms.size === 1 ? [...rooms][0] as string : null };
   });
   const roomsInCells = !single && cols.some((c) => !c.room);
 
-  // 날짜: 수업 요일 + 수업 항목이 있는 날
-  const dateSet = new Set<string>();
-  for (let d = from; d <= to; d = addDays(d, 1)) if (DAYS_OF[cls.days].includes(weekdayOf(d))) dateSet.add(d);
-  for (const it of items) dateSet.add(it.date);
-  const dates = [...dateSet].filter((d) => d >= from && d <= to).sort();
+  // 휴일이면 수업이 없는 날 — 행을 만들지 않는다
+  const holidayOn = (d: string) => events.some((e) => e.kind === "holiday" && e.start_date <= d && d <= e.end_date);
+  const dateSet = new Set<string>(items.filter((i) => i.date >= from && i.date <= to).map((i) => i.date));
+  for (let d = from; d <= to; d = addDays(d, 1)) if (DAYS_OF[cls.days].includes(weekdayOf(d)) && !holidayOn(d)) dateSet.add(d);
+  const dates = [...dateSet].sort();
 
-  const covering = (d: string, kinds: string[]) => events.filter((e) => kinds.includes(e.kind) && e.start_date <= d && d <= e.end_date);
   const rows: HRow[] = [];
   let lastWeek = "";
   for (const date of dates) {
     const wk = startOfWeek(date);
     const newWeek = wk !== lastWeek; lastWeek = wk;
     const dayItems = items.filter((i) => i.date === date);
-    const holiday = covering(date, ["holiday"])[0];
-    if (holiday && dayItems.length === 0) { rows.push({ kind: "off", date, title: holiday.title, newWeek }); continue; }
     const daySlots = byDay.get(weekdayOf(date)) ?? [];
     const assigned = assign(dayItems, daySlots);
     const cells: HLesson[][] = Array.from({ length: ncol }, (_, c) => (assigned[c] ?? []).map((it) => {
       const sl = daySlots[c] ?? daySlots[daySlots.length - 1];
-      const subj = subjectOf(`${it.course ?? ""} ${it.progress ?? ""}`);
+      const fromCourse = it.course ? subjectOf(it.course) : "x";
+      const subj = fromCourse !== "x" ? fromCourse : subjectOf(it.progress ?? "");
+      const { title, sub } = lessonText(it.progress ?? it.course ?? "");
+      const event = subj === "x" && isEventText(title);
+      const tid = event ? null : sl?.teacher_id ?? null;
       return {
-        id: it.id, subj, label: SUBJ_LABEL[subj] || (it.course ?? sl?.course ?? ""),
-        text: compactProgress(it.progress ?? ""),
-        teacher: tName(sl?.teacher_id ?? null), teacherIdx: tIdx(sl?.teacher_id ?? null),
-        room: sl?.room_id ?? null, homework: it.homework, due: it.homework_due,
+        id: it.id, subj: event ? "x" : subj, label: SUBJ_LABEL[subj],
+        text: title, sub, teacher: tName(tid), teacherIdx: tIdx(tid),
+        room: sl?.room_id ?? null, homework: tidyHomework(it.homework), due: it.homework_due,
       };
     }));
     // 수업 항목이 없는 교시는 시간표 과목만 보여 준다
     daySlots.forEach((sl, c) => {
-      if (c < ncol && cells[c].length === 0 && dayItems.length === 0 && !holiday) {
+      if (c < ncol && cells[c].length === 0 && dayItems.length === 0) {
         const subj = subjectOf(sl.course);
-        cells[c].push({ id: -c - 1, subj, label: SUBJ_LABEL[subj] || "", text: sl.course, teacher: tName(sl.teacher_id), teacherIdx: tIdx(sl.teacher_id), room: sl.room_id, homework: null, due: null });
+        cells[c].push({ id: -c - 1, subj, label: SUBJ_LABEL[subj], text: sl.course, sub: null, teacher: tName(sl.teacher_id), teacherIdx: tIdx(sl.teacher_id), room: sl.room_id, homework: null, due: null });
       }
     });
-    const t = tests.find((x) => x.date === date);
-    const noTest = covering(date, ["no_word_test"]).length > 0;
-    let test: { label: string | null; range: string } | null | "none" = null;
-    if (t) {
+    const t = tests.find((x) => x.date === date && !/^\s*없음\s*$/.test(x.range ?? ""));
+    const noTest = events.some((e) => e.kind === "no_word_test" && e.start_date <= date && date <= e.end_date);
+    let test: HRow["test"] = null;
+    if (t && !noTest) {
       const r = (t.range ?? "").replace(/\([^)]*\)?/g, " ").replace(/\s+/g, " ").trim();
       const m = r.match(/^(.*?):\s*(.+)$/);
       const short = (x: string) => {
-        const y = x.replace(/pages?\s*(\d+)\s*[~–-]\s*(\d+)/i, "pp.$1-$2");
-        if (y.length <= 14) return y;
-        const c = compactProgress(y);
-        return c.length <= 14 ? c.replace(/^p\./, "pp.") : `${y.slice(0, 13)}…`;
+        const y = tidyPages(x);
+        return y.length <= 16 ? y : `${y.slice(0, 15)}…`;
       };
-      test = m ? { label: m[1].trim(), range: short(m[2].trim()) } : { label: null, range: short(r) || "단어시험" };
-    } else if (noTest || tests.length) test = "none";
-    const notes = [...covering(date, ["event", "exam"]).map((e) => e.title.replace(/^"|"$/g, "")), ...(holiday ? [holiday.title] : [])];
-    rows.push({ kind: "day", date, newWeek, notes, test, cells });
+      const label = m ? m[1].trim().replace(/vocabulary\s*book/i, "Voca").replace(/vocabulary/i, "Voca") : null;
+      test = m ? { label, range: short(m[2].trim()) } : { label: null, range: short(r) || "단어시험" };
+    } else if (tests.length) test = "none";
+    const notes = events.filter((e) => e.kind === "exam" && e.start_date <= date && date <= e.end_date).map((e) => e.title.replace(/^"|"$/g, ""));
+    rows.push({ date, newWeek, notes, test, cells });
   }
 
+  // 숙제 마감 = 같은 과목의 다음 수업일 (이번 달에 없으면 시간표로 찾는다)
+  const lessonsOn = rows.map((r) => ({ date: r.date, subj: new Set(r.cells.flat().filter((l) => l.id >= 0).map((l) => l.subj)) }));
+  const nextClass = (date: string, subj: Subj): string | null => {
+    const hit = lessonsOn.find((r) => r.date > date && r.subj.has(subj));
+    if (hit) return hit.date;
+    for (let d = addDays(to > date ? to : date, 1), n = 0; n < 21; d = addDays(d, 1), n++) {
+      if (holidayOn(d) || !DAYS_OF[cls.days].includes(weekdayOf(d))) continue;
+      if ((byDay.get(weekdayOf(d)) ?? []).some((s) => subjectOf(s.course) === subj)) return d;
+    }
+    return null;
+  };
   const homework: HHomework[] = [];
   for (const r of rows) {
-    if (r.kind !== "day") continue;
     r.cells.forEach((cell) => cell.forEach((l) => {
       if (l.id < 0 || !l.homework) return;
-      homework.push({ due: l.due ?? r.date, from: r.date, subj: l.subj, label: l.label, teacher: l.teacher, teacherIdx: l.teacherIdx, text: l.homework });
+      if (l.subj !== "x") l.due = nextClass(r.date, l.subj) ?? l.due;
+      homework.push({ due: l.due ?? r.date, from: r.date, subj: l.subj, label: l.label || "기타", teacher: l.teacher, teacherIdx: l.teacherIdx, text: l.homework, unit: trackerUnit(l) });
     }));
   }
   homework.sort((a, b) => a.due.localeCompare(b.due) || a.from.localeCompare(b.from));
 
+  // 교재: 시간표 교재 + 단어시험 교재
   const books: Handout["books"] = [];
   for (const s of slots) {
-    if (books.some((b) => b.name === s.course)) continue;
+    const name = (s.textbook || s.course).replace(/\bread it!/gi, "Read It!");
+    if (books.some((b) => b.name === name)) continue;
     const subj = subjectOf(s.course);
-    books.push({ subj, label: SUBJ_LABEL[subj] === s.course || subjectOf(s.course) !== "x" && s.course.length <= 3 ? "" : SUBJ_LABEL[subj], name: s.course });
+    books.push({ subj, label: SUBJ_LABEL[subj], name });
   }
+  const vb = tests.map((t) => t.range?.match(/^(.*?):/)?.[1].trim()).find(Boolean);
+  if (vb && !books.some((b) => b.name === vb)) books.push({ subj: "v", label: SUBJ_LABEL.v, name: vb });
+  books.sort((a, b) => SUBJ_ORDER.indexOf(a.subj) - SUBJ_ORDER.indexOf(b.subj));
 
   return {
-    className: cls.name, month, room: single ? [...allRooms][0] ?? cls.room_id : null, roomsInCells,
+    classId: cls.id, className: cls.name, month, room: single ? [...allRooms][0] ?? cls.room_id : null, roomsInCells,
     teachers: tOrder.map((id) => ({ name: tName(id) ?? id, homeroom: id === cls.homeroom_teacher_id })),
-    books: books.filter((b, i, a) => a.findIndex((x) => x.name === b.name) === i),
-    reading: cls.reading_platform,
+    books, reading: cls.reading_platform, hasTests: tests.some((t) => !/^\s*없음\s*$/.test(t.range ?? "")),
     cols, rows, homework,
   };
+}
+
+/** 트래커 칸 아래 작은 표기: Ch.1 / Review / U1 / pp. 5-7 */
+function trackerUnit(l: HLesson): string | null {
+  const ch = l.text.match(/\bCh\.\s*(\d+)/);
+  if (ch) return `Ch.${ch[1]}`;
+  if (/\breview\b/i.test(l.text)) return "Review";
+  const u = unitOf(l.text);
+  if (u) return u;
+  const pg = l.homework?.match(/pp\. \d+-\d+|p\. \d+/);
+  if (pg) return pg[0];
+  return l.sub;
+}
+
+/* ───────── 트래커 ───────── */
+export type TCol = { due: string; subj: Subj; label: string; unit: string | null; groupStart: boolean };
+export type Tracker = { cols: TCol[]; groups: { due: string; span: number }[] };
+
+/** 이번 달 안에 마감인 숙제를 마감일별 칸으로. 브라이트북은 따로 한 칸, 원아워는 칸을 만들지 않는다 */
+export function buildTracker(h: Handout): Tracker {
+  const { to } = monthRange(h.month);
+  const cols: TCol[] = [];
+  for (const w of h.homework) {
+    if (w.due > to) continue;
+    const parts = splitParts(w.text);
+    const bb = parts.find(isBB);
+    const rest = parts.filter((p) => !isBB(p) && p.replace(ONEHOUR, "").trim());
+    if (rest.length) cols.push({ due: w.due, subj: w.subj, label: w.label, unit: w.unit, groupStart: false });
+    if (bb) cols.push({ due: w.due, subj: w.subj, label: "BB", unit: unitOf(bb) ?? w.unit, groupStart: false });
+  }
+  cols.forEach((c, i) => { c.groupStart = i === 0 || cols[i - 1].due !== c.due; });
+  const groups: Tracker["groups"] = [];
+  for (const c of cols) {
+    const g = groups[groups.length - 1];
+    if (g && g.due === c.due) g.span++; else groups.push({ due: c.due, span: 1 });
+  }
+  return { cols, groups };
 }
