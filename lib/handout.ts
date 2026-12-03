@@ -146,7 +146,30 @@ export function tidyHomework(raw: string | null): string | null {
     .replace(/\s*선생님이\s*말해오는\s*페이지까지\s*풀기/g, " (선생님이 지정한 페이지)")
     .replace(/\s*있으면\s*하기/g, "")
     .replace(/원아워|\b1\s*hour\b/gi, ONEHOUR);
-  return t;
+  return shortHomework(t);
+}
+
+/** 숙제를 한 줄에 들어가게 줄인다: Workbook→WB, Bright Book→BB, Unit 5→U5, R03-04→R3-4 */
+export function shortHomework(t: string): string {
+  return t
+    .replace(/\b(?:work\s*book|wb)\b\.?\s*:?\s*/gi, "WB ")
+    .replace(/워크북\s*:?\s*/g, "WB ")
+    .replace(/\bbright\s*book\b\s*:?\s*|브라이트\s*북\s*:?\s*/gi, "BB ")
+    .replace(/\bpractice\s*book\b\s*:?\s*/gi, "PB ")
+    .replace(/\bstudent\s*book\b\s*:?\s*/gi, "SB ")
+    .replace(/\bu(?:nits?|int)\.?\s*(\d+(?:\s*[-~]\s*\d+)?)\.?/gi, (_, n: string) => `U${n.replace(/\s|~/g, (c) => (c === "~" ? "-" : ""))}`)
+    .replace(/\bWB (\d+)\.?(?=\s)/g, "WB U$1")
+    .replace(/\bU(\d+)\s*&\s*(\d+)\b/g, "U$1-$2")
+    .replace(/\bR\s*0*(\d+)(?:\s*-\s*0*(\d+))?/g, (_, a: string, b?: string) => (b ? `R${a}-${b}` : `R${a}`))
+    .replace(/\bpages?\s+/gi, "p. ")
+    .replace(/\s*\(선생님이 지정한 페이지\)/g, " (지정 페이지)")
+    .replace(/소리 내어 읽고 부모님 사인/g, "읽고 부모님 사인")
+    .replace(/듣기\s*실전\s*모의고사/g, "모의고사")
+    .replace(/\bFinal (Draft|Writing)\b/g, "Final $1")
+    .replace(/\s*,\s*/g, ", ")
+    .replace(/\s+\/\s*|\s*\/\s+/g, " / ")
+    .replace(/ {2,}/g, " ")
+    .trim();
 }
 
 /** 쉼표·슬래시로 나누되 괄호 안은 건드리지 않는다 */
@@ -160,9 +183,9 @@ function splitParts(t: string): string[] {
   out.push(cur.trim());
   return out.filter(Boolean);
 }
-const isBB = (s: string) => /브라이트\s*북|bright\s*book/i.test(s);
+const isBB = (s: string) => /브라이트\s*북|bright\s*book|\bBB\b/i.test(s);
 const unitOf = (s: string) => {
-  const m = s.match(/\bunits?\s*(\d+(?:\s*-\s*\d+)?)/i);
+  const m = s.match(/\b(?:units?|U)\s*(\d+(?:\s*-\s*\d+)?)/i);
   return m ? `U${m[1].replace(/\s/g, "")}` : null;
 };
 

@@ -22,7 +22,7 @@ function Lesson({ l, showRoom }: { l: HLesson; showRoom: boolean }) {
     <div className={`cls ${subjCls(l.subj)} ${tCls(l.teacherIdx)}`}>
       <div className="h">
         {l.label && <span className="s">{l.label}</span>}
-        <span className={`n${l.id < 0 ? " dim" : ""}`}>{l.text}{l.sub && <> <span className="p">{l.sub}</span></>}</span>
+        <span className={`n${l.id < 0 ? " dim" : ""}`}><PageText text={l.text} />{l.sub && <> <span className="p">{l.sub}</span></>}</span>
         {showRoom && l.room && <span className="rm">{roomLabel(l.room)}</span>}
         {l.teacher && <span className="t">{l.teacher}</span>}
       </div>
@@ -31,6 +31,13 @@ function Lesson({ l, showRoom }: { l: HLesson; showRoom: boolean }) {
       )}
     </div>
   );
+}
+
+/** 제목 안의 쪽수(pp. 26-29, 62-66(일부만))도 보조 쪽수와 같은 회색으로 */
+const PAGE_TOKEN = /(\bpp?\.\s*\d+(?:\s*-\s*\d+)?(?:\s*,\s*(?:pp?\.\s*)?\d+(?:\s*-\s*\d+)?)*(?:\s*\([^)]*\))?)/;
+function PageText({ text }: { text: string }) {
+  const parts = text.split(PAGE_TOKEN);
+  return <>{parts.map((p, i) => (i % 2 ? <span key={i} className="p">{p}</span> : p))}</>;
 }
 
 export function HandoutDoc({ h }: { h: Handout }) {
@@ -63,7 +70,9 @@ export function HandoutDoc({ h }: { h: Handout }) {
             {h.rows.map((r) => (
               <tr key={r.date} className={r.newWeek ? "wk" : ""}>
                 <td><DateCell date={r.date} notes={r.notes} /></td>
-                {hasTests && <td className="test">{r.test && r.test !== "none" ? <span className="v">{r.test.parts.map((pt, i) => <span key={i} className={`tp${pt.range.length > 9 ? " sm" : ""}`}>{pt.label && <small>{pt.label}</small>}<b>{pt.range}</b></span>)}</span> : <span className="none">없음</span>}</td>}
+                {hasTests && <td className="test">{r.test && r.test !== "none" ? <span className={`v${r.test.parts.length > 1 ? " multi" : ""}`}>{r.test.parts.length > 1
+                  ? r.test.parts.map((pt, i) => <span key={i} className="tp"><b>{pt.label && <i>{pt.label.replace(/\s*Voca$/, "")}</i>}{pt.range}</b></span>)
+                  : r.test.parts.map((pt, i) => <span key={i} className={`tp${pt.range.length > 9 ? " sm" : ""}`}>{pt.label && <small>{pt.label}</small>}<b>{pt.range}</b></span>)}</span> : <span className="none">없음</span>}</td>}
                 {r.cells.map((cell, i) => <td key={i}>{cell.map((l) => <Lesson key={l.id} l={l} showRoom={h.roomsInCells && !h.cols[i]?.room} />)}</td>)}
               </tr>
             ))}
