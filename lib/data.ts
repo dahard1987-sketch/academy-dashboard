@@ -5,7 +5,9 @@ import { supabase } from "./supabase";
 /* ───────── 타입 ───────── */
 export type Program = "elementary" | "middle";
 export type Room = { id: string; name: string; capacity: number | null };
-export type Teacher = { id: string; name: string; kind: "KT" | "FT"; room_id: string | null };
+export type Teacher = { id: string; name: string; honorific: "Mr." | "Ms." | null; kind: "KT" | "FT"; room_id: string | null };
+/** 호칭 붙인 이름: "Mr. Aleksei" */
+export const teacherName = (t: Pick<Teacher, "name" | "honorific">) => (t.honorific ? `${t.honorific} ${t.name}` : t.name);
 export type ClassRow = {
   id: string; name: string; program: Program; days: "MWF" | "TTH" | "MF"; room_id: string | null;
   homeroom_teacher_id: string | null; reading_platform: "myON" | "Bookr" | null; sort: number;
