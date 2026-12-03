@@ -2,7 +2,7 @@
  * 반별 월간 유인물(수업 일정 + 숙제장) 모델.
  * DB 행을 그대로 받아 화면/인쇄용 구조로만 바꾼다 — 저장하지 않고 매번 새로 만든다.
  */
-import { CalEvent, ClassRow, DAYS_OF, LessonItem, Teacher, WordTest, addDays, parseISO, startOfWeek, iso, weekdayOf, DAY_LABEL } from "./data";
+import { CalEvent, ClassRow, DAYS_OF, LessonItem, Teacher, WordTest, teacherLabel, addDays, parseISO, startOfWeek, iso, weekdayOf, DAY_LABEL } from "./data";
 
 export type Subj = "r" | "g" | "w" | "l" | "x";
 export const SUBJ_LABEL: Record<Subj, string> = { r: "리딩", g: "문법", w: "라이팅", l: "리스닝", x: "" };
@@ -134,7 +134,11 @@ export function buildHandout(input: {
   const tOrder: string[] = [];
   if (cls.homeroom_teacher_id) tOrder.push(cls.homeroom_teacher_id);
   for (const s of slots) if (s.teacher_id && !tOrder.includes(s.teacher_id)) tOrder.push(s.teacher_id);
-  const tName = (id: string | null) => (id ? teachers.find((t) => t.id === id)?.name ?? id : null);
+  const tName = (id: string | null) => {
+    if (!id) return null;
+    const t = teachers.find((x) => x.id === id);
+    return t ? teacherLabel(t) : id;
+  };
   const tIdx = (id: string | null) => (id ? tOrder.indexOf(id) : -1);
 
   // 교실: 한 곳이면 머리줄, 교시마다 같으면 열 제목, 아니면 칸마다
