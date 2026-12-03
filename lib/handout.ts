@@ -113,27 +113,32 @@ export function lessonText(progress: string): { title: string; sub: string | nul
   const sub = pg ? `pp. ${pg[1]}-${pg[2]}${pg[3].replace(/\s*,\s*/g, ", ").replace(/\s*[~–-]\s*/g, "-")}` : null;
   if (pg) p = p.slice(0, pg.index);
   else p = tidyPages(p);
-  const q = p.match(/[“"]([^”"\n]+)[”"]/);
-  let title: string;
-  if (q && q[1].trim()) {
-    const after = p.slice(p.indexOf(q[0]) + q[0].length).replace(/^[\s,·:]+|[\s,·:]+$/g, "");
-    title = q[1].trim() + (after ? ` ${after}` : "");
-  } else {
-    let t = p.replace(/[“”"]/g, "");
-    title = t
-      .replace(/^(grammar|writing|listening|reading)\b\s*:?\s*(?=\S)/i, "")
-      .replace(/\b\d{2,3}-\d\b\s*:?/g, "")
-      .replace(/\bchapter\s*0*(\d+)/gi, "Ch.$1").replace(/\bCh\.0+(\d)/g, "Ch.$1")
-      .replace(/\b(units?)\s*0*(\d+)\s*(?:~|&|–|-)\s*0*(\d+)/gi, (_, u: string, a: string, b: string) => `${u[0].toUpperCase()}${u.slice(1).toLowerCase()} ${a}-${b}`)
-      .replace(/\bunit\.?\s*0*(\d+)/gi, "Unit $1")
-      .replace(/\s*[-–]?\s*\(?\s*1st\s*class\s*\)?/gi, " (1/2)")
-      .replace(/\s*[-–]?\s*\(?\s*2nd\s*class\s*\)?/gi, " (2/2)")
-      .replace(/\bread it!/gi, "Read It!")
-      .replace(/(\d+)\s*[~–]\s*(\d+)/g, "$1-$2")
-      .replace(/\b([A-Za-z]{1,6}\.?\s?)0+(\d)/g, "$1$2")
-      .replace(/(\d)-0+(\d)/g, "$1-$2");
-  }
+  // 위치(챕터·유닛·레슨·쪽수)만 남긴다: 따옴표 제목·단원 제목·교재명 접두어는 지운다
+  let title = p.replace(/[“"][^”"\n]*[”"]/g, " ").replace(/[“”"]/g, "")
+    .replace(/^(grammar|writing|listening|reading)\b\s*:?\s*(?=\S)(?!star\b)/i, "")
+    .replace(/\b\d{2,3}-\d\b\s*:?/g, "")
+    .replace(/\bchapter\s*0*(\d+)/gi, "Ch. $1").replace(/\bCh\.\s*0*(\d+)/g, "Ch. $1")
+    .replace(/\b(units?)\s*0*(\d+)\s*(?:~|&|–|-)\s*0*(\d+)/gi, (_, u: string, a: string, b: string) => `${u[0].toUpperCase()}${u.slice(1).toLowerCase()} ${a}-${b}`)
+    .replace(/\bunit\.?\s*0*(\d+)(?!-)/gi, "Unit $1")
+    .replace(/\s*[-–]?\s*\(?\s*1st\s*class\s*\)?/gi, " (1/2)")
+    .replace(/\s*[-–]?\s*\(?\s*2nd\s*class\s*\)?/gi, " (2/2)")
+    .replace(/(\d+)\s*[~–]\s*(\d+)/g, "$1-$2")
+    .replace(/\b([A-Za-z]{1,6}\.?\s?)0+(\d)/g, "$1$2")
+    .replace(/(\d)-0+(\d)/g, "$1-$2")
+    // "Read It! : Unit 1" → "Unit 1"
+    .replace(/^[^:\n]*?:\s*(?=(?:Units?|Ch\.|U\d))/i, "")
+    .replace(/^(?:read it!|[A-Z][\w!]*(?:\s+[A-Z\d][\w!]*)*)\s+(?=Units? \d)/, "")
+    // "Ch. 1 진행시제 Unit 1-2" → "Ch. 1 Unit 1-2"
+    .replace(/(Ch\. \d+)\s+[가-힣][가-힣·\s]*?(?=\s+Unit|\s*\(|\s*$)/g, "$1")
+    // "Unit 1 All about Me" / "Unit 2. Must Try" → "Unit 1"
+    .replace(/((?:Units?|Module) \d+(?:-\d+)?)[.,:]?\s+(?!Review\b|Test\b|R\d|\(|&|\+|pp?\.|\/)[A-Za-z][^()\n]*$/i, "$1");
   title = title.split("\n").map((l) => l.replace(/\s*,(\s*,)+/g, ",").replace(/\s+:\s+/g, " ").replace(/[\s,·:]+$/, "").replace(/\s{2,}/g, " ").trim()).filter(Boolean).join("\n");
+  // 교재명만 남았으면(예: "Bricks Listening Beginner + Review") 지운다
+  const bare = title.replace(/\s*\+\s*Review$/i, "");
+  if (sub && /^[A-Z][\w!]*(?:\s+[A-Z\d][\w!]*)*$/.test(bare) && !/\b(Units?|Ch|Module|Review|Part|Assessment|Test|Star)\b/.test(bare)) {
+    title = /Review$/i.test(title) ? "Review" : "";
+  }
+  if (!title && sub) return { title: sub, sub: null };
   return { title: title || progress.trim(), sub };
 }
 

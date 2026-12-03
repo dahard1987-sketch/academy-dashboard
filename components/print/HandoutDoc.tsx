@@ -37,6 +37,8 @@ function Lesson({ l, showRoom }: { l: HLesson; showRoom: boolean }) {
 const PAGE_TOKEN = /(\bpp?\.\s*\d+(?:\s*-\s*\d+)?(?:\s*,\s*(?:pp?\.\s*)?\d+(?:\s*-\s*\d+)?)*(?:\s*\([^)]*\))?)/;
 function PageText({ text }: { text: string }) {
   const parts = text.split(PAGE_TOKEN);
+  // 쪽수만 있는 진도(예: "pp. 6-11")는 그것이 곧 위치이므로 흐리게 하지 않는다
+  if (parts.length === 3 && !parts[0].trim() && !parts[2].trim()) return <>{text}</>;
   return <>{parts.map((p, i) => (i % 2 ? <span key={i} className="p">{p}</span> : p))}</>;
 }
 
