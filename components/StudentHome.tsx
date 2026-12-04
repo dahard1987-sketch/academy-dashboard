@@ -43,6 +43,8 @@ function Detail({ s }: { s: Student }) {
   const hw = useQuery<HomeworkRecord[]>(() => supabase.from("homework_records").select("*").eq("student_id", s.id).returns<HomeworkRecord[]>(), [s.id]);
   const tests = useQuery<WordTest[]>(() => supabase.from("word_tests").select("*").in("class_id", cids).lte("date", t).gte("date", addDays(t, -21)).order("date", { ascending: false }).returns<WordTest[]>(), [cids.join(), t]);
   const results = useQuery<WordResult[]>(() => supabase.from("word_test_results").select("*").eq("student_id", s.id).returns<WordResult[]>(), [s.id]);
+  const personal = useQuery<{ id: number; title: string; due_date: string | null; done: boolean }[]>(() => supabase.from("student_homework").select("id,title,due_date,done")
+    .eq("student_id", s.id).or(`done.eq.false,due_date.gte.${addDays(t, -7)}`).order("due_date", { ascending: true, nullsFirst: false }), [s.id, t]);
   const att = useQuery<Attendance[]>(() => supabase.from("attendance").select("*").eq("student_id", s.id).order("date", { ascending: false }).limit(10).returns<Attendance[]>(), [s.id]);
   const credits = useQuery<CreditEvent[]>(() => supabase.from("credit_events").select("*").eq("student_id", s.id).order("created_at", { ascending: false }).returns<CreditEvent[]>(), [s.id]);
   const reading = useQuery<ReadingLog[]>(() => supabase.from("reading_logs").select("*").eq("student_id", s.id).order("recorded_on").returns<ReadingLog[]>(), [s.id]);
@@ -75,6 +77,22 @@ function Detail({ s }: { s: Student }) {
           </div>
         </Card>
       </PageSection>
+
+      {(personal.data ?? []).length > 0 && (
+        <PageSection title="개별 숙제">
+          <Card>
+            <ul className="divide-y">
+              {personal.data!.map((h) => (
+                <li key={h.id} className="flex items-start gap-3 px-5 py-3">
+                  <span className={clsx("tabular w-20 shrink-0 text-xs", h.due_date === t ? "text-brand-600" : "text-foreground-light")}>{h.due_date ? mdLabel(h.due_date) : ""}</span>
+                  <span className="min-w-0 flex-1 text-sm text-foreground">{h.title}</span>
+                  {h.done ? <Badge tone="success">완료</Badge> : h.due_date && h.due_date < t ? <Badge tone="destructive">마감 지남</Badge> : null}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </PageSection>
+      )}
 
       <PageSection title="숙제">
         <Card>

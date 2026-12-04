@@ -9,12 +9,14 @@ import { Skeleton } from "@/components/common";
 import { Input, Select, Tabs, buttonClass } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
 import { ClassRow, Student, today, useBase, useQuery } from "@/lib/data";
-import type { Profile } from "@/lib/session";
+import { useProfile, type Profile } from "@/lib/session";
 import { StudentsTab } from "./StudentsTab";
 import { AttendanceTab } from "./AttendanceTab";
 import { LessonsTab } from "./LessonsTab";
 import { HomeworkTab } from "./HomeworkTab";
 import { WordsTab } from "./WordsTab";
+import { ExtraHomeworkTab } from "./ExtraHomeworkTab";
+import { StudentHomeworkTab } from "./StudentHomeworkTab";
 import { CreditsTab } from "./CreditsTab";
 import { NotesTab } from "./NotesTab";
 
@@ -22,6 +24,8 @@ const TABS = [
   { value: "students", label: "학생" },
   { value: "attendance", label: "출결" },
   { value: "lessons", label: "진도 · 숙제" },
+  { value: "extra", label: "반 숙제" },
+  { value: "personal", label: "개별 숙제" },
   { value: "homework", label: "원아워 · 독서" },
   { value: "words", label: "단어시험" },
   { value: "credits", label: "크레딧" },
@@ -48,11 +52,17 @@ function ClassPageInner() {
 function ClassMenu({ current }: { current: string | null }) {
   const base = useBase();
   const [q, setQ] = useState("");
+  const me = useProfile();
   if (!base) return <div className="p-4"><Skeleton /></div>;
+  // 담임 반을 맨 위에 따로 묶고, 나머지는 과정별로
+  const tid = me?.teacher_id ?? null;
+  const mine = tid ? base.classes.filter((c) => c.homeroom_teacher_id === tid) : [];
+  const rest = base.classes.filter((c) => !mine.includes(c));
   const groups = [
-    { title: "초등 월수금", list: base.classes.filter((c) => c.program === "elementary" && c.days === "MWF") },
-    { title: "초등 화목", list: base.classes.filter((c) => c.program === "elementary" && c.days === "TTH") },
-    { title: "중등", list: base.classes.filter((c) => c.program === "middle") },
+    { title: "담임 반", list: mine },
+    { title: "초등 월수금", list: rest.filter((c) => c.program === "elementary" && c.days === "MWF") },
+    { title: "초등 화목", list: rest.filter((c) => c.program === "elementary" && c.days === "TTH") },
+    { title: "중등", list: rest.filter((c) => c.program === "middle") },
   ];
   return (
     <>
@@ -110,7 +120,7 @@ function ClassWorkspace({ me, classId }: { me: Profile; classId: string | null }
           <Link href={`/print/handout?class=${encodeURIComponent(cls.id)}&month=${today().slice(0, 7)}`} target="_blank" className={clsx(buttonClass("default", "tiny"), "ml-auto")}>유인물 생성</Link>
           <div className="lg:hidden">
             <Select aria-label="반 선택" value={cls.id} onChange={(e) => router.replace(`/teacher/class?id=${e.target.value}&tab=${tab}`)} className="h-[26px] w-48 text-xs">
-              {base.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {[...homeroom, ...base.classes.filter((c) => !homeroom.includes(c))].map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
           </div>
         </div>
@@ -130,6 +140,8 @@ function ClassTab({ tab, cls, students, me, reloadStudents }: { tab: Tab; cls: C
   switch (tab) {
     case "attendance": return <AttendanceTab {...props} />;
     case "lessons": return <LessonsTab {...props} />;
+    case "extra": return <ExtraHomeworkTab {...props} />;
+    case "personal": return <StudentHomeworkTab {...props} />;
     case "homework": return <HomeworkTab {...props} />;
     case "words": return <WordsTab {...props} />;
     case "credits": return <CreditsTab {...props} />;

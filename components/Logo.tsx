@@ -1,18 +1,11 @@
 import clsx from "clsx";
 
-/** 첨부 로고(겹친 보라 십자)를 벡터로 옮긴 마크 */
+const SRC = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/brand/mpick-mark.png`;
+
+/** 디자인시트의 M-Pick 마크 원본 */
 export function LogoMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 160 160" className={clsx("shrink-0", className)} aria-hidden="true">
-      <rect x="34" y="34" width="32" height="94" fill="#4B2F6B" />
-      <rect x="44" y="22" width="22" height="44" fill="#6E4C96" />
-      <rect x="94" y="20" width="24" height="52" fill="#5A3C7E" />
-      <rect x="94" y="94" width="24" height="44" fill="#4B2F6B" />
-      <rect x="66" y="8" width="28" height="144" fill="#ECE6F5" />
-      <polygon points="18,68 140,62 140,90 18,96" fill="#7C52B0" />
-      <polygon points="18,96 140,90 140,98 18,105" fill="#563883" />
-    </svg>
-  );
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={SRC} alt="" aria-hidden="true" className={clsx("shrink-0 object-contain", className)} />;
 }
 
 export function Logo({ className, compact = false }: { className?: string; compact?: boolean }) {

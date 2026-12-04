@@ -23,10 +23,11 @@ function Calendar({ staff }: { staff: boolean }) {
   const [y, m] = ym.split("-").map(Number);
   const first = iso(new Date(y, m - 1, 1)), last = iso(new Date(y, m, 0));
   const events = useQuery<CalEvent[]>(() => supabase.from("calendar_events").select("*").lte("start_date", last).gte("end_date", first).order("start_date").returns<CalEvent[]>(), [first, last]);
-  const kinds = useMemo(() => [...new Set((events.data ?? []).map((e) => e.kind))], [events.data]);
-  const [hidden, setHidden] = useState<string[]>(["lesson_no", "weekly_focus"]);
+  // 주간 집중업무는 달력과 따로, 고른 날짜가 속한 주의 것을 늘 보여준다
+  const kinds = useMemo(() => [...new Set((events.data ?? []).map((e) => e.kind))].filter((k) => k !== "weekly_focus"), [events.data]);
+  const [hidden, setHidden] = useState<string[]>(["lesson_no"]);
   const [sel, setSel] = useState<string>(t);
-  const visible = (events.data ?? []).filter((e) => !hidden.includes(e.kind));
+  const visible = (events.data ?? []).filter((e) => e.kind !== "weekly_focus" && !hidden.includes(e.kind));
 
   const cells: (string | null)[] = [];
   const lead = new Date(y, m - 1, 1).getDay();
@@ -51,6 +52,7 @@ function Calendar({ staff }: { staff: boolean }) {
         )}
       </PageHeader>
       <PageContainer>
+        {staff && <WeeklyFocus day={sel} />}
         <PageSection>
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
             <Card>
@@ -104,5 +106,28 @@ function Calendar({ staff }: { staff: boolean }) {
         </PageSection>
       </PageContainer>
     </>
+  );
+}
+
+/** 주간 집중업무 — 고른 날짜가 속한 주. 그 주에 없으면 가장 가까운 앞 주의 것을 보여준다 */
+function WeeklyFocus({ day }: { day: string }) {
+  const focus = useQuery<CalEvent[]>(() => supabase.from("calendar_events").select("*").eq("kind", "weekly_focus")
+    .lte("start_date", day).order("start_date", { ascending: false }).limit(1).returns<CalEvent[]>(), [day]);
+  const e = focus.data?.[0];
+  const current = e && e.end_date >= day;
+  return (
+    <PageSection>
+      <Card className="border-brand/40">
+        <div className="flex flex-wrap items-baseline gap-x-3 border-b px-5 py-3">
+          <h3 className="text-sm font-medium text-foreground">주간 집중업무</h3>
+          {e && <span className="tabular text-xs text-foreground-lighter">{mdLabel(e.start_date)} ~ {mdLabel(e.end_date)}{!current && " (지난 주)"}</span>}
+        </div>
+        <div className="px-5 py-3.5">
+          {focus.loading ? <Skeleton /> : e
+            ? <p className="whitespace-pre-line text-sm leading-6 text-foreground">{e.title}</p>
+            : <p className="text-sm text-foreground-lighter">등록된 집중업무 없음</p>}
+        </div>
+      </Card>
+    </PageSection>
   );
 }
