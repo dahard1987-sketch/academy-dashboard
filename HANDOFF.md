@@ -21,8 +21,7 @@
 - `public.profiles(user_id, login_id, role, display_name, teacher_id, student_id)`의 `role`이 화면을 정한다: `director`, `teacher`, `student`, `parent`. `lib/session.ts`의 `useProfile()`.
 - 계정: 원장 1, 선생님 6(teachers 테이블과 `teacher_id`로 연결), 자동화용 `bookr-sync`(teacher 권한, `teacher_id` 없음), 학생·학부모 테스트 계정 각 1.
 - 새 계정은 SQL로 `auth.users` + `auth.identities` + `profiles`를 같이 넣는다(기존 계정 행을 참고). 비밀번호는 `extensions.crypt(pw, extensions.gen_salt('bf'))`.
-- 비밀번호는 저장소에 적지 않는다. 테스트 로그인이 필요하면 사용자에게 묻는다.
-- 주의: `bookr-sync` 비밀번호가 매우 약하다. 사용자에게 교체를 권했고 아직 답 없음.
+- 비밀번호는 저장소에 적지 않는다. 지금은 모든 계정이 같은 테스트 비밀번호이고, 인수인계 프롬프트로 전달된다. 실운영 전에 계정별로 바꿀 예정.
 
 ## 화면 (app/)
 
@@ -78,6 +77,5 @@
 
 ## 열린 일 / 확인 필요
 
-- `bookr-sync` 비밀번호 교체 여부 (사용자 결정 대기).
 - `PRODUCT.md`는 목업 시절 문서라 "목데이터, 실제 인증 없음" 등이 현재와 다르다. 이 HANDOFF.md가 우선.
 - `academy_state` 테이블 용도.
