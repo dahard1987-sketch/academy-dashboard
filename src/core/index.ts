@@ -1,0 +1,7 @@
+// core 공개 API. 다른 모듈은 "@core"로만 import한다.
+export { supabase, loginEmail } from "./supabase";
+export { type Role, type Profile, loadProfile, signOut, homeOf, useProfile } from "./session";
+export * from "./date";
+export * from "./links";
+export { queryClient, QueryProvider, useQuery } from "./query";
+export type { Database, Tables, TablesInsert, TablesUpdate } from "./db.types";

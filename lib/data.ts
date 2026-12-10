@@ -1,6 +1,7 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
-import { supabase } from "./supabase";
+import { useQuery as useRQ } from "@tanstack/react-query";
+import { supabase, DAY_LABEL } from "@core";
+export { DAY_LABEL, iso, parseISO, addDays, today, weekdayOf, mdLabel, startOfWeek, hhmm, toMin, fmtMin, useQuery } from "@core";
 
 /* ───────── 타입 ───────── */
 export type Program = "elementary" | "middle";
@@ -40,50 +41,19 @@ export type Assessment = { id: number; class_id: string; date: string; title: st
 export type AssessmentResult = { assessment_id: number; student_id: string; score: number | null };
 
 /* ───────── 표기 ───────── */
-export const DAY_LABEL = ["일", "월", "화", "수", "목", "금", "토"];
 export const DAYS_OF: Record<ClassRow["days"], number[]> = { MWF: [1, 3, 5], TTH: [2, 4], MF: [1, 5] };
 export const STATUS_LABEL: Record<StudentStatus, string> = { active: "재원", new: "신규", moving: "반 이동", leaving: "퇴원 예정", on_leave: "휴원" };
 export const ATT_LABEL: Record<Attendance["status"], string> = { present: "출석", late: "지각", early_leave: "조퇴", absent: "결석" };
 export const HW_LABEL: Record<HomeworkRecord["completion"], string> = { done: "완료", partial: "일부", none: "안 함" };
 export const RETEST_LABEL = { pass: "통과", fail: "미통과", unable: "잔류불가" } as const;
-export const hhmm = (t: string) => t.slice(0, 5);
-export const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-export const fmtMin = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 export const studentName = (s: Pick<Student, "name_ko" | "name_en">) => (s.name_en ? `${s.name_ko} (${s.name_en})` : s.name_ko);
 
-/** 로컬 날짜 YYYY-MM-DD */
-export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-export const parseISO = (s: string) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
-export const addDays = (s: string, n: number) => { const d = parseISO(s); d.setDate(d.getDate() + n); return iso(d); };
-export const today = () => iso(new Date());
-export const weekdayOf = (s: string) => parseISO(s).getDay();
-export const mdLabel = (s: string) => { const d = parseISO(s); return `${d.getMonth() + 1}/${d.getDate()}(${DAY_LABEL[d.getDay()]})`; };
-export const startOfWeek = (s: string) => addDays(s, -((weekdayOf(s) + 6) % 7)); // 월요일
 
 /** 단어시험 통과 기준: 직접 설정값, 없으면 만점 − ⌊만점 × 10%⌋ */
 export const passScore = (t: Pick<WordTest, "max_score" | "pass_score">) =>
   t.pass_score ?? (t.max_score != null ? t.max_score - Math.floor(t.max_score * 0.1) : null);
 
 /* ───────── 조회 훅 ───────── */
-export function useQuery<T>(fn: () => PromiseLike<{ data: T | null; error: { message: string } | null }>, deps: unknown[]) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [tick, setTick] = useState(0);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const run = useCallback(fn, deps);
-  useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    Promise.resolve(run()).then(({ data, error }) => {
-      if (!alive) return;
-      setData(data); setError(error?.message ?? null); setLoading(false);
-    });
-    return () => { alive = false; };
-  }, [run, tick]);
-  return { data, error, loading, reload: () => setTick((t) => t + 1), setData };
-}
-
 /** 기준 정보(반·선생님·교실) — 화면 어디서나 쓰므로 한 번만 불러 캐시 */
 type Base = { classes: ClassRow[]; teachers: Teacher[]; rooms: Room[] };
 let baseCache: Promise<Base> | null = null;
@@ -98,9 +68,7 @@ export function loadBase(): Promise<Base> {
   return baseCache;
 }
 export function useBase() {
-  const [base, setBase] = useState<Base | null>(null);
-  useEffect(() => { loadBase().then(setBase); }, []);
-  return base;
+  return useRQ({ queryKey: ["base"], queryFn: loadBase, staleTime: Infinity }).data ?? null;
 }
 
 export const SLOT_SELECT = "id,class_id,weekday,start_time,end_time,course_id,teacher_id,room_id,courses(name)";

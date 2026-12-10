@@ -1,0 +1,19 @@
+-- 로컬 전용: Supabase가 제공하는 auth 스키마·역할의 최소 대체물
+create extension if not exists pgcrypto;
+create extension if not exists btree_gist;
+create role anon nologin;
+create role authenticated nologin;
+create role authenticator login password 'local' noinherit;
+grant anon, authenticated to authenticator;
+
+create schema auth;
+create table auth.users (id uuid primary key default gen_random_uuid(), email text unique not null,
+  encrypted_password text not null, created_at timestamptz default now());
+create function auth.uid() returns uuid language sql stable as $$
+  select nullif(current_setting('request.jwt.claims', true)::json->>'sub', '')::uuid $$;
+grant usage on schema auth to anon, authenticated;
+grant execute on function auth.uid() to anon, authenticated;
+
+-- 게이트웨이가 쓰는 로그인 확인 (PostgREST 밖, psql로 호출)
+create function auth.check_login(p_email text, p_pw text) returns uuid language sql stable as $$
+  select id from auth.users where email = lower(p_email) and encrypted_password = crypt(p_pw, encrypted_password) $$;

@@ -1,0 +1,761 @@
+// 자동 생성: node scripts/local-db/gen-types.mjs — 손대지 않음. 읽지 말고 Tables<"x">로 쓴다.
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type Database = {
+  public: {
+    Tables: {
+      academy_state: {
+        Row: {
+          id: string
+          data: Json
+          updated_at: string
+        }
+        Insert: {
+          id: string
+          data: Json
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          data?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      assessment_results: {
+        Row: {
+          assessment_id: number
+          student_id: string
+          score: number | null
+        }
+        Insert: {
+          assessment_id: number
+          student_id: string
+          score?: number | null
+        }
+        Update: {
+          assessment_id?: number
+          student_id?: string
+          score?: number | null
+        }
+        Relationships: []
+      }
+      assessments: {
+        Row: {
+          id: number
+          class_id: string
+          date: string
+          title: string
+          max_score: number | null
+        }
+        Insert: {
+          id?: number
+          class_id: string
+          date: string
+          title: string
+          max_score?: number | null
+        }
+        Update: {
+          id?: number
+          class_id?: string
+          date?: string
+          title?: string
+          max_score?: number | null
+        }
+        Relationships: []
+      }
+      attendance: {
+        Row: {
+          class_id: string
+          date: string
+          student_id: string
+          status: string
+          reason: string | null
+          recorded_by: string | null
+          updated_at: string
+        }
+        Insert: {
+          class_id: string
+          date: string
+          student_id: string
+          status: string
+          reason?: string | null
+          recorded_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          class_id?: string
+          date?: string
+          student_id?: string
+          status?: string
+          reason?: string | null
+          recorded_by?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      calendar_events: {
+        Row: {
+          id: number
+          title: string
+          start_date: string
+          end_date: string
+          kind: string
+          audience: string
+          note: string | null
+        }
+        Insert: {
+          id?: number
+          title: string
+          start_date: string
+          end_date: string
+          kind: string
+          audience?: string
+          note?: string | null
+        }
+        Update: {
+          id?: number
+          title?: string
+          start_date?: string
+          end_date?: string
+          kind?: string
+          audience?: string
+          note?: string | null
+        }
+        Relationships: []
+      }
+      class_exam_periods: {
+        Row: {
+          id: number
+          class_id: string
+          start_date: string
+          end_date: string
+          note: string | null
+        }
+        Insert: {
+          id?: number
+          class_id: string
+          start_date: string
+          end_date: string
+          note?: string | null
+        }
+        Update: {
+          id?: number
+          class_id?: string
+          start_date?: string
+          end_date?: string
+          note?: string | null
+        }
+        Relationships: []
+      }
+      class_homework_checks: {
+        Row: {
+          rule_id: number
+          date: string
+          student_id: string
+          done: boolean
+          recorded_by: string | null
+          recorded_at: string
+        }
+        Insert: {
+          rule_id: number
+          date: string
+          student_id: string
+          done: boolean
+          recorded_by?: string | null
+          recorded_at?: string
+        }
+        Update: {
+          rule_id?: number
+          date?: string
+          student_id?: string
+          done?: boolean
+          recorded_by?: string | null
+          recorded_at?: string
+        }
+        Relationships: []
+      }
+      class_homework_rules: {
+        Row: {
+          id: number
+          class_id: string
+          title: string
+          kind: string
+          weekdays: number[] | null
+          course: string | null
+          dates: string[] | null
+          start_date: string
+          end_date: string | null
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: number
+          class_id: string
+          title: string
+          kind: string
+          weekdays?: number[] | null
+          course?: string | null
+          dates?: string[] | null
+          start_date?: string
+          end_date?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: number
+          class_id?: string
+          title?: string
+          kind?: string
+          weekdays?: number[] | null
+          course?: string | null
+          dates?: string[] | null
+          start_date?: string
+          end_date?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      classes: {
+        Row: {
+          id: string
+          name: string
+          program: string
+          days: string
+          room_id: string | null
+          homeroom_teacher_id: string | null
+          reading_platform: string | null
+          sort: number
+        }
+        Insert: {
+          id: string
+          name: string
+          program: string
+          days: string
+          room_id?: string | null
+          homeroom_teacher_id?: string | null
+          reading_platform?: string | null
+          sort?: number
+        }
+        Update: {
+          id?: string
+          name?: string
+          program?: string
+          days?: string
+          room_id?: string | null
+          homeroom_teacher_id?: string | null
+          reading_platform?: string | null
+          sort?: number
+        }
+        Relationships: []
+      }
+      counseling_notes: {
+        Row: {
+          id: number
+          student_id: string
+          kind: string
+          content: string
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: number
+          student_id: string
+          kind: string
+          content: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: number
+          student_id?: string
+          kind?: string
+          content?: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      courses: {
+        Row: {
+          id: number
+          name: string
+          textbook: string | null
+        }
+        Insert: {
+          id?: number
+          name: string
+          textbook?: string | null
+        }
+        Update: {
+          id?: number
+          name?: string
+          textbook?: string | null
+        }
+        Relationships: []
+      }
+      credit_events: {
+        Row: {
+          id: number
+          student_id: string
+          class_id: string | null
+          reason_id: number | null
+          points: number
+          note: string | null
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: number
+          student_id: string
+          class_id?: string | null
+          reason_id?: number | null
+          points: number
+          note?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: number
+          student_id?: string
+          class_id?: string | null
+          reason_id?: number | null
+          points?: number
+          note?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      credit_reasons: {
+        Row: {
+          id: number
+          class_id: string | null
+          name: string
+          points: number
+          icon: string | null
+          hidden: boolean
+        }
+        Insert: {
+          id?: number
+          class_id?: string | null
+          name: string
+          points: number
+          icon?: string | null
+          hidden?: boolean
+        }
+        Update: {
+          id?: number
+          class_id?: string | null
+          name?: string
+          points?: number
+          icon?: string | null
+          hidden?: boolean
+        }
+        Relationships: []
+      }
+      enrollments: {
+        Row: {
+          class_id: string
+          student_id: string
+        }
+        Insert: {
+          class_id: string
+          student_id: string
+        }
+        Update: {
+          class_id?: string
+          student_id?: string
+        }
+        Relationships: []
+      }
+      homework_records: {
+        Row: {
+          lesson_item_id: number
+          student_id: string
+          completion: string
+          recorded_at: string
+          recorded_by: string | null
+        }
+        Insert: {
+          lesson_item_id: number
+          student_id: string
+          completion: string
+          recorded_at?: string
+          recorded_by?: string | null
+        }
+        Update: {
+          lesson_item_id?: number
+          student_id?: string
+          completion?: string
+          recorded_at?: string
+          recorded_by?: string | null
+        }
+        Relationships: []
+      }
+      lesson_items: {
+        Row: {
+          id: number
+          class_id: string
+          date: string
+          lesson_no: number | null
+          course: string | null
+          progress: string | null
+          homework: string | null
+          homework_due: string | null
+          actual_progress: string | null
+          actual_done: boolean
+          updated_at: string
+        }
+        Insert: {
+          id?: number
+          class_id: string
+          date: string
+          lesson_no?: number | null
+          course?: string | null
+          progress?: string | null
+          homework?: string | null
+          homework_due?: string | null
+          actual_progress?: string | null
+          actual_done?: boolean
+          updated_at?: string
+        }
+        Update: {
+          id?: number
+          class_id?: string
+          date?: string
+          lesson_no?: number | null
+          course?: string | null
+          progress?: string | null
+          homework?: string | null
+          homework_due?: string | null
+          actual_progress?: string | null
+          actual_done?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      onehour_checks: {
+        Row: {
+          class_id: string
+          date: string
+          student_id: string
+          word: boolean
+          sentence: boolean
+          speaking: boolean
+          updated_at: string
+        }
+        Insert: {
+          class_id: string
+          date: string
+          student_id: string
+          word?: boolean
+          sentence?: boolean
+          speaking?: boolean
+          updated_at?: string
+        }
+        Update: {
+          class_id?: string
+          date?: string
+          student_id?: string
+          word?: boolean
+          sentence?: boolean
+          speaking?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      parent_links: {
+        Row: {
+          parent_user_id: string
+          student_id: string
+        }
+        Insert: {
+          parent_user_id: string
+          student_id: string
+        }
+        Update: {
+          parent_user_id?: string
+          student_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          user_id: string
+          login_id: string
+          role: string
+          display_name: string
+          teacher_id: string | null
+          student_id: string | null
+        }
+        Insert: {
+          user_id: string
+          login_id: string
+          role: string
+          display_name: string
+          teacher_id?: string | null
+          student_id?: string | null
+        }
+        Update: {
+          user_id?: string
+          login_id?: string
+          role?: string
+          display_name?: string
+          teacher_id?: string | null
+          student_id?: string | null
+        }
+        Relationships: []
+      }
+      reading_logs: {
+        Row: {
+          id: number
+          student_id: string
+          books_total: number
+          recorded_on: string
+          recorded_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: number
+          student_id: string
+          books_total: number
+          recorded_on?: string
+          recorded_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: number
+          student_id?: string
+          books_total?: number
+          recorded_on?: string
+          recorded_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      rooms: {
+        Row: {
+          id: string
+          name: string
+          capacity: number | null
+        }
+        Insert: {
+          id: string
+          name: string
+          capacity?: number | null
+        }
+        Update: {
+          id?: string
+          name?: string
+          capacity?: number | null
+        }
+        Relationships: []
+      }
+      student_homework: {
+        Row: {
+          id: number
+          class_id: string | null
+          student_id: string
+          title: string
+          due_date: string | null
+          done: boolean
+          done_at: string | null
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: number
+          class_id?: string | null
+          student_id: string
+          title: string
+          due_date?: string | null
+          done?: boolean
+          done_at?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: number
+          class_id?: string | null
+          student_id?: string
+          title?: string
+          due_date?: string | null
+          done?: boolean
+          done_at?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      students: {
+        Row: {
+          id: string
+          name_ko: string
+          name_en: string | null
+          grade: string | null
+          school: string | null
+          status: string
+          note: string | null
+          homeroom_class_id: string | null
+        }
+        Insert: {
+          id: string
+          name_ko: string
+          name_en?: string | null
+          grade?: string | null
+          school?: string | null
+          status?: string
+          note?: string | null
+          homeroom_class_id?: string | null
+        }
+        Update: {
+          id?: string
+          name_ko?: string
+          name_en?: string | null
+          grade?: string | null
+          school?: string | null
+          status?: string
+          note?: string | null
+          homeroom_class_id?: string | null
+        }
+        Relationships: []
+      }
+      teachers: {
+        Row: {
+          id: string
+          name: string
+          kind: string
+          room_id: string | null
+          honorific: string | null
+        }
+        Insert: {
+          id: string
+          name: string
+          kind: string
+          room_id?: string | null
+          honorific?: string | null
+        }
+        Update: {
+          id?: string
+          name?: string
+          kind?: string
+          room_id?: string | null
+          honorific?: string | null
+        }
+        Relationships: []
+      }
+      timetable_slots: {
+        Row: {
+          id: number
+          class_id: string
+          weekday: number
+          start_time: string
+          end_time: string
+          course_id: number | null
+          teacher_id: string | null
+          room_id: string | null
+        }
+        Insert: {
+          id?: number
+          class_id: string
+          weekday: number
+          start_time: string
+          end_time: string
+          course_id?: number | null
+          teacher_id?: string | null
+          room_id?: string | null
+        }
+        Update: {
+          id?: number
+          class_id?: string
+          weekday?: number
+          start_time?: string
+          end_time?: string
+          course_id?: number | null
+          teacher_id?: string | null
+          room_id?: string | null
+        }
+        Relationships: []
+      }
+      word_test_results: {
+        Row: {
+          test_id: number
+          student_id: string
+          score: number | null
+          retest_result: string | null
+          retest_score: number | null
+          updated_at: string
+        }
+        Insert: {
+          test_id: number
+          student_id: string
+          score?: number | null
+          retest_result?: string | null
+          retest_score?: number | null
+          updated_at?: string
+        }
+        Update: {
+          test_id?: number
+          student_id?: string
+          score?: number | null
+          retest_result?: string | null
+          retest_score?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      word_tests: {
+        Row: {
+          id: number
+          class_id: string
+          date: string
+          range: string | null
+          max_score: number | null
+          pass_score: number | null
+        }
+        Insert: {
+          id?: number
+          class_id: string
+          date: string
+          range?: string | null
+          max_score?: number | null
+          pass_score?: number | null
+        }
+        Update: {
+          id?: number
+          class_id?: string
+          date?: string
+          range?: string | null
+          max_score?: number | null
+          pass_score?: number | null
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      word_tests_effective: {
+        Row: {
+          id: number | null
+          class_id: string | null
+          date: string | null
+          range: string | null
+          max_score: number | null
+          pass_score: number | null
+          effective_pass_score: number | null
+        }
+        Relationships: []
+      }
+    }
+    Functions: { [_ in never]: never }
+    Enums: { [_ in never]: never }
+    CompositeTypes: { [_ in never]: never }
+  }
+};
+
+type P = Database["public"];
+export type Tables<T extends keyof P["Tables"] | keyof P["Views"]> =
+  T extends keyof P["Tables"] ? P["Tables"][T]["Row"] : T extends keyof P["Views"] ? P["Views"][T]["Row"] : never;
+export type TablesInsert<T extends keyof P["Tables"]> = P["Tables"][T]["Insert"];
+export type TablesUpdate<T extends keyof P["Tables"]> = P["Tables"][T]["Update"];
