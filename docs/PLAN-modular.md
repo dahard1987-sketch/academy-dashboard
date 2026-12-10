@@ -173,7 +173,8 @@ alter table enrollments add column term_id text references terms(id),   -- 수�
 - 반 이동은 `update` 대신 **기존 행 end_date 기록 + 새 행 insert** → 이력 보존. 반 편성 화면 `move` 수정.
 - 지금 데이터는 전부 "현재 학기" 하나로 채운다.
 - RLS: 기존 enrollments 정책 그대로 + terms는 로그인 사용자 읽기.
-- **결정 필요 (§8-1)**: 학기가 바뀔 때 반을 새로 만드는지(반 = 학기별 객체), 같은 반을 계속 쓰는지.
+- **확정**: 학기마다 반을 새로 만든다. 새 학기 반 편성 시 기존 반 학생은 (1) 같은 계열 새 반으로 이어가기 또는 (2) 승급·이동 중 하나. 편성 화면은 이전 학기 반별로 학생을 보여주고 '이어가기/승급·이동' 두 동작만 둔다. 새 반에 `classes.prev_class_id`(이어지는 반)를 두어 반 화면에서 이전·다음 학기 반으로 링크.
+- **학기 단위 확정**: 3개월. 봄 3–5월, 여름 6–8월, 가을 9–11월, 겨울 12–2월(연도 넘어감, id는 시작 연도 기준 예 `2026-winter`). 현재 데이터는 `2026-winter`(2026-12 ~ 2027-02)로 채운다.
 
 ### 4.1 링크 누락 탐지
 
@@ -185,7 +186,7 @@ alter table enrollments add column term_id text references terms(id),   -- 수�
 
 | 단계 | 내용 | 화면 변화 | 예상 규모 |
 |---|---|---|---|
-| **P0 기반** | CLAUDE.md, docs/MAP.md, `scripts/smoke.mjs`, `scripts/check-*.mjs`, `db.types.ts` 생성, react-query 도입, `src/core` 분리(supabase·session·date·links) | 없음 | 중 |
+| **P0 기반** | 로컬 DB 환경(§9) + 스냅샷, CLAUDE.md, docs/MAP.md, `scripts/smoke.mjs`, `scripts/check-*.mjs`, `db.types.ts` 생성, react-query 도입, `src/core` 분리(supabase·session·date·links) | 없음 | 중 |
 | **P1 이사** | `components/`·`lib/`·`app/teacher/class/*Tab`을 `src/ui`, `src/entities`, `src/features`로 이동. 직접 `supabase.from()` → 각 모듈 `api.ts`. `lib/handout.ts` 분할. app/ 라우트는 껍데기로 | 없음 | 대 (기계적, 모듈별로 나눠 커밋) |
 | **P2 엔터티 화면** | `/s`, `/t`, `/r`, `/course`, `/d` 화면 + 각 `Link`/`Peek`. 반 화면 `/c`로 이전(옛 경로 리다이렉트) | 새 화면 | 대 |
 | **P3 거미줄 연결** | 68곳 평문 → Link 컴포넌트. 시간표 블록·운영 개요 숫자·날짜 머리 링크화. Cmd+K, 최근 본 항목. `check-links` 0 | 전체 | 중 |
@@ -253,9 +254,21 @@ create table learning_events (
 - P4 완료: 반 이동 후 학생 화면에 이전 반·새 반이 학기 기록으로 모두 보임.
 - P6 완료: 학생 계정으로 앱 실행 → 기록이 학생 화면·반 화면·날짜 화면에 나타남. 학부모 계정에서 자녀 기록만 보임.
 
-## 8. 결정이 필요한 것
+## 8. 결정 사항 (2026-12-10 확정)
 
-1. **학기와 반의 관계** — (a) 학기마다 반을 새로 만든다(권장: 이력이 깔끔, 반 화면 = 그 학기 반) / (b) 반은 계속 유지되고 수강 이력만 학기별.
-2. **학기 단위** — 봄·여름·가을·겨울 4학기인지, 월 단위 반 편성인지. 첫 학기 시작일.
-3. **통합할 앱 목록** — 앱별 위치(아티팩트 링크, HTML 파일, 외부 URL)와 누가 쓰는지(학생/선생님). P6 직전까지 필요.
-4. **react-query 도입** — 의존성 추가 승인 (거절 시 자체 캐시 50줄로 대체, 기능은 동일하나 저장 후 갱신 범위가 좁음).
+1. 학기마다 반을 새로 만든다. 기존 학생은 이어가기 또는 승급·이동 (§4).
+2. 3개월 학기: 봄 3–5 / 여름 6–8 / 가을 9–11 / 겨울 12–2.
+3. 통합 앱은 많고 계속 늘어난다 → 앱 추가가 "폴더 1개 + manifest 1개"로 끝나야 하고, 코어 코드 수정이 0이어야 한다(§6.2). 앱 목록은 P6 직전에 받는다.
+4. react-query 도입 승인.
+
+## 9. 로컬 우선 작업 방식 (확정)
+
+Supabase 사용량 한도 때문에 **원격 DB는 최소한으로만** 건드린다.
+
+- **원격 접근은 두 번뿐**: (1) 시작 시 스키마(DDL·RLS·함수)와 데이터 스냅샷을 한 번 내려받기, (2) 사용자 확인 후 마이그레이션 반영. 그 사이 개발 중 조회·저장·테스트는 전부 로컬.
+- **로컬 DB**: 컨테이너에 PostgreSQL 16 바이너리가 있다(`/usr/lib/postgresql/16/bin`, docker 데몬은 없음). `initdb`로 로컬 클러스터 → `auth` 스키마·`auth.uid()`·역할(anon/authenticated) 최소 구현 → 원격 DDL + RLS + 스냅샷 적재 → **PostgREST 바이너리**(GitHub 릴리스)로 REST 제공 → supabase-js가 `NEXT_PUBLIC_SUPABASE_URL=http://localhost:…`로 붙음. 로그인은 로컬 JWT 발급 스텁(`/auth/v1/token`)으로 대체. RLS까지 실제와 같게 검증된다.
+  - PostgREST 다운로드가 막히면 대안: `src/core/supabase.ts`에 로컬 어댑터(스냅샷 JSON 읽기·메모리 저장). RLS 검증은 불가하므로 역할별 화면 확인만.
+- **스냅샷은 실명 데이터** → `.local/`(gitignore)에만 둔다. 저장소·커밋·아티팩트에 절대 올리지 않는다.
+- **마이그레이션**: `supabase/migrations/NNN_*.sql`로 저장소에 쓰고 로컬 DB에 먼저 적용. 사용자 확인 후 `apply_migration`으로 원격 반영 → `get_advisors`.
+- **사용자 확인**: 로컬 빌드(`out/`)를 로컬 DB에 붙여 `smoke.mjs`로 화면 캡처 → 스크린샷을 사용자에게 전송(실명 포함이라 공개 게시 금지). 승인 후 main push. 원격 DB 변경이 필요한 단계는 "마이그레이션 반영 → push" 순서.
+- 원격 DB를 바꾸지 않는 단계(P0·P1·P2·P3·P5)는 push해도 실제 사이트가 원격 DB를 그대로 읽으므로 안전. P4(학기)·P6(learning_events)만 원격 반영 필요.
