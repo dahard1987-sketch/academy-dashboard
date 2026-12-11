@@ -14,7 +14,7 @@ export function ClassCards({ items, onOpen }: { items: CardItem[]; onOpen: (clas
         const d = p.data?.[it.classId];
         return (
           <button key={`${it.classId}-${it.time}`} onClick={() => onOpen(it.classId)}
-            className={clsx("rounded-md border bg-surface-100 p-3 text-left hover:bg-surface-200", it.state === "live" && "ring-2 ring-brand", it.state === "done" && "opacity-70")}>
+            className={clsx("flex flex-col justify-start rounded-md border bg-surface-100 p-3 text-left hover:bg-surface-200", it.state === "live" && "ring-2 ring-brand", it.state === "done" && "opacity-70")}>
             <div className="flex items-baseline gap-2">
               <span className="min-w-0 flex-1 truncate text-sm text-foreground">{it.name}</span>
               {it.time && <span className="tabular shrink-0 text-xs text-foreground-light">{it.time}</span>}
@@ -35,7 +35,7 @@ export function ClassCards({ items, onOpen }: { items: CardItem[]; onOpen: (clas
 }
 
 function Metrics({ d, loading }: { d?: ClassPulse; loading: boolean }) {
-  if (loading || !d) return <div className="mt-3 h-9 animate-pulse rounded bg-surface-200" />;
+  if (loading || !d) return <div className="mt-auto h-9 animate-pulse rounded bg-surface-200" />;
   const cells: { k: string; v: string; tone?: "warn" | "bad" | "ok" }[] = [
     { k: "출결", v: `${d.att}/${d.n}`, tone: d.absent ? "bad" : d.att >= d.n ? "ok" : undefined },
     { k: "숙제", v: d.hw ? `${d.hw.done}/${d.hw.total}` : "—", tone: d.hw && d.hw.done < d.hw.total ? "warn" : d.hw ? "ok" : undefined },
@@ -44,7 +44,7 @@ function Metrics({ d, loading }: { d?: ClassPulse; loading: boolean }) {
     { k: "독서/주", v: d.readingUp == null ? "—" : `+${d.readingUp}` },
   ];
   return (
-    <div className="mt-3 grid grid-cols-5 gap-1">
+    <div className="mt-auto grid grid-cols-5 gap-1 pt-3">
       {cells.map((c) => (
         <div key={c.k} className="rounded bg-background px-1.5 py-1">
           <p className="text-[10px] text-foreground-lighter">{c.k}{c.k === "출결" && d.absent > 0 && <span className="ml-1 text-destructive-600">결 {d.absent}</span>}</p>

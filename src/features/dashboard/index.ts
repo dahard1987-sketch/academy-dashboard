@@ -2,3 +2,4 @@
 export { ClassCards, type CardItem } from "./ClassCards";
 export { WeekStrip } from "./WeekStrip";
 export { usePulse, pulseKeys, type ClassPulse } from "./api";
+export { StaffBoard } from "./StaffBoard";

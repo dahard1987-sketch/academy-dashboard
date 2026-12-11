@@ -15,7 +15,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { to } from "@core";
 import { ClassPeek } from "@entities/class";
-import { ClassCards, WeekStrip } from "@features/dashboard";
+import { ClassCards, StaffBoard, WeekStrip } from "@features/dashboard";
 
 export default function TeacherHomePage() {
   return <AppShell roles={STAFF} page="홈">{(p) => <TeacherHome me={p} />}</AppShell>;
@@ -65,6 +65,10 @@ function TeacherHome({ me }: { me: Profile }) {
               {slots.loading ? <Skeleton /> : <DayStrip slots={todaySlots} label={label} nowMin={nowMin} />}
             </div>
           </Card>
+        </PageSection>
+
+        <PageSection title="선생님 위치">
+          {base && <StaffBoard teachers={base.teachers} rooms={base.rooms} classes={base.classes} me={tid} />}
         </PageSection>
 
         {todaySlots.length > 0 && (
