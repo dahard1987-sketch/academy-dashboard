@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
 import clsx from "clsx";
 import { AppShell, STAFF } from "@/components/AppShell";
@@ -22,7 +23,11 @@ type Draft = { id?: number; class_id: string; weekday: number; start_time: strin
 function Schedule({ me }: { me: Profile }) {
   const base = useBase();
   const nowMin = useNowMin();
-  const [filter, setFilter] = useState<Filter>({ kind: "teacher", id: me.teacher_id ?? "" });
+  const params = useSearchParams();
+  const [filter, setFilter] = useState<Filter>(() => {
+    const k = (["teacher", "class", "room"] as const).find((x) => params.get(x));
+    return k ? { kind: k, id: params.get(k)! } : { kind: "teacher", id: me.teacher_id ?? "" };
+  });
   const [draft, setDraft] = useState<Draft>();
   const [peek, setPeek] = useState<Slot>();
   const [err, setErr] = useState<string>();

@@ -1,17 +1,21 @@
 "use client";
 import Link from "next/link";
 import clsx from "clsx";
-import { ChevronRight } from "lucide-react";
 import { AppShell, STAFF } from "@/components/AppShell";
-import { DayStrip, dotOf } from "@/components/Timetable";
-import { Admonition, Card, CardHeader, EmptyState, PageContainer, PageHeader, PageSection, Table, buttonClass } from "@/components/ui";
+import { DayStrip } from "@/components/Timetable";
+import { Admonition, Card, EmptyState, PageContainer, PageHeader, PageSection, buttonClass } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
 import {
   CalEvent, ClassRow, DAYS_OF, SLOT_SELECT, Slot, addDays, hhmm, mdLabel, startOfWeek, toMin, today, useBase, useQuery, weekdayOf,
 } from "@/lib/data";
 import { useNowMin } from "@/lib/useNow";
 import type { Profile } from "@/lib/session";
-import { EventBadge, Skeleton } from "@/components/common";
+import { Skeleton } from "@/components/common";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { to } from "@core";
+import { ClassPeek } from "@entities/class";
+import { ClassCards, WeekStrip } from "@features/dashboard";
 
 export default function TeacherHomePage() {
   return <AppShell roles={STAFF} page="홈">{(p) => <TeacherHome me={p} />}</AppShell>;
@@ -26,6 +30,8 @@ function TeacherHome({ me }: { me: Profile }) {
   const day = today();
   const wd = weekdayOf(day);
   const tid = me.teacher_id;
+  const router = useRouter();
+  const [peek, setPeek] = useState<string>();
 
   const slots = useQuery<Slot[]>(() => supabase.from("timetable_slots").select(SLOT_SELECT).eq("teacher_id", tid ?? "").returns<Slot[]>(), [tid]);
   const weekStart = startOfWeek(day);
@@ -61,6 +67,16 @@ function TeacherHome({ me }: { me: Profile }) {
           </Card>
         </PageSection>
 
+        {todaySlots.length > 0 && (
+          <PageSection title="오늘 수업">
+            <ClassCards onOpen={setPeek} items={todaySlots.filter((s) => toMin(s.end_time) - toMin(s.start_time) > 15).sort((a, b) => toMin(a.start_time) - toMin(b.start_time)).map((s) => ({
+              classId: s.class_id, name: classById.get(s.class_id)?.name ?? s.class_id, time: `${hhmm(s.start_time)}–${hhmm(s.end_time)}`,
+              sub: [s.courses?.name, s.room_id].filter(Boolean).join(" · "),
+              state: s === live ? "live" : toMin(s.end_time) <= nowMin ? "done" : undefined,
+            }))} />
+          </PageSection>
+        )}
+
         <PageSection title="할 일">
           {todos.loading ? <Skeleton /> : shown.length === 0 ? (
             <EmptyState title="밀린 기록 없음" />
@@ -75,44 +91,16 @@ function TeacherHome({ me }: { me: Profile }) {
         </PageSection>
 
         <PageSection title="담임반">
-          <Card>
-            {homeroom.length === 0 ? <p className="px-5 py-6 text-sm text-foreground-lighter">담임반 없음</p> : (
-              <ul className="divide-y">
-                {homeroom.map((c) => (
-                  <li key={c.id}>
-                    <Link href={`/teacher/class?id=${c.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-200">
-                      <span className={clsx("h-2 w-2 rounded-full", dotOf(c.id))} />
-                      <span className="min-w-0 flex-1 truncate text-sm text-foreground">{c.name}</span>
-                      <span className="text-xs text-foreground-lighter">{c.days} · {c.program === "middle" ? "중등" : "초등"}</span>
-                      <ChevronRight size={14} className="text-foreground-muted" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
+          {homeroom.length === 0 ? <Card><p className="px-5 py-6 text-sm text-foreground-lighter">담임반 없음</p></Card>
+            : <ClassCards onOpen={setPeek} items={homeroom.map((c) => ({ classId: c.id, name: c.name, sub: `${c.days} · ${c.program === "middle" ? "중등" : "초등"}` }))} />}
         </PageSection>
 
-        <PageSection title="이번 주 학원 일정">
-          <Card>
-            {events.loading ? <div className="p-5"><Skeleton /></div> : (
-              <Table>
-                <thead><tr><th>날짜</th><th>일정</th><th>구분</th></tr></thead>
-                <tbody>
-                  {(events.data ?? []).map((e) => (
-                    <tr key={e.id}>
-                      <td className="tabular whitespace-nowrap text-foreground-light">{mdLabel(e.start_date)}{e.end_date !== e.start_date && ` ~ ${mdLabel(e.end_date)}`}</td>
-                      <td className="text-foreground">{e.title}</td>
-                      <td><EventBadge kind={e.kind} /></td>
-                    </tr>
-                  ))}
-                  {(events.data ?? []).length === 0 && <tr><td colSpan={3} className="py-6 text-center text-foreground-lighter">일정 없음</td></tr>}
-                </tbody>
-              </Table>
-            )}
-          </Card>
+        <PageSection title="이번 주 학원 일정" actions={<Link href="/calendar" className={buttonClass("default", "tiny")}>달력</Link>}>
+          <Card>{events.loading ? <div className="p-5"><Skeleton /></div> : <WeekStrip events={events.data ?? []} />}</Card>
         </PageSection>
       </PageContainer>
+      <ClassPeek classId={peek} onClose={() => setPeek(undefined)}
+        onPick={(p) => router.push(to.schedule({ [p.kind]: p.id }))} />
     </>
   );
 }
