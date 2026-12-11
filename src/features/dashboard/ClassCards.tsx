@@ -20,6 +20,12 @@ export function ClassCards({ items, onOpen }: { items: CardItem[]; onOpen: (clas
               {it.time && <span className="tabular shrink-0 text-xs text-foreground-light">{it.time}</span>}
             </div>
             {it.sub && <p className="mt-0.5 truncate text-xs text-foreground-lighter">{it.sub}</p>}
+            {d?.lessons.map((l, i) => (
+              <div key={i} className="mt-2 rounded border-l-2 border-brand/60 bg-background px-2 py-1 text-xs">
+                <p className="truncate text-foreground">{[l.course, l.progress].filter(Boolean).join(" · ") || "—"}</p>
+                {l.homework && <p className="truncate text-foreground-lighter">숙제 {l.homework}</p>}
+              </div>
+            ))}
             <Metrics d={d} loading={p.isPending} />
           </button>
         );

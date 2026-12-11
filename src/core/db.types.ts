@@ -822,6 +822,7 @@ export type Database = {
           retest_result: string | null
           retest_score: number | null
           updated_at: string
+          override: string | null
         }
         Insert: {
           test_id: number
@@ -830,6 +831,7 @@ export type Database = {
           retest_result?: string | null
           retest_score?: number | null
           updated_at?: string
+          override?: string | null
         }
         Update: {
           test_id?: number
@@ -838,6 +840,7 @@ export type Database = {
           retest_result?: string | null
           retest_score?: number | null
           updated_at?: string
+          override?: string | null
         }
         Relationships: []
       }

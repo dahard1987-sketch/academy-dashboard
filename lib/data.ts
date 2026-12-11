@@ -29,7 +29,7 @@ export type LessonItem = {
   homework: string | null; homework_due: string | null; actual_progress: string | null; actual_done: boolean;
 };
 export type WordTest = { id: number; class_id: string; date: string; range: string | null; max_score: number | null; pass_score: number | null; effective_pass_score?: number | null };
-export type WordResult = { test_id: number; student_id: string; score: number | null; retest_result: "pass" | "fail" | "unable" | null; retest_score: number | null };
+export type WordResult = { test_id: number; student_id: string; score: number | null; retest_result: "pass" | "fail" | "unable" | null; retest_score: number | null; override?: "leniency" | "ticket" | null };
 export type Attendance = { class_id: string; date: string; student_id: string; status: "present" | "late" | "early_leave" | "absent"; reason: string | null };
 export type HomeworkRecord = { lesson_item_id: number; student_id: string; completion: "done" | "partial" | "none"; recorded_at: string };
 export type OnehourCheck = { class_id: string; date: string; student_id: string; word: boolean; sentence: boolean; speaking: boolean };

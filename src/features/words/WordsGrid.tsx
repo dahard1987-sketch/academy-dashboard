@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { Plus } from "lucide-react";
 import { mdLabel, today } from "@core";
-import { RETEST_LABEL, passScore, type WordResult, type WordTest } from "@/lib/data";
+import { passScore, type WordResult, type WordTest } from "@/lib/data";
+import { StatusChip, wordState } from "./Status";
 import { useWords } from "./api";
 import { TestPanel } from "./TestPanel";
 
@@ -27,7 +28,7 @@ export function WordsGrid({ classId, students }: { classId: string; students: St
   const res = (tid: number, sid: string) => w.data?.results.find((r) => r.test_id === tid && r.student_id === sid);
 
   return (
-    <div ref={scroller} className="overflow-x-auto">
+    <div ref={scroller} className="overflow-x-auto pb-40">
       <table className="border-separate border-spacing-0 text-sm">
         <thead>
           <tr className="text-xs text-foreground-lighter">
@@ -61,7 +62,7 @@ export function WordsGrid({ classId, students }: { classId: string; students: St
             {tests.map((x) => {
               const rs = (w.data?.results ?? []).filter((r) => r.test_id === x.id && r.score != null);
               const cut = passScore(x);
-              return <td key={x.id} className="tabular border-l px-2.5 py-2">{rs.length}/{students.length} · {cut == null ? "—" : rs.filter((r) => (r.score as number) < cut).length}</td>;
+              return <td key={x.id} className="tabular border-l px-2.5 py-2">{rs.length}/{students.length} · {cut == null ? "—" : rs.filter((r) => ["retest", "refail", "unable"].includes(wordState(r, cut) ?? "")).length}</td>;
             })}
             <td className="border-l" />
           </tr>
@@ -75,29 +76,17 @@ export function WordsGrid({ classId, students }: { classId: string; students: St
 
 function Cell({ test, r, name, save }: { test: WordTest; r?: WordResult; name: string; save: (p: Partial<WordResult>) => void }) {
   const cut = passScore(test);
-  const failed = r?.score != null && cut != null && r.score < cut;
+  const st = wordState(r, cut);
   return (
-    <td className={clsx("border-b border-l px-1.5 py-1 align-top", failed && "bg-warning-200/60")}>
-      <input aria-label={`${name} ${test.date} 점수`} type="number" inputMode="decimal" key={`${r?.score}`} defaultValue={r?.score ?? ""}
+    <td className={clsx("border-b border-l px-1.5 py-1 align-top", (st === "retest" || st === "refail" || st === "unable") && "bg-warning-200/40")}>
+      <input aria-label={`${name} ${test.date} 정답 수`} type="number" inputMode="decimal" key={`${r?.score}`} defaultValue={r?.score ?? ""}
         onBlur={(e) => {
           const v = e.target.value === "" ? null : Number(e.target.value);
           if (v !== (r?.score ?? null)) save({ score: v, ...(v != null && cut != null && v >= cut ? { retest_result: null, retest_score: null } : {}) });
         }}
         onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-        className={clsx(BOX, "h-6 w-full px-1.5 text-right text-xs", failed && "text-warning-600")} />
-      {failed && (
-        <div className="mt-1 flex gap-1">
-          <select aria-label={`${name} 재시험`} value={r?.retest_result ?? ""} className={clsx(BOX, "h-[22px] min-w-0 flex-1 px-0.5 text-[11px]")}
-            onChange={(e) => save({ retest_result: (e.target.value || null) as WordResult["retest_result"], retest_score: e.target.value === "pass" ? r?.retest_score ?? null : null })}>
-            <option value="">재시험</option>
-            {(Object.keys(RETEST_LABEL) as (keyof typeof RETEST_LABEL)[]).map((k) => <option key={k} value={k}>{RETEST_LABEL[k]}</option>)}
-          </select>
-          {r?.retest_result === "pass" && (
-            <input aria-label={`${name} 재시험 점수`} type="number" key={`rt${r.retest_score}`} defaultValue={r.retest_score ?? ""}
-              onBlur={(e) => save({ retest_score: e.target.value === "" ? null : Number(e.target.value) })} className={clsx(BOX, "h-[22px] w-9 px-1 text-right text-[11px]")} />
-          )}
-        </div>
-      )}
+        className={clsx(BOX, "h-6 w-full px-1.5 text-right text-xs")} />
+      <StatusChip r={r} cut={cut} save={save} />
     </td>
   );
 }

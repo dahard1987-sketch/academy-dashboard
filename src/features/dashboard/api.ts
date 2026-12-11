@@ -7,16 +7,18 @@ export type ClassPulse = {
   hw: { total: number; done: number; title: string } | null;
   test: { date: string; entered: number; retest: number } | null;
   readingUp: number | null; // 이번 주 평균 증가 권수
+  lessons: { course: string | null; progress: string | null; homework: string | null }[]; // 오늘 진도
 };
 
 export const pulseKeys = { classes: (ids: string[], day: string) => ["dashboard", "pulse", day, ...ids] as const };
 
 async function fetchPulse(ids: string[], day: string): Promise<Record<string, ClassPulse>> {
-  const [enr, att, due, tests] = await Promise.all([
+  const [enr, att, due, tests, les] = await Promise.all([
     supabase.from("enrollments").select("class_id,student_id").in("class_id", ids),
     supabase.from("attendance").select("class_id,status").in("class_id", ids).eq("date", day),
     supabase.from("lesson_items").select("id,class_id,homework").in("class_id", ids).eq("homework_due", day).not("homework", "is", null),
     supabase.from("word_tests").select("id,class_id,date,max_score,pass_score").in("class_id", ids).lte("date", day).gte("date", addDays(day, -7)).order("date", { ascending: false }),
+    supabase.from("lesson_items").select("class_id,course,progress,homework").in("class_id", ids).eq("date", day).order("id"),
   ]);
   const sids = [...new Set((enr.data ?? []).map((e) => e.student_id))];
   const [hw, wr, rd] = await Promise.all([
@@ -42,6 +44,7 @@ async function fetchPulse(ids: string[], day: string): Promise<Record<string, Cl
       n: members.length, att: a.length, absent: a.filter((x) => x.status === "absent").length,
       hw: l ? { total: members.length, done: (hw.data ?? []).filter((h) => h.lesson_item_id === l.id).length, title: l.homework ?? "" } : null,
       test: t ? { date: t.date, entered: tr.length, retest: cut == null ? 0 : tr.filter((r) => (r.score as number) < cut && r.retest_result !== "pass").length } : null,
+      lessons: (les.data ?? []).filter((x) => x.class_id === id),
       readingUp: ups.length ? Math.round((ups.reduce((s, x) => s + x, 0) / ups.length) * 10) / 10 : null,
     };
   }
