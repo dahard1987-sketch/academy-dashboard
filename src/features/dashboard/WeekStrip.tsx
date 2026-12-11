@@ -15,7 +15,7 @@ export function WeekStrip({ events, onPick }: { events: CalItem[]; onPick?: (dat
         {Array.from({ length: 7 }, (_, i) => {
           const d = addDays(sun, i);
           return (
-            <button key={d} onClick={() => onPick?.(d)} className={clsx("border-r px-2 pt-1.5 text-left last:border-r-0", d === t && "bg-brand-200")}>
+            <button key={d} onClick={() => onPick?.(d)} className={clsx("flex flex-col items-start justify-start border-r px-2 pt-1.5 text-left last:border-r-0", d === t && "bg-brand-200")}>
               <span className={clsx("tabular text-xs", d === t ? "text-brand-600" : i === 0 ? "text-destructive-600" : "text-foreground-light")}>{DAY_LABEL[i]} {Number(d.slice(8))}</span>
             </button>
           );
