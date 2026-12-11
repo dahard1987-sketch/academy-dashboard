@@ -1,4 +1,5 @@
 "use client";
+import { to } from "@core";
 import { useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
@@ -28,8 +29,9 @@ function ClassTable({ list, month }: { list: ClassRow[]; month: string }) {
               <td><span className="flex items-center gap-2 text-foreground"><span className={clsx("h-2 w-2 rounded-full", dotOf(c.id))} />{c.name}</span></td>
               <td className="text-foreground-lighter">{c.room_id ?? "교시별"}</td>
               <td className="text-right"><span className="inline-flex gap-1.5">
-                <Link href={`/print/handout?class=${encodeURIComponent(c.id)}&month=${month}`} target="_blank" className={buttonClass("default", "tiny")}>유인물</Link>
-                <Link href={`/print/handout?class=${encodeURIComponent(c.id)}&month=${month}&doc=tracker`} target="_blank" className={buttonClass("default", "tiny")}>트래커</Link>
+                <Link href={to.print(c.id, month)} target="_blank" className={buttonClass("default", "tiny")}>유인물</Link>
+                <Link href={to.print(c.id, month, "tracker")} target="_blank" className={buttonClass("default", "tiny")}>트래커</Link>
+                <Link href={to.print(c.id, month, "ox")} target="_blank" className={buttonClass("default", "tiny")}>숙제 OX</Link>
               </span></td>
             </tr>
           ))}

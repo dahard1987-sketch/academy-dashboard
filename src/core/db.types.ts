@@ -94,6 +94,99 @@ export type Database = {
         }
         Relationships: []
       }
+      bookr_reads: {
+        Row: {
+          id: number
+          bookr_id: number
+          title: string
+          level: number | null
+          status: string
+          first_open: string | null
+          completed_at: string | null
+          minutes: number
+          reading_count: number
+          exercises: number
+        }
+        Insert: {
+          id?: number
+          bookr_id: number
+          title: string
+          level?: number | null
+          status: string
+          first_open?: string | null
+          completed_at?: string | null
+          minutes?: number
+          reading_count?: number
+          exercises?: number
+        }
+        Update: {
+          id?: number
+          bookr_id?: number
+          title?: string
+          level?: number | null
+          status?: string
+          first_open?: string | null
+          completed_at?: string | null
+          minutes?: number
+          reading_count?: number
+          exercises?: number
+        }
+        Relationships: []
+      }
+      bookr_students: {
+        Row: {
+          bookr_id: number
+          name: string
+          class_name: string | null
+          student_id: string | null
+          last_synced_at: string
+          campus: string
+        }
+        Insert: {
+          bookr_id: number
+          name: string
+          class_name?: string | null
+          student_id?: string | null
+          last_synced_at?: string
+          campus?: string
+        }
+        Update: {
+          bookr_id?: number
+          name?: string
+          class_name?: string | null
+          student_id?: string | null
+          last_synced_at?: string
+          campus?: string
+        }
+        Relationships: []
+      }
+      bookr_sync_runs: {
+        Row: {
+          id: number
+          ran_at: string
+          students: number | null
+          records: number | null
+          ran_by: string | null
+          campus: string | null
+        }
+        Insert: {
+          id?: number
+          ran_at?: string
+          students?: number | null
+          records?: number | null
+          ran_by?: string | null
+          campus?: string | null
+        }
+        Update: {
+          id?: number
+          ran_at?: string
+          students?: number | null
+          records?: number | null
+          ran_by?: string | null
+          campus?: string | null
+        }
+        Relationships: []
+      }
       calendar_events: {
         Row: {
           id: number
@@ -258,6 +351,10 @@ export type Database = {
           content: string
           created_by: string | null
           created_at: string
+          contact_id: number | null
+          target: string | null
+          target_label: string | null
+          contacted_at: string | null
         }
         Insert: {
           id?: number
@@ -266,6 +363,10 @@ export type Database = {
           content: string
           created_by?: string | null
           created_at?: string
+          contact_id?: number | null
+          target?: string | null
+          target_label?: string | null
+          contacted_at?: string | null
         }
         Update: {
           id?: number
@@ -274,6 +375,10 @@ export type Database = {
           content?: string
           created_by?: string | null
           created_at?: string
+          contact_id?: number | null
+          target?: string | null
+          target_label?: string | null
+          contacted_at?: string | null
         }
         Relationships: []
       }
@@ -550,6 +655,36 @@ export type Database = {
           id?: string
           name?: string
           capacity?: number | null
+        }
+        Relationships: []
+      }
+      student_contacts: {
+        Row: {
+          id: number
+          student_id: string
+          relation: string
+          label: string | null
+          phone: string | null
+          is_primary: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: number
+          student_id: string
+          relation: string
+          label?: string | null
+          phone?: string | null
+          is_primary?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: number
+          student_id?: string
+          relation?: string
+          label?: string | null
+          phone?: string | null
+          is_primary?: boolean
+          created_at?: string
         }
         Relationships: []
       }

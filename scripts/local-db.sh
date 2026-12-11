@@ -30,6 +30,7 @@ case "${1:-}" in
     "${PSQL[@]}" -c "create database mpick"
     for f in $H/bootstrap.sql supabase/schema.sql $H/grants.sql; do "${PSQL[@]}" -d mpick -f "$f"; done
     if [ -d $L/snapshot ]; then node $H/seed.mjs && "${PSQL[@]}" -d mpick -f $L/seed.sql; else "${PSQL[@]}" -d mpick -f $H/fixture.sql; echo "스냅샷 없음: 가짜 데이터(fixture.sql)"; fi
+    for f in supabase/migrations/*.sql; do [ -f "$f" ] && "${PSQL[@]}" -d mpick -1 -f "$f" >/dev/null; done  # 데이터 적재 후
     echo "init 완료" ;;
   start)
     "${AS[@]}" "$PG_BIN/pg_ctl" -D "$D" status >/dev/null 2>&1 || pg_start
