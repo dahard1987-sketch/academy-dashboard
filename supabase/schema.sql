@@ -1,5 +1,5 @@
 -- 원격 public 스키마 사본 (2026-12-10, 읽기 전용 추출). 로컬 DB 구성용.
--- 외부 동기화(bookr_*, elt_*) RPC·private 비밀 함수는 제외. 데이터는 .local/ 스냅샷에서 적재.
+-- 외부 동기화: bookr_students·bookr_reads·bookr_sync_runs만 포함(RPC·elt_*·private 비밀 함수 제외). 데이터는 .local/ 스냅샷에서 적재.
 create schema if not exists private;
 
 create table academy_state (id text primary key, data jsonb not null, updated_at timestamptz default now() not null);
@@ -92,6 +92,17 @@ create table student_homework (id bigint generated always as identity primary ke
   class_id text references classes(id) on delete set null, student_id text not null references students(id) on delete cascade,
   title text not null, due_date date, done boolean default false not null, done_at timestamptz,
   created_by uuid default auth.uid(), created_at timestamptz default now() not null);
+create table bookr_students (bookr_id bigint primary key, name text not null, class_name text,
+  student_id text references students(id) on delete set null, last_synced_at timestamptz default now() not null,
+  campus text default '마포' not null);
+create index on bookr_students (student_id);
+create table bookr_reads (id bigint generated always as identity primary key,
+  bookr_id bigint not null references bookr_students(bookr_id) on delete cascade, title text not null, level smallint,
+  status text not null, first_open timestamptz, completed_at timestamptz, minutes integer default 0 not null,
+  reading_count integer default 0 not null, exercises integer default 0 not null);
+create index on bookr_reads (bookr_id, completed_at);
+create table bookr_sync_runs (id bigint generated always as identity primary key, ran_at timestamptz default now() not null,
+  students integer, records integer, ran_by uuid default auth.uid(), campus text);
 
 -- RLS 도우미
 create function private.is_staff() returns boolean language sql stable security definer set search_path = '' as $$
@@ -124,4 +135,6 @@ create policy own_students on students for select to authenticated using (id in 
 create policy public_events on calendar_events for select to authenticated using (audience = 'all');
 create policy my_credit_reasons on credit_reasons for select to authenticated using (class_id is null or class_id in (select private.my_class_ids()));
 create policy own_links on parent_links for select to authenticated using (parent_user_id = (select auth.uid()));
+create policy own_students on bookr_students for select to authenticated using (student_id in (select private.my_student_ids()));
+create policy own_rows on bookr_reads for select to authenticated using (bookr_id in (select b.bookr_id from bookr_students b where b.student_id in (select private.my_student_ids())));
 create policy own_profile on profiles for select to authenticated using (user_id = (select auth.uid()));

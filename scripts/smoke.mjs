@@ -12,6 +12,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const OUT = arg("out", `.local/smoke/${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "")}`);
 const COMPARE = arg("compare"), ONLY_ROLE = arg("role"), ONLY_ROUTE = arg("route");
+const AS = arg("as"), CLICK = arg("click"); // --as 로그인 아이디, --click 셀렉터(누른 뒤 한 장 더)
 const PW = process.env.LOCAL_PW || "local";
 const NOW = new Date("2026-12-10T16:30:00+09:00"); // 화면 비교용 고정 시각
 
@@ -69,6 +70,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const report = [];
 
 for (const role of Object.keys(ROUTES).filter((r) => !ONLY_ROLE || r === ONLY_ROLE)) {
+  if (AS) accounts[role] = AS;
   if (!accounts[role]) { report.push({ role, route: "-", error: "계정 없음" }); continue; }
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "ko-KR", timezoneId: "Asia/Seoul", ignoreHTTPSErrors: !!PROXY });
   // Date만 고정 (page.clock은 networkidle을 막음)
@@ -98,6 +100,12 @@ for (const role of Object.keys(ROUTES).filter((r) => !ONLY_ROLE || r === ONLY_RO
     if (COMPARE) {
       const base = path.join(COMPARE, name);
       diff = !fs.existsSync(base) ? "기준 없음" : await pixelDiff(base, path.join(OUT, name));
+    }
+    if (CLICK) {
+      await page.locator(CLICK).first().click({ button: arg("button", "left") });
+      await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: path.join(OUT, name.replace(".png", "_click.png")), fullPage: true, animations: "disabled" });
     }
     report.push({ role, route, shot: name, errors: [...errors], diff });
   }

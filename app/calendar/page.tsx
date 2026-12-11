@@ -6,12 +6,8 @@ import { AppShell } from "@/components/AppShell";
 import { EVENT_LABEL, EventBadge, Skeleton } from "@/components/common";
 import { Button, Card, Chip, PageContainer, PageHeader, PageSection } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
-import { CalEvent, DAY_LABEL, iso, mdLabel, today, useQuery } from "@/lib/data";
-
-const DOT: Record<string, string> = {
-  holiday: "bg-destructive", exam: "bg-warning", event: "bg-brand", session: "bg-brand/50", no_word_test: "bg-foreground-muted",
-  staff: "bg-subject-math", meeting: "bg-subject-kor", consultation: "bg-subject-sci", lesson_no: "bg-border-stronger", weekly_focus: "bg-border-stronger",
-};
+import { CalEvent, DAY_LABEL, addDays, iso, mdLabel, today, useQuery } from "@/lib/data";
+import { DOT, MonthGrid, eventTitle, focusLines } from "@features/calendar";
 
 export default function CalendarPage() {
   return <AppShell roles={["teacher", "director", "student", "parent"]} page="학원 일정">{(me) => <Calendar staff={me.role === "teacher" || me.role === "director"} />}</AppShell>;
@@ -21,7 +17,8 @@ function Calendar({ staff }: { staff: boolean }) {
   const t = today();
   const [ym, setYm] = useState(t.slice(0, 7));
   const [y, m] = ym.split("-").map(Number);
-  const first = iso(new Date(y, m - 1, 1)), last = iso(new Date(y, m, 0));
+  // 앞뒤 달의 보이는 칸까지
+  const first = addDays(iso(new Date(y, m - 1, 1)), -7), last = addDays(iso(new Date(y, m, 0)), 7);
   const events = useQuery<CalEvent[]>(() => supabase.from("calendar_events").select("*").lte("start_date", last).gte("end_date", first).order("start_date").returns<CalEvent[]>(), [first, last]);
   // 주간 집중업무는 달력과 따로, 고른 날짜가 속한 주의 것을 늘 보여준다
   const kinds = useMemo(() => [...new Set((events.data ?? []).map((e) => e.kind))].filter((k) => k !== "weekly_focus"), [events.data]);
@@ -29,11 +26,6 @@ function Calendar({ staff }: { staff: boolean }) {
   const [sel, setSel] = useState<string>(t);
   const visible = (events.data ?? []).filter((e) => e.kind !== "weekly_focus" && !hidden.includes(e.kind));
 
-  const cells: (string | null)[] = [];
-  const lead = new Date(y, m - 1, 1).getDay();
-  for (let i = 0; i < lead; i++) cells.push(null);
-  for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) cells.push(iso(new Date(y, m - 1, d)));
-  while (cells.length % 7) cells.push(null);
   const on = (d: string) => visible.filter((e) => e.start_date <= d && d <= e.end_date);
   const move = (n: number) => { const d = new Date(y, m - 1 + n, 1); setYm(iso(d).slice(0, 7)); };
 
@@ -59,35 +51,7 @@ function Calendar({ staff }: { staff: boolean }) {
               <div className="grid grid-cols-7 border-b text-center text-xs text-foreground-lighter">
                 {DAY_LABEL.map((d, i) => <div key={d} className={clsx("py-2", i === 0 && "text-destructive-600")}>{d}</div>)}
               </div>
-              {events.loading ? <div className="p-6"><Skeleton rows={6} /></div> : (
-                <div className="grid grid-cols-7">
-                  {cells.map((d, i) => {
-                    const list = d ? on(d) : [];
-                    return (
-                      <button key={i} disabled={!d} onClick={() => d && setSel(d)}
-                        className={clsx("min-h-[76px] border-b border-r p-1.5 text-left align-top [&:nth-child(7n)]:border-r-0 sm:min-h-[96px]",
-                          d === sel && "bg-surface-200", !d && "bg-surface-75")}>
-                        {d && (
-                          <>
-                            <span className={clsx("tabular inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs",
-                              d === t ? "bg-brand text-white" : list.some((e) => e.kind === "holiday") ? "text-destructive-600" : "text-foreground-light")}>
-                              {Number(d.slice(8))}
-                            </span>
-                            <ul className="mt-1 space-y-0.5">
-                              {list.slice(0, 3).map((e) => (
-                                <li key={e.id} className="flex items-center gap-1 truncate text-[11px] leading-4 text-foreground-light">
-                                  <span className={clsx("h-1.5 w-1.5 shrink-0 rounded-full", DOT[e.kind])} /><span className="hidden truncate sm:inline">{e.title}</span>
-                                </li>
-                              ))}
-                              {list.length > 3 && <li className="hidden text-[11px] text-foreground-muted sm:block">+{list.length - 3}</li>}
-                            </ul>
-                          </>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+              {events.loading ? <div className="p-6"><Skeleton rows={6} /></div> : <MonthGrid month={ym} events={visible} selected={sel} onSelect={setSel} />}
             </Card>
             <Card className="self-start">
               <div className="border-b px-5 py-3.5"><h3 className="text-sm text-foreground">{mdLabel(sel)}</h3></div>
@@ -95,7 +59,7 @@ function Calendar({ staff }: { staff: boolean }) {
                 {on(sel).map((e) => (
                   <li key={e.id} className="px-5 py-3">
                     <EventBadge kind={e.kind} />
-                    <p className="mt-1 whitespace-pre-line text-sm text-foreground">{e.title}</p>
+                    <p className="mt-1 text-sm text-foreground">{eventTitle(e)}</p>
                     {e.end_date !== e.start_date && <p className="tabular mt-0.5 text-xs text-foreground-lighter">{mdLabel(e.start_date)} ~ {mdLabel(e.end_date)}</p>}
                   </li>
                 ))}
@@ -124,7 +88,13 @@ function WeeklyFocus({ day }: { day: string }) {
         </div>
         <div className="px-5 py-3.5">
           {focus.loading ? <Skeleton /> : e
-            ? <p className="whitespace-pre-line text-sm leading-6 text-foreground">{e.title}</p>
+            ? <ul className="space-y-1 text-sm leading-6 text-foreground">
+                {focusLines(e.title).map((l, i) => (
+                  <li key={i} className={clsx("flex gap-2", l.sub && "pl-4 text-foreground-light")}>
+                    <span className={clsx("mt-2.5 h-1 w-1 shrink-0 rounded-full", l.sub ? "bg-foreground-muted" : "bg-brand")} />{l.text}
+                  </li>
+                ))}
+              </ul>
             : <p className="text-sm text-foreground-lighter">등록된 집중업무 없음</p>}
         </div>
       </Card>

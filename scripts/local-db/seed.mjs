@@ -13,7 +13,7 @@ for (const p of read("profiles"))
 for (const t of TABLES) {
   const rows = read(t);
   if (!rows.length) continue;
-  const over = ["class_homework_rules", "student_homework"].includes(t) ? " overriding system value" : "";
+  const over = ["class_homework_rules", "student_homework", "bookr_reads", "bookr_sync_runs"].includes(t) ? " overriding system value" : "";
   out.push(`insert into public.${t}${over} select * from json_populate_recordset(null::public.${t}, ${tag}${JSON.stringify(rows)}${tag});`);
 }
 out.push(`do $$ declare r record; begin
