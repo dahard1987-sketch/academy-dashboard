@@ -7,13 +7,15 @@ import { Admonition, Button, PageContainer, PageHeader, PageSection, Tabs } from
 import { Skeleton } from "@/components/common";
 import { online, useBell } from "./api.ts";
 import { useConfigEditor } from "./editor.ts";
-import { hm, nextBell, warnings } from "./status.ts";
+import { hm, nextBell, setSoundNames, warnings } from "./status.ts";
 import { Volume } from "./bits.tsx";
 import { RoomsTab } from "./RoomsTab.tsx";
 import { PresetsTab } from "./PresetsTab.tsx";
 import { OverridesTab } from "./OverridesTab.tsx";
+import { SoundsTab } from "./SoundsTab.tsx";
+import { useSounds } from "./sounds.ts";
 
-type Tab = "rooms" | "presets" | "overrides";
+type Tab = "rooms" | "presets" | "overrides" | "sounds";
 const SAVE: Record<string, string> = { saving: "저장 중", offline: "연결 끊김, 다시 시도 중", conflict: "다른 곳에서 먼저 바뀌어 새로 불러왔습니다", invalid: "" };
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -24,6 +26,8 @@ export function BellPage() {
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);  // 화면을 벗어나면 함께 멈춘다
   const { base, live, refresh, refreshLive } = useBell(now < fastUntil);
   const ed = useConfigEditor(base.data, () => void refresh());
+  const sounds = useSounds().data;
+  if (sounds) setSoundNames(Object.fromEntries(sounds.map((x) => [x.id, x.name])));
   const d = ed.draft;
   if (base.error) return <PageContainer><Admonition type="destructive" title={(base.error as Error).message} /></PageContainer>;
   if (!d || !base.data) return <div className="p-6"><Skeleton rows={8} /></div>;
@@ -65,10 +69,12 @@ export function BellPage() {
             { value: "rooms", label: "교실", count: Object.keys(d.rooms).length },
             { value: "presets", label: "종 시각표", count: d.Presets.length },
             { value: "overrides", label: "예외 일정", count: d.Overrides.length },
+            { value: "sounds", label: "소리" },
           ]} />
           {tab === "rooms" && <RoomsTab d={d} update={ed.update} rooms={rooms} slots={slots} devices={devices} commands={commands} now={now} onCommand={onCommand} />}
           {tab === "presets" && <PresetsTab d={d} update={ed.update} />}
           {tab === "overrides" && <OverridesTab d={d} update={ed.update} />}
+          {tab === "sounds" && <SoundsTab d={d} devices={devices} now={now} onCommand={onCommand} />}
         </PageSection>
       </PageContainer>
     </>

@@ -202,6 +202,30 @@ export type Database = {
         }
         Relationships: []
       }
+      bell_sounds: {
+        Row: {
+          id: string
+          name: string
+          notes: Json | null
+          audio: string | null
+          updated_at: string
+        }
+        Insert: {
+          id: string
+          name: string
+          notes?: Json | null
+          audio?: string | null
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          notes?: Json | null
+          audio?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       bookr_reads: {
         Row: {
           id: number

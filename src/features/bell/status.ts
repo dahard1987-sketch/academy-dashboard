@@ -5,7 +5,10 @@ import { linkedDevicePlan } from "./timetable.ts";
 import { online, type Device, type Room } from "./api.ts";
 
 export const SOUNDS = [...Array.from({ length: 16 }, (_, i) => `CHIME${i}`), "PREVOICE"] as const;
-export const soundName = (id: string) => (id === "PREVOICE" ? "안내 음성" : id === "CHIME0" ? "소녀의 기도" : `종 ${id.slice(5)}`);
+let names: Record<string, string> = {};
+/** 소리 이름(bell_sounds). 화면이 불러온 뒤 setSoundNames로 채운다 */
+export const setSoundNames = (m: Record<string, string>) => { names = m; };
+export const soundName = (id: string) => names[id] ?? (id === "PREVOICE" ? "안내 음성" : id === "CHIME0" ? "소녀의 기도" : `종 ${id.slice(5)}`);
 export const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 export const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 
