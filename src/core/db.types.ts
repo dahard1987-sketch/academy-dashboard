@@ -94,6 +94,114 @@ export type Database = {
         }
         Relationships: []
       }
+      bell_commands: {
+        Row: {
+          seq: number
+          device_id: string
+          boot: string
+          action: string
+          sound: number
+          state: string
+          detail: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          seq?: number
+          device_id: string
+          boot: string
+          action: string
+          sound?: number
+          state?: string
+          detail?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          seq?: number
+          device_id?: string
+          boot?: string
+          action?: string
+          sound?: number
+          state?: string
+          detail?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      bell_config: {
+        Row: {
+          id: number
+          revision: number
+          data: Json
+          save_id: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: number
+          revision: number
+          data: Json
+          save_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: number
+          revision?: number
+          data?: Json
+          save_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      bell_config_history: {
+        Row: {
+          revision: number
+          data: Json
+          created_at: string
+          created_by: string | null
+        }
+        Insert: {
+          revision: number
+          data: Json
+          created_at?: string
+          created_by?: string | null
+        }
+        Update: {
+          revision?: number
+          data?: Json
+          created_at?: string
+          created_by?: string | null
+        }
+        Relationships: []
+      }
+      bell_devices: {
+        Row: {
+          id: string
+          token_hash: string | null
+          created_at: string
+          seen_at: string | null
+          state: Json | null
+        }
+        Insert: {
+          id: string
+          token_hash?: string | null
+          created_at?: string
+          seen_at?: string | null
+          state?: Json | null
+        }
+        Update: {
+          id?: string
+          token_hash?: string | null
+          created_at?: string
+          seen_at?: string | null
+          state?: Json | null
+        }
+        Relationships: []
+      }
       bookr_reads: {
         Row: {
           id: number

@@ -24,6 +24,7 @@ export const to = {
   course: (id: number) => q("/course", { id }),
   term: (id: string) => q("/term", { id }),
   day: (date: string) => q("/d", { date }),
+  bell: () => "/bell",
 };
 
 /** 미리보기 패널 대상: URL의 &peek=student:S123 */
