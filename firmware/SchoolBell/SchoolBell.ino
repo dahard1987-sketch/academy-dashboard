@@ -1,8 +1,8 @@
 // ─────────────────────────────────────────────────────────────
-//  SchoolBell 4.1 (M-Pick) — M5Stack Atom VoiceS3R 자동 타종 펌웨어
+//  SchoolBell 4.2 (M-Pick) — M5Stack Atom VoiceS3R 자동 타종 펌웨어
 //
-//  [올리기 전] settings.example.h를 settings.h로 복사해 Wi-Fi, 서버 주소, 기기 토큰을 입력하세요.
-//              chimes_midi.h, prebell_audio.h는 로컬판(v3.4) 폴더에서 그대로 복사합니다.
+//  [올리기 전] settings.example.h를 settings.h로 복사해 서버 주소를 입력합니다. Wi-Fi와 토큰은 기기 안에 저장됩니다(creds.h).
+//              처음 한 번은 PC에서 tools/flash.ps1로 올립니다. 그 뒤로는 서버에서 원격 업데이트됩니다(ota.h).
 //              라이브러리: M5Unified, ESP8266Audio(종 MP3 재생)
 //  [보드]      M5AtomS3R / PSRAM: OPI PSRAM / USB CDC On Boot: Enabled
 //
@@ -16,6 +16,8 @@
 //    player.h        소리 재생
 //    mp3.h           종 MP3 저장과 재생
 //    soundsync.h     종 MP3 내려받기
+//    ota.h           원격 업데이트
+//    creds.h         Wi-Fi와 기기 토큰(기기 안 저장)
 //    schedule.h      시간표 저장과 조회
 //    link.h          Wi-Fi와 M-Pick 서버 통신(HTTPS, 별도 태스크)
 //    roots.h         서버 인증서 확인용 루트 인증서
@@ -54,7 +56,7 @@ void tickSchedule() {
   lastRung = minute;
   prefs.putLong64("lastMinute", minute);
   commandEnded("stopped");               // 시험 타종 중이었다면 실제 종이 우선입니다.
-  M5.Speaker.setVolume(vol);
+  M5.Speaker.setVolume(speakerVolume(vol));
   bool ok = startBell(sound);
   helloNow = true;
   Serial.printf("Bell %02d:%02d sound=%d volume=%d %s\n", m / 60, m % 60, sound, vol, ok ? "" : "FAILED");
@@ -80,7 +82,7 @@ void longPress() {
     return;
   }
   commandEnded("stopped");
-  M5.Speaker.setVolume(volume);
+  M5.Speaker.setVolume(speakerVolume(volume));
   startBell(0);
   helloNow = true;
 }
@@ -129,10 +131,12 @@ void setup() {
   muted = prefs.getBool("muted", false);
   lastRung = prefs.getLong64("lastMinute", -1);
   restoreSchedule();
+  loadCreds();
+  otaCheckPending();
   powerBeep();                           // 저장공간 준비(처음엔 포맷 몇 초)보다 먼저 울려 전원이 들어온 걸 바로 알 수 있게
   startStorage();                        // 종 MP3 저장공간
   loadSoundState();
-  M5.Speaker.setVolume(volume);
+  M5.Speaker.setVolume(speakerVolume(volume));
 
   uint64_t chip = ESP.getEfuseMac();
   char id[13];
@@ -140,14 +144,12 @@ void setup() {
   deviceId = id;
   bootId = randomHex().substring(0, 8);
   Serial.printf("SchoolBell %s  device=%s  muted=%d  plan=%s\n", FW_VERSION, id, muted, planCrc.c_str());
-  if (String(WIFI_SSID) == "YOUR_WIFI_NAME") Serial.println("settings.h: Wi-Fi name is not set!");
-  if (String(DEVICE_TOKEN).startsWith("REPLACE")) Serial.println("settings.h: device token is not set!");
 
   WiFi.persistent(false);                // 매번 플래시에 Wi-Fi 정보를 쓰지 않습니다.
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);                  // 절전을 끄면 명령을 늦게 받지 않습니다(USB 전원 사용).
   WiFi.setAutoReconnect(true);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
   lastWiFiTry = millis();
   // 서버가 없어도 인터넷이 되면 시각을 맞춥니다.
   configTime(0, 0, "pool.ntp.org", "time.google.com");

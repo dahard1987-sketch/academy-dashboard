@@ -9,6 +9,7 @@ export type DeviceReport = {
   crc?: string; rssi?: number; snd?: string; ack?: { seq: number; state: string };
 };
 export type SoundRow = { id: string; audio_hash: string | null; audio_size: number | null };
+export type FirmwareRow = { version: string; url: string; md5: string; size: number };
 export type Command = { seq: number; device_id: string; boot: string; action: string; sound: number; state: string; created_at: number };
 export type DeviceRow = { id: string; token_hash: string | null; seen_at: number | null; state: Record<string, unknown> | null };
 
@@ -21,6 +22,7 @@ export interface Store {
   slots(): Promise<Slot[]>;
   sounds(): Promise<SoundRow[]>;          // 종 MP3 목록(내용 없이)
   audio(id: string): Promise<string | null>;  // base64 mp3
+  firmware(): Promise<FirmwareRow | null>;    // 기기에 알릴 펌웨어(active)
 }
 
 export const RECEIVE_LIMIT = 12_000, STATE_EVERY = 60_000;
@@ -66,6 +68,15 @@ export async function handleSound(token: string | null, id: string, n: number, s
   return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 }
 
+/** GET ?id=기기&fw=버전 : 원격 업데이트. 지금 알리는 버전만 받을 수 있다. 내려받을 주소를 돌려준다 */
+export async function handleFirmware(token: string | null, id: string, v: string, store: Store) {
+  if (!/^[A-F0-9]{12}$/.test(id)) throw new HttpError(400, "fw");
+  await auth(token, id, store);
+  const fw = await store.firmware();
+  if (!fw || fw.version !== v) throw new HttpError(404, "fw");
+  return fw;
+}
+
 export async function handleSync(token: string | null, r: DeviceReport, store: Store, now = Date.now()) {
   if (!token) throw new HttpError(401, "token");
   if (!valid(r)) throw new HttpError(400, "report");
@@ -100,6 +111,8 @@ export async function handleSync(token: string | null, r: DeviceReport, store: S
   const snd = await soundList(await store.sounds());
   out.snd = snd.snd;
   if (snd.snd !== r.snd) out.sounds = snd.sounds;  // 기기가 아직 다 받지 못했으면 목록을 보낸다
+  const fw = await store.firmware();
+  if (fw && r.fw && r.fw !== fw.version) out.ota = { v: fw.version, size: fw.size, md5: fw.md5 };  // 4.2부터 스스로 설치
   if (command) out.command = command;
   return out;
 }

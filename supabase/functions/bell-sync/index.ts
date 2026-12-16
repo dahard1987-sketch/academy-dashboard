@@ -2,7 +2,7 @@
 // 배포: supabase functions deploy bell-sync --no-verify-jwt   (기기 토큰은 Supabase JWT가 아니므로)
 // 계산 코드는 src/features/bell을 그대로 쓴다(Deno는 .ts 확장자 import를 지원).
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { handleSound, handleSync, HttpError, type Command, type Store } from "../../../src/features/bell/sync.ts";
+import { handleFirmware, handleSound, handleSync, HttpError, type Command, type Store } from "../../../src/features/bell/sync.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const ms = (t: string | null) => (t ? Date.parse(t) : null);
@@ -36,13 +36,29 @@ const store: Store = {
   async audio(id) {
     return must(await db.from("bell_sounds").select("audio").eq("id", id).maybeSingle())?.audio ?? null;
   },
+  async firmware() {
+    return must(await db.from("bell_firmware").select("version, url, md5, size").eq("active", true).maybeSingle());
+  },
 };
+
+// 릴리스에서 받아 크기와 MD5를 확인한 뒤 Content-Length와 함께 넘긴다(기기가 크기로 설치 공간을 잡음)
+async function firmwareBytes(url: string, size: number) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`firmware fetch ${r.status}`);
+  const buf = new Uint8Array(await r.arrayBuffer());
+  if (buf.length !== size) throw new Error(`firmware size ${buf.length}`);
+  return buf;
+}
 
 Deno.serve(async (req) => {
   const token = req.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1] ?? null;
   try {
     if (req.method === "GET") {  // 종 MP3 내려받기
       const q = new URL(req.url).searchParams;
+      if (q.has("fw")) {  // 원격 업데이트
+        const fw = await handleFirmware(token, q.get("id") ?? "", q.get("fw") ?? "", store);
+        return new Response(await firmwareBytes(fw.url, fw.size), { headers: { "content-type": "application/octet-stream" } });
+      }
       return new Response(await handleSound(token, q.get("id") ?? "", Number(q.get("sound") ?? -1), store), { headers: { "content-type": "audio/mpeg" } });
     }
     if (req.method !== "POST") return new Response("", { status: 405 });
