@@ -1,7 +1,7 @@
 // 기기 통신 시험(메모리 저장소). 사용: npm run test:bell
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleSync, sha256, RECEIVE_LIMIT } from "../../src/features/bell/sync.ts";
+import { handleSound, handleSync, sha256, RECEIVE_LIMIT } from "../../src/features/bell/sync.ts";
 
 const ID = "80CEE2B1E87C", OTHER = "AAAAAAAAAAAA";
 const cfg = { Version: 6, enabled: true, volume: 100, Week: [null, "p", null, null, null, null, null], Overrides: [],
@@ -20,7 +20,11 @@ async function mem() {
     commands: async (id) => s.cmds.filter((c) => c.device_id === id && ["queued", "sent", "received", "playing"].includes(c.state)).map((c) => ({ ...c })),
     setCommand: async (seq, state, detail) => Object.assign(s.cmds.find((c) => c.seq === seq), { state }, detail !== undefined && { detail }),
     config: async () => s.cfg, slots: async () => s.slotRows,
+    sounds: async () => s.sounds.map(({ id, audio_hash, audio_size }) => ({ id, audio_hash, audio_size })),
+    audio: async (id) => s.sounds.find((x) => x.id === id)?.audio ?? null,
   };
+  s.sounds = [{ id: "CHIME3", audio_hash: "aaaa1111", audio_size: 3, audio: btoa("abc") }, { id: "CHIME0", audio_hash: null, audio_size: null, audio: null },
+    { id: "PREVOICE", audio_hash: "bbbb2222", audio_size: 3, audio: btoa("xyz") }];
   s.cmd = (seq, at, boot = "b1") => s.cmds.push({ seq, device_id: ID, boot, action: "play", sound: 3, state: "queued", created_at: at, detail: "" });
   return s;
 }
@@ -69,4 +73,16 @@ test("미배정 기기는 울리지 않는다, 설정 계산이 실패하면 기
   s.cfg = { broken: true };
   const r = await handleSync("tok", rep(), s.api);
   assert.ok(!("enabled" in r) && !("plan" in r) && typeof r.now === "number");
+});
+
+test("종 MP3: 목록은 기기가 다 받을 때까지만 보내고, 토큰이 맞아야 내려받는다", async () => {
+  const s = await mem();
+  const a = await handleSync("tok", rep(), s.api, 1000);
+  assert.equal(a.sounds, "3:aaaa1111:3");
+  const b = await handleSync("tok", rep({ snd: a.snd }), s.api, 2000);
+  assert.equal(b.sounds, undefined);
+  assert.equal(new TextDecoder().decode(await handleSound("tok", ID, 3, s.api)), "abc");
+  await assert.rejects(handleSound("tok2", ID, 3, s.api), { status: 401 });
+  await assert.rejects(handleSound("tok", ID, 0, s.api), { status: 404 });
+  await assert.rejects(handleSound("tok", ID, 16, s.api), { status: 400 });
 });

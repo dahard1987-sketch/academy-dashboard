@@ -1,8 +1,9 @@
 // ─────────────────────────────────────────────────────────────
-//  SchoolBell 4.0 (M-Pick) — M5Stack Atom VoiceS3R 자동 타종 펌웨어
+//  SchoolBell 4.1 (M-Pick) — M5Stack Atom VoiceS3R 자동 타종 펌웨어
 //
 //  [올리기 전] settings.example.h를 settings.h로 복사해 Wi-Fi, 서버 주소, 기기 토큰을 입력하세요.
 //              chimes_midi.h, prebell_audio.h는 로컬판(v3.4) 폴더에서 그대로 복사합니다.
+//              라이브러리: M5Unified, ESP8266Audio(종 MP3 재생)
 //  [보드]      M5AtomS3R / PSRAM: OPI PSRAM / USB CDC On Boot: Enabled
 //
 //  [버튼]
@@ -13,6 +14,8 @@
 //  파일 구성
 //    SchoolBell.ino  시작(setup)과 반복(loop), 버튼, 정해진 시각에 타종
 //    player.h        소리 재생
+//    mp3.h           종 MP3 저장과 재생
+//    soundsync.h     종 MP3 내려받기
 //    schedule.h      시간표 저장과 조회
 //    link.h          Wi-Fi와 M-Pick 서버 통신(HTTPS, 별도 태스크)
 //    roots.h         서버 인증서 확인용 루트 인증서
@@ -123,6 +126,8 @@ void setup() {
   muted = prefs.getBool("muted", false);
   lastRung = prefs.getLong64("lastMinute", -1);
   restoreSchedule();
+  startStorage();                        // 종 MP3 저장공간
+  loadSoundState();
   powerBeep();
   M5.Speaker.setVolume(volume);
 

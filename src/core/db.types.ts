@@ -209,6 +209,8 @@ export type Database = {
           notes: Json | null
           audio: string | null
           updated_at: string
+          audio_hash: string | null
+          audio_size: number | null
         }
         Insert: {
           id: string
@@ -216,6 +218,8 @@ export type Database = {
           notes?: Json | null
           audio?: string | null
           updated_at?: string
+          audio_hash?: string | null
+          audio_size?: number | null
         }
         Update: {
           id?: string
@@ -223,6 +227,8 @@ export type Database = {
           notes?: Json | null
           audio?: string | null
           updated_at?: string
+          audio_hash?: string | null
+          audio_size?: number | null
         }
         Relationships: []
       }
