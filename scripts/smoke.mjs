@@ -21,10 +21,11 @@ const sql = (q) => execFileSync("psql", ["-h", "127.0.0.1", "-p", "54322", "-U",
 const accounts = Object.fromEntries(sql(`select distinct on (role) role, login_id from profiles
   where role <> 'teacher' or teacher_id is not null order by role, login_id`).split("\n").filter(Boolean).map((l) => l.split("\t")));
 const CLS = sql("select id from classes order by sort, id limit 1");
+const STU = sql("select id from students order by id limit 1");
 const TABS = ["students", "attendance", "lessons", "extra", "personal", "homework", "words", "credits", "notes"];
 const cls = (tab) => `/teacher/class/?id=${CLS}&tab=${tab}`;
 const ROUTES = {
-  director: ["/director/", "/director/classes/", "/director/rooms/", "/calendar/", ...TABS.map(cls), "/teacher/schedule/", "/teacher/handouts/", `/print/handout/?class=${CLS}`],
+  director: ["/director/", "/director/classes/", "/director/rooms/", "/calendar/", ...TABS.map(cls), "/teacher/schedule/", "/teacher/handouts/", ...["overview", "words", "notes"].map((t) => `/s/?id=${STU}&tab=${t}`), `/print/handout/?class=${CLS}`],
   teacher: ["/teacher/", cls("students"), "/teacher/schedule/", "/teacher/handouts/", "/calendar/"],
   student: ["/student/", "/calendar/"],
   parent: ["/parent/", "/calendar/"],

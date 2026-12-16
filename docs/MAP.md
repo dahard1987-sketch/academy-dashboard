@@ -1,6 +1,6 @@
 # MAP — 모듈 · 파일 · 테이블 · 라우트
 
-현재 단계: **P0 완료** (기반). 다음: P1 이사. 계획 `docs/PLAN-modular.md`.
+현재 단계: **순서 1 로컬 완료** (학생 화면, 단어시험 연결). 다음: 순서 2 상담, 크레딧, 출결. 계획 `docs/PLAN-modular.md` §5.0.
 
 ## src/core (완료)
 | 파일 | 내용 |
@@ -10,7 +10,17 @@
 | `date.ts` | `iso` `parseISO` `addDays` `today` `mdLabel` `startOfWeek` `hhmm` `toMin` `fmtMin` `useNowMin` `DAY_LABEL` |
 | `links.ts` | `to.student/class/teacher/room/course/term/day`, `peekParam`, `parsePeek` |
 | `query.tsx` | `queryClient`, `QueryProvider`(ThemeProvider 안), 옛 `useQuery` 래퍼 |
+| `drafts.ts` | `saveDraft` `useDrafts` `dropDrafts` 저장 실패한 입력을 남기고 재시도 |
+| `peek.ts` | `openPeek` `closePeek` 옆 패널 미리보기(`&peek=`) |
 | `db.types.ts` | 자동 생성. `Tables<"x">`만 쓴다 |
+
+## 옮긴 모듈
+| 모듈 | 내용 | 라우트 |
+|---|---|---|
+| `src/entities/student` | 학생 링크, 미리보기, 학생별 기록 목록 | `/s?id=&tab=` (조립 `app/s/page.tsx`) |
+| `src/features/words` | 단어시험 표, 학생별 단어시험 | `/teacher/class?tab=words&test=`, `/s?tab=words` |
+| `src/ui` | `LoadError` `SaveFailed` (새 공용 부품은 여기에) | |
+| `app/PeekHost.tsx` | 모든 화면 위의 옆 패널 | `&peek=student:ID` |
 
 ## 현재 화면 → 옮길 곳 (P1)
 | 지금 파일 | 테이블 | 라우트 | P1 목적지 |

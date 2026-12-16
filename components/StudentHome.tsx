@@ -3,12 +3,13 @@ import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { DayStrip, WeekGrid } from "./Timetable";
 import { EventBadge, Skeleton } from "./common";
-import { Badge, Card, CardHeader, Chip, PageContainer, PageHeader, PageSection, Table } from "./ui";
+import { Badge, Card, CardHeader, Chip, PageContainer, PageHeader, PageSection } from "./ui";
 import { supabase } from "@/lib/supabase";
 import {
-  ATT_LABEL, Attendance, CalEvent, ClassRow, CreditEvent, HW_LABEL, HomeworkRecord, LessonItem, OnehourCheck, RETEST_LABEL, ReadingLog,
-  SLOT_SELECT, Slot, Student, WordResult, WordTest, addDays, mdLabel, passScore, startOfWeek, today, useBase, useQuery, weekdayOf,
+  ATT_LABEL, Attendance, CalEvent, ClassRow, CreditEvent, HW_LABEL, HomeworkRecord, LessonItem, OnehourCheck, ReadingLog,
+  SLOT_SELECT, Slot, Student, addDays, mdLabel, startOfWeek, today, useBase, useQuery, weekdayOf,
 } from "@/lib/data";
+import { StudentWords } from "@features/words";
 import { useNowMin } from "@/lib/useNow";
 import type { Profile } from "@/lib/session";
 
@@ -41,8 +42,6 @@ function Detail({ s }: { s: Student }) {
   const lessons = useQuery<LessonItem[]>(() => supabase.from("lesson_items").select("*").in("class_id", cids).not("homework", "is", null)
     .gte("homework_due", addDays(t, -14)).lte("homework_due", addDays(t, 14)).order("homework_due").returns<LessonItem[]>(), [cids.join(), t]);
   const hw = useQuery<HomeworkRecord[]>(() => supabase.from("homework_records").select("*").eq("student_id", s.id).returns<HomeworkRecord[]>(), [s.id]);
-  const tests = useQuery<WordTest[]>(() => supabase.from("word_tests").select("*").in("class_id", cids).lte("date", t).gte("date", addDays(t, -21)).order("date", { ascending: false }).returns<WordTest[]>(), [cids.join(), t]);
-  const results = useQuery<WordResult[]>(() => supabase.from("word_test_results").select("*").eq("student_id", s.id).returns<WordResult[]>(), [s.id]);
   const personal = useQuery<{ id: number; title: string; due_date: string | null; done: boolean }[]>(() => supabase.from("student_homework").select("id,title,due_date,done")
     .eq("student_id", s.id).or(`done.eq.false,due_date.gte.${addDays(t, -7)}`).order("due_date", { ascending: true, nullsFirst: false }), [s.id, t]);
   const att = useQuery<Attendance[]>(() => supabase.from("attendance").select("*").eq("student_id", s.id).order("date", { ascending: false }).limit(10).returns<Attendance[]>(), [s.id]);
@@ -117,28 +116,7 @@ function Detail({ s }: { s: Student }) {
 
       <PageSection title="단어시험">
         <Card>
-          {tests.loading || results.loading ? <div className="p-5"><Skeleton /></div> : (
-            <Table>
-              <thead><tr><th>날짜</th><th>범위</th><th className="!text-right">점수</th><th>결과</th></tr></thead>
-              <tbody>
-                {(tests.data ?? []).map((w) => {
-                  const r = (results.data ?? []).find((x) => x.test_id === w.id);
-                  const ps = passScore(w);
-                  const failed = r?.score != null && ps != null && r.score < ps;
-                  return (
-                    <tr key={w.id}>
-                      <td className="tabular whitespace-nowrap text-foreground-light">{mdLabel(w.date)}</td>
-                      <td className="max-w-[260px] truncate text-foreground-light">{w.range}</td>
-                      <td className="tabular text-right text-foreground">{r?.score ?? "-"}{w.max_score != null && r?.score != null ? ` / ${w.max_score}` : ""}</td>
-                      <td>{r?.score == null ? <span className="text-xs text-foreground-muted">-</span> : !failed ? <Badge tone="success">통과</Badge> :
-                        r.retest_result ? <Badge tone={r.retest_result === "pass" ? "success" : "destructive"}>재시험 {RETEST_LABEL[r.retest_result]}{r.retest_score != null ? ` ${r.retest_score}` : ""}</Badge> : <Badge tone="warning">재시험 대상</Badge>}</td>
-                    </tr>
-                  );
-                })}
-                {(tests.data ?? []).length === 0 && <tr><td colSpan={4} className="py-6 text-center text-foreground-lighter">최근 시험 없음</td></tr>}
-              </tbody>
-            </Table>
-          )}
+          <StudentWords studentId={s.id} since={addDays(t, -21)} />
         </Card>
       </PageSection>
 

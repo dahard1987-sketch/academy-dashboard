@@ -15,7 +15,8 @@ const hits = [];
 for (const f of DIRS.flatMap(walk)) {
   const rel = f.split(path.sep).join("/");
   if (SKIP.some((r) => r.test(rel))) continue;
-  fs.readFileSync(f, "utf8").split("\n").forEach((line, i) => {
+  fs.readFileSync(f, "utf8").split("\n").forEach((raw, i) => {
+    const line = raw.replace(/<(\w+Link)\b[^>]*>.*?<\/\1>/g, ""); // Link 컴포넌트 안의 이름은 연결된 것
     // 제외: 속성값(key={…}), 객체 리터럴({ a: … }), <option> 목록
     if (/<option\b/.test(line)) return;
     for (const m of line.matchAll(PAT)) if (line[m.index - 1] !== "=" && !/^\{\s*\w+\??:/.test(m[0])) hits.push(`${rel}:${i + 1}  ${m[0].slice(0, 70)}`);

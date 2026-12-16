@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { StudentLink } from "@entities/student";
 import { Badge, EmptyState, Select } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
 import { STATUS_LABEL, StudentStatus, useQuery } from "@/lib/data";
@@ -34,7 +35,7 @@ export function StudentsTab({ cls, students, reload }: TabProps & { reload: () =
       <tbody>
         {students.map((s) => (
           <tr key={s.id} className="group">
-            <Td className="text-foreground">{s.name_ko}{s.homeroom_class_id && s.homeroom_class_id !== cls.id && <Badge className="ml-2">타 담임반</Badge>}</Td>
+            <Td className="text-foreground"><StudentLink s={s} />{s.homeroom_class_id && s.homeroom_class_id !== cls.id && <Badge className="ml-2">타 담임반</Badge>}</Td>
             <Td>{s.name_en ?? "-"}</Td>
             <Td>{s.grade ?? "-"}</Td>
             <Td>{s.school ?? "-"}</Td>

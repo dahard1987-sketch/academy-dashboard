@@ -44,9 +44,9 @@ export function AttendanceTab({ cls, students, me }: TabProps) {
     setSaving(true);
     const payload = Object.entries(draft).map(([student_id, v]) => ({ class_id: cls.id, date, student_id, status: v.status, reason: v.reason || null, recorded_by: me.user_id, updated_at: new Date().toISOString() }));
     const { error } = await supabase.from("attendance").upsert(payload);
-    setSaving(false);
     setSaved(error ? `저장 실패: ${error.message}` : `${mdLabel(date)} 출결 ${payload.length}명 저장`);
-    rows.reload();
+    if (!error) await rows.reload();
+    setSaving(false);
   };
   const filled = Object.keys(draft).length;
 
@@ -61,7 +61,7 @@ export function AttendanceTab({ cls, students, me }: TabProps) {
         {saved && <span className="text-xs text-foreground-light">{saved}</span>}
         <Button variant="primary" className="ml-auto" onClick={save} loading={saving} disabled={filled === 0}>저장</Button>
       </div>
-      {rows.loading ? <div className="p-6"><Skeleton rows={5} /></div> : (
+      {rows.loading || saving ? <div className="p-6"><Skeleton rows={5} /></div> : (
         <ul className="divide-y">
           {students.map((s) => {
             const v = draft[s.id];

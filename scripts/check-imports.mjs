@@ -15,14 +15,14 @@ const walk = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true 
 
 /** src 안 파일 → { layer, mod } (core·ui는 레이어 자체가 모듈) */
 const where = (rel) => {
-  const [s, layer, mod] = rel.split("/");
+  const [s, layer, mod] = rel.split(path.sep).join("/").split("/");
   if (s !== "src" || !LAYERS.includes(layer)) return null;
   return { layer, mod: layer === "core" || layer === "ui" ? layer : mod };
 };
 
 const bad = [];
 for (const file of ["app", "components", "lib", "src"].flatMap((d) => walk(path.join(ROOT, d)))) {
-  const rel = path.relative(ROOT, file);
+  const rel = path.relative(ROOT, file).split(path.sep).join("/"); // Windows
   const src = fs.readFileSync(file, "utf8");
   const me = where(rel);
   if (me && !SKIP_SIZE.includes(rel) && src.split("\n").length > MAX_LINES) bad.push(`${rel}: ${src.split("\n").length}줄 (상한 ${MAX_LINES})`);

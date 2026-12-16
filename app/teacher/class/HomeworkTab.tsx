@@ -103,7 +103,7 @@ function Reading({ cls, students, me }: TabProps) {
     if (v === "" || Number.isNaN(n) || n < 0 || n === latest(sid)?.books_total) return;
     setSaving(sid);
     await supabase.from("reading_logs").insert({ student_id: sid, books_total: n, recorded_on: t, recorded_by: me.user_id });
-    setSaving(undefined); logs.reload();
+    await logs.reload(); setSaving(undefined);
   };
 
   return (

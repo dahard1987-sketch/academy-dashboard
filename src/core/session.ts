@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
+import { dropDrafts } from "./drafts";
 
 export type Role = "teacher" | "student" | "parent" | "director";
 export type Profile = {
@@ -24,6 +25,7 @@ export async function loadProfile(): Promise<Profile | null> {
 
 export async function signOut() {
   cached = null;
+  dropDrafts();
   await supabase.auth.signOut();
 }
 
