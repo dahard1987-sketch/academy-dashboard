@@ -78,11 +78,12 @@ test("미배정 기기는 울리지 않는다, 설정 계산이 실패하면 기
 test("종 MP3: 목록은 기기가 다 받을 때까지만 보내고, 토큰이 맞아야 내려받는다", async () => {
   const s = await mem();
   const a = await handleSync("tok", rep(), s.api, 1000);
-  assert.equal(a.sounds, "3:aaaa1111:3");
+  assert.equal(a.sounds, "3:aaaa1111:3,16:bbbb2222:3");
   const b = await handleSync("tok", rep({ snd: a.snd }), s.api, 2000);
   assert.equal(b.sounds, undefined);
   assert.equal(new TextDecoder().decode(await handleSound("tok", ID, 3, s.api)), "abc");
   await assert.rejects(handleSound("tok2", ID, 3, s.api), { status: 401 });
   await assert.rejects(handleSound("tok", ID, 0, s.api), { status: 404 });
-  await assert.rejects(handleSound("tok", ID, 16, s.api), { status: 400 });
+  assert.equal(new TextDecoder().decode(await handleSound("tok", ID, 16, s.api)), "xyz");
+  await assert.rejects(handleSound("tok", ID, 17, s.api), { status: 400 });
 });

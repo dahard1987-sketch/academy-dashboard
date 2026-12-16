@@ -9,7 +9,7 @@ const toB64 = (bytes: Uint8Array) => {
 };
 export const b64Size = (b64: string) => Math.floor((b64.length * 3) / 4) - (b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0);
 
-export async function compressMp3(file: File): Promise<string> {
+export async function compressMp3(file: File, voice = false): Promise<string> {
   const raw = await file.arrayBuffer();
   const ac = new AudioContext();
   const src = await ac.decodeAudioData(raw.slice(0));
@@ -19,8 +19,8 @@ export async function compressMp3(file: File): Promise<string> {
     return toB64(new Uint8Array(raw));
   const off = new OfflineAudioContext(1, Math.ceil(src.duration * RATE), RATE);
   const node = off.createBufferSource();
-  const hp = off.createBiquadFilter();  // 작은 스피커가 못 내는 100Hz 아래는 뺀다(찢어짐 방지)
-  hp.type = "highpass"; hp.frequency.value = 100;
+  const hp = off.createBiquadFilter();  // 작은 스피커가 못 내는 낮은 대역은 뺀다(찢어짐 방지). 음성은 200Hz
+  hp.type = "highpass"; hp.frequency.value = voice ? 200 : 100;
   node.buffer = src;
   node.connect(hp).connect(off.destination);
   node.start();

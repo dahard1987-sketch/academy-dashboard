@@ -2,7 +2,7 @@
 // 기기 줄(상태, 시험 타종, 찾기, 교실 이동, 토큰)과 기기 추가
 import { useState } from "react";
 import clsx from "clsx";
-import { Bell, KeyRound, Locate, Plus, Square, Trash2 } from "lucide-react";
+import { Bell, KeyRound, Locate, Plus, Square, Trash2, Megaphone } from "lucide-react";
 import { Badge, Button, Chip, Input } from "@/components/ui";
 import type { BellConfig } from "./types.ts";
 import { linkedDevicePlan, type Slot } from "./timetable.ts";
@@ -25,7 +25,7 @@ export function DeviceRow({ id, ...p }: Props & { id: string }) {
   const [moving, setMoving] = useState(false);
   let synced: boolean | null = null;
   try { synced = dev?.state?.crc ? dev.state.crc === linkedDevicePlan(p.d, id, p.slots).crc : null; } catch { synced = null; }
-  const cmd = async (action: "play" | "stop" | "identify") => { const e = await sendCommand([id], action, 0); if (e) alert(e); p.onCommand(); };
+  const cmd = async (action: "play" | "stop" | "identify", sound = 0) => { const e = await sendCommand([id], action, sound); if (e) alert(e); p.onCommand(); };
   const move = (roomId: string | null) => { p.update((d) => { d.deviceSettings[id] = { name: set?.name ?? id, roomId }; }); setMoving(false); };
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t px-4 py-2.5 first:border-t-0">
@@ -40,6 +40,7 @@ export function DeviceRow({ id, ...p }: Props & { id: string }) {
       {last && <span className="text-xs text-foreground-light">{last.action === "identify" ? "찾기" : last.action === "stop" ? "멈춤" : "시험 타종"} {STATE[last.state] ?? last.state}{last.detail && ` / ${last.detail}`}</span>}
       <span className="ml-auto flex items-center gap-1">
         <Button variant="text" aria-label="시험 타종" disabled={!on} onClick={() => cmd("play")}><Bell /></Button>
+        <Button variant="text" aria-label="예비종 시험" disabled={!on} onClick={() => cmd("play", 16)}><Megaphone /></Button>
         <Button variant="text" aria-label="기기 찾기" disabled={!on} onClick={() => cmd("identify")}><Locate /></Button>
         {dev?.state?.playing && <Button variant="text" aria-label="멈춤" onClick={() => cmd("stop")}><Square /></Button>}
         <Button variant="text" onClick={() => setMoving(!moving)}>교실</Button>

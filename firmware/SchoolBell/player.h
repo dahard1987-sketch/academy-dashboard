@@ -63,7 +63,7 @@ bool startBell(uint8_t sound) {
   toneFailed = false;
   if (!M5.Speaker.isEnabled()) return false;
   for (uint8_t ch = 0; ch < 8; ch++) M5.Speaker.setChannelVolume(ch, 255);  // 음표 음량 보정이 남지 않게
-  if (sound < SOUND_PREVOICE && startMp3(sound)) {
+  if (sound <= SOUND_PREVOICE && startMp3(sound)) {
     playing = true;
     return true;
   }
