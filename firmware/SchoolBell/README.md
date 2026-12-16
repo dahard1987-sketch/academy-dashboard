@@ -13,7 +13,8 @@
 arduino-cli compile -b m5stack:esp32:m5stack_atoms3r:PSRAM=opi --build-path <짧은 경로> SchoolBell
 arduino-cli upload -p COM3 -b m5stack:esp32:m5stack_atoms3r:PSRAM=opi --input-dir <짧은 경로> SchoolBell
 ```
-- 확인한 환경: m5stack:esp32 3.3.10, M5Unified 0.3.1 / M5GFX 0.3.1 (컴파일만)
+- 확인한 환경: m5stack:esp32 3.3.10, M5Unified 0.3.1 / M5GFX 0.3.1, ESP8266Audio 2.4.3 (컴파일만)
+- 4.1: 종 MP3. 종 화면 소리 탭에 올린 MP3를 기기가 `GET bell-sync?id=&sound=`로 받아 LittleFS("spiffs" 영역 1.5MB)에 `/c번호_해시.mp3`로 저장하고 재생한다. MP3가 없는 번호는 음표(MIDI)로 울린다. 화면에서 올릴 때 모노 22.05kHz 32kbps로 줄인다.
 - NVS 이름 `schoolbell`, 키 `plan4`/`muted`/`lastMinute`가 같아 업데이트 후에도 저장된 일정과 차단 상태가 남는다. 파티션 구성은 바꾸지 않는다.
 
 ## 3.4와 달라진 점

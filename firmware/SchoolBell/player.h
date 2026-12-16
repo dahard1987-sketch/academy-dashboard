@@ -1,12 +1,13 @@
 #pragma once
 // ─────────────────────────────────────────────────────────────
-//  소리 재생 (MIDI 음표 + 예비종 안내 음성)
+//  소리 재생 (종 MP3, 없으면 MIDI 음표 + 예비종 안내 음성)
 //  delay()를 쓰지 않으므로 재생 중에도 버튼과 통신이 계속 동작합니다.
 // ─────────────────────────────────────────────────────────────
 #include <M5Unified.h>
 #include <math.h>
 #include "chimes_midi.h"    // CHIME0~15 음표
 #include "prebell_audio.h"  // "수업 2분 전" 안내 음성 (16kHz PCM)
+#include "mp3.h"            // 서버에서 받은 종 MP3
 
 constexpr uint8_t SOUND_PREVOICE = 16;  // 안내 음성 번호
 constexpr uint8_t SOUND_IDENTIFY = 17;  // 기기 찾기 신호음 번호
@@ -29,11 +30,12 @@ struct Voice {
 
 Voice voices[MAX_VOICES];
 uint8_t voiceCount = 0;
-bool playing = false;       // 무엇이든 재생 중이면 true
+volatile bool playing = false;  // 무엇이든 재생 중이면 true
 bool pcmPlaying = false;    // 안내 음성을 재생 중이면 true
 bool toneFailed = false;    // 스피커가 음을 받아 주지 않으면 true
 
 void stopBell() {
+  cutMp3();
   M5.Speaker.stop();
   playing = false;
   pcmPlaying = false;
@@ -60,6 +62,11 @@ bool startBell(uint8_t sound) {
   stopBell();
   toneFailed = false;
   if (!M5.Speaker.isEnabled()) return false;
+  for (uint8_t ch = 0; ch < 8; ch++) M5.Speaker.setChannelVolume(ch, 255);  // 음표 음량 보정이 남지 않게
+  if (sound < SOUND_PREVOICE && startMp3(sound)) {
+    playing = true;
+    return true;
+  }
   if (sound == SOUND_PREVOICE) {
     pcmPlaying = M5.Speaker.playRaw(PREBELL_PCM, sizeof(PREBELL_PCM) / sizeof(PREBELL_PCM[0]), PREBELL_RATE, false, 1, 0);
     playing = pcmPlaying;
@@ -77,6 +84,10 @@ bool startBell(uint8_t sound) {
 // loop()에서 계속 호출합니다. 시간이 된 음표만 스피커에 넘기고 바로 돌아옵니다.
 void tickBell() {
   if (!playing) return;
+  if (mp3Playing) {
+    if (!tickMp3()) { endMp3(); playing = false; }
+    return;
+  }
   if (pcmPlaying) {
     if (!M5.Speaker.isPlaying()) stopBell();
     return;

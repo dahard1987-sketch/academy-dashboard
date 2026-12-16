@@ -12,3 +12,8 @@
 - 시험: `npm run test:bell` (server.py 대조 250개 설정 + 시간표 연계 + 기기 통신). 가상 기기: `scripts/bell/sim-device.mjs`
 - 규칙: 미배정/시각 모름/버튼 차단 기기는 자동 타종 안 함, 지난 종 소급 안 함. `schedule.ts`는 server.py와 결과가 같아야 한다(바꾸면 vectors 대조)
 - 배포(2026-12-16, 원격 적용됨): 004_bell.sql, 함수 bell-sync v1 (verify_jwt 끔). 배포는 `src/features/bell/{sync,timetable,schedule,types}.ts`를 함수 폴더 `bell/`로 복사하고 index.ts import를 `./bell/sync.ts`로 바꿔 올린다
+
+## 종 MP3 (006)
+- `bell_sounds.audio`(base64 mp3)에 CHIME0~15 MP3를 둔다. `audio_hash`, `audio_size`는 생성 열.
+- 소리 탭에서 올리면 `encode.ts`가 모노 22.05kHz 32kbps로 줄인다(기기 저장 1.5MB). 여러 파일을 끌어 놓으면 이름의 CHIME 번호로 짝짓는다.
+- bell-sync 응답의 `snd`/`sounds`로 기기가 바뀐 MP3만 내려받는다(펌웨어 4.1, soundsync.h).

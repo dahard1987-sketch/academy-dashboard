@@ -3,8 +3,9 @@
 //  M-Pick 서버와의 통신 (Wi-Fi, HTTPS)   펌웨어 4.0
 //
 //  요청 하나(POST bell-sync)로 상태 보고, 시각, 일정, 시험 타종 명령을 모두 처리합니다.
-//    기기 → 서버 : {"id","boot","fw","muted","playing","enabled","volume","crc","rssi","ack":{"seq","state"}}
-//    서버 → 기기 : {"now","enabled","volume","crc","plan"(바뀐 경우만),"command":{"seq","action","sound"}(있을 때만)}
+//    기기 → 서버 : {"id","boot","fw","muted","playing","enabled","volume","crc","rssi","snd","ack":{"seq","state"}}
+//    서버 → 기기 : {"now","enabled","volume","crc","plan"(바뀐 경우만),"snd","sounds"(기기에 없는 MP3가 있을 때만),"command":{"seq","action","sound"}(있을 때만)}
+//    종 MP3 받기 : GET bell-sync?id=기기&sound=번호  (soundsync.h)
 //
 //  * TLS 연결은 1초 넘게 걸릴 수 있어 통신은 별도 태스크(netTask)에서 합니다.
 //    결과는 큐로 loop()에 넘기고, 일정/저장공간/스피커는 loop()에서만 만집니다. 그래서 종이 늦거나 끊기지 않습니다.
@@ -22,7 +23,7 @@
 #include "player.h"
 #include "schedule.h"
 
-#define FW_VERSION "4.0.0"
+#define FW_VERSION "4.1.0"
 constexpr uint32_t SYNC_EVERY = 10000;      // 평소 간격
 constexpr uint32_t SYNC_FAST = 1500;        // 명령 직후 15초 동안 간격
 constexpr uint32_t BACKOFF[] = {5000, 10000, 30000, 60000};  // 실패하면 점점 늘림
@@ -42,7 +43,7 @@ volatile bool ntpSynced = false;
 void onNtp(struct timeval*) { ntpSynced = true; }
 
 // ── loop() ↔ netTask 사이에 오가는 값 ─────────────────────────
-struct Report { char body[256]; };           // 보낼 내용(loop가 만듦)
+struct Report { char body[320]; };           // 보낼 내용(loop가 만듦)
 struct Reply {                               // 받은 내용(netTask가 만듦)
   bool ok; int64_t now; uint32_t rtt;
   bool hasConfig; bool enabled; int volume; char crc[9];
@@ -53,6 +54,7 @@ QueueHandle_t replies;
 portMUX_TYPE reportLock = portMUX_INITIALIZER_UNLOCKED;
 Report report;
 TaskHandle_t netHandle;
+#include "soundsync.h"
 
 String randomHex() {
   char n[17];
@@ -62,9 +64,12 @@ String randomHex() {
 
 // loop()가 현재 상태를 적어 둡니다. 짧은 복사만 하므로 소리에 영향이 없습니다.
 void updateReport() {
-  char b[256];
-  int n = snprintf(b, sizeof(b), "{\"id\":\"%s\",\"boot\":\"%s\",\"fw\":\"" FW_VERSION "\",\"muted\":%s,\"playing\":%s,\"enabled\":%s,\"volume\":%d,\"crc\":\"%s\",\"rssi\":%d",
-                   deviceId.c_str(), bootId.c_str(), muted ? "true" : "false", playing ? "true" : "false", enabled ? "true" : "false", volume, planCrc.c_str(), (int)WiFi.RSSI());
+  char b[320], have[9];
+  portENTER_CRITICAL(&reportLock);
+  memcpy(have, sndHave, sizeof(have));
+  portEXIT_CRITICAL(&reportLock);
+  int n = snprintf(b, sizeof(b), "{\"id\":\"%s\",\"boot\":\"%s\",\"fw\":\"" FW_VERSION "\",\"muted\":%s,\"playing\":%s,\"enabled\":%s,\"volume\":%d,\"crc\":\"%s\",\"rssi\":%d,\"snd\":\"%s\"",
+                   deviceId.c_str(), bootId.c_str(), muted ? "true" : "false", playing ? "true" : "false", enabled ? "true" : "false", volume, planCrc.c_str(), (int)WiFi.RSSI(), have);
   if (cmdSeq) n += snprintf(b + n, sizeof(b) - n, ",\"ack\":{\"seq\":%llu,\"state\":\"%s\"}", (unsigned long long)cmdSeq, cmdState.c_str());
   snprintf(b + n, sizeof(b) - n, "}");
   portENTER_CRITICAL(&reportLock);
@@ -125,6 +130,11 @@ bool syncOnce(WiFiClientSecure& tls, HTTPClient& http) {
   strlcpy(x->crc, s.c_str(), sizeof(x->crc));
   String p;
   if (jsonStr(body, "plan", p) && p.length() <= PLAN_LIMIT) x->plan = new String(p);
+  String snd, list;
+  if (jsonStr(body, "snd", snd) && snd.length() == 8) {   // 종 MP3 목록(통신 태스크에서 바로 처리)
+    if (jsonStr(body, "sounds", list)) { sndWant = snd; sndList = list; }
+    else if (snd != sndWant) sndWant = "";             // 목록 없이 해시만 바뀌면 다음 응답을 기다림
+  }
   int c = findKey(body, "command");
   if (c >= 0) {
     int64_t seq = 0, snd = 0;
@@ -151,6 +161,7 @@ void netTask(void*) {
       bool ok = syncOnce(tls, http);
       fails = ok ? 0 : min<uint8_t>(fails + 1, 4);
       serverKnown = ok;
+      if (ok && syncSounds(tls, http)) { vTaskDelay(pdMS_TO_TICKS(200)); continue; }  // 받을 MP3가 남음: 곧 이어서
     }
     uint32_t wait = fails ? BACKOFF[fails - 1] : (millis() < fastUntil ? SYNC_FAST : SYNC_EVERY);
     ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(wait));   // helloNow면 loop()가 깨웁니다.

@@ -1,15 +1,26 @@
-// 종 소리: 이름(bell_sounds), PC 미리듣기(Web Audio). 기기와 같은 음량 균형(gain)을 써서 비슷하게 들린다.
+// 종 소리: 이름과 MP3(bell_sounds), PC 미리듣기. MP3가 없으면 악보를 Web Audio로 기기와 같은 음량 균형으로 연주한다.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@core";
 
-export type Sound = { id: string; name: string; notes: [number, number][][] | null; audio: string | null };
+export type Sound = { id: string; name: string; notes: [number, number][][] | null; audio_hash: string | null; audio_size: number | null };
 export const soundKeys = { all: ["bell", "sounds"] as const };
 
 async function fetchSounds() {
-  const { data, error } = await supabase.from("bell_sounds").select("id, name, notes, audio");
+  const { data, error } = await supabase.from("bell_sounds").select("id, name, notes, audio_hash, audio_size");
   if (error) throw new Error(error.message);
   const order = (id: string) => (id === "PREVOICE" ? 99 : Number(id.slice(5)));
   return ((data ?? []) as unknown as Sound[]).sort((a, b) => order(a.id) - order(b.id));
+}
+
+const audioCache = new Map<string, string>();
+async function loadAudio(s: Sound) {
+  const key = `${s.id}:${s.audio_hash}`;
+  if (!audioCache.has(key)) {
+    const { data, error } = await supabase.from("bell_sounds").select("audio").eq("id", s.id).single();
+    if (error || !data?.audio) throw new Error(error?.message ?? "no audio");
+    audioCache.set(key, data.audio);
+  }
+  return audioCache.get(key)!;
 }
 
 export function useSounds() {
@@ -19,6 +30,11 @@ export function useSounds() {
     ...q,
     rename: async (id: string, name: string) => {
       const { error } = await supabase.from("bell_sounds").update({ name, updated_at: new Date().toISOString() }).eq("id", id);
+      await qc.invalidateQueries({ queryKey: soundKeys.all });
+      return error?.message;
+    },
+    setAudio: async (id: string, audio: string | null) => {
+      const { error } = await supabase.from("bell_sounds").update({ audio, updated_at: new Date().toISOString() }).eq("id", id);
       await qc.invalidateQueries({ queryKey: soundKeys.all });
       return error?.message;
     },
@@ -44,18 +60,22 @@ export function stopPreview() { active?.stop(); active = null; }
 /** 미리듣기. 끝나면 onEnd. 다른 소리를 틀면 앞의 것은 멈춘다 */
 export function preview(s: Sound, volume = 0.6, onEnd?: () => void) {
   stopPreview();
+  if (s.audio_hash) {
+    let el: HTMLAudioElement | null = null, stopped = false;
+    active = { stop: () => { stopped = true; el?.pause(); onEnd?.(); } };
+    loadAudio(s).then((b64) => {
+      if (stopped) return;
+      el = new Audio(`data:audio/mpeg;base64,${b64}`);
+      el.volume = volume; el.onended = () => onEnd?.(); void el.play();
+    }, () => onEnd?.());
+    return;
+  }
   ctx ??= new AudioContext();
   const ac = ctx, out = ac.createGain(), t0 = ac.currentTime + 0.05;
   out.gain.value = volume;
   out.connect(ac.destination);
   let end = t0, stopped = false;
   const stops: (() => void)[] = [];
-  if (s.audio) {
-    const el = new Audio(`data:audio/mpeg;base64,${s.audio}`);
-    el.volume = volume; el.onended = () => onEnd?.(); void el.play();
-    active = { stop: () => { el.pause(); onEnd?.(); } };
-    return;
-  }
   const room = voiceHeadroom(s.notes?.length ?? 1);
   for (const voice of s.notes ?? []) {
     let t = t0;

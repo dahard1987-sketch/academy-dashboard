@@ -2,7 +2,7 @@
 // 배포: supabase functions deploy bell-sync --no-verify-jwt   (기기 토큰은 Supabase JWT가 아니므로)
 // 계산 코드는 src/features/bell을 그대로 쓴다(Deno는 .ts 확장자 import를 지원).
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { handleSync, HttpError, type Command, type Store } from "../../../src/features/bell/sync.ts";
+import { handleSound, handleSync, HttpError, type Command, type Store } from "../../../src/features/bell/sync.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const ms = (t: string | null) => (t ? Date.parse(t) : null);
@@ -30,12 +30,22 @@ const store: Store = {
   async slots() {
     return must(await db.from("timetable_slots").select("weekday, start_time, end_time, room_id").not("room_id", "is", null)) ?? [];
   },
+  async sounds() {
+    return must(await db.from("bell_sounds").select("id, audio_hash, audio_size")) ?? [];
+  },
+  async audio(id) {
+    return must(await db.from("bell_sounds").select("audio").eq("id", id).maybeSingle())?.audio ?? null;
+  },
 };
 
 Deno.serve(async (req) => {
-  if (req.method !== "POST") return new Response("", { status: 405 });
   const token = req.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1] ?? null;
   try {
+    if (req.method === "GET") {  // 종 MP3 내려받기
+      const q = new URL(req.url).searchParams;
+      return new Response(await handleSound(token, q.get("id") ?? "", Number(q.get("sound") ?? -1), store), { headers: { "content-type": "audio/mpeg" } });
+    }
+    if (req.method !== "POST") return new Response("", { status: 405 });
     return Response.json(await handleSync(token, await req.json(), store));
   } catch (e) {
     if (e instanceof HttpError) return new Response(e.message, { status: e.status });

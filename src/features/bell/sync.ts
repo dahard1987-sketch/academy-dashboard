@@ -6,8 +6,9 @@ import { linkedDevicePlan } from "./timetable.ts";
 
 export type DeviceReport = {
   id: string; boot: string; fw?: string; muted?: boolean; playing?: boolean; enabled?: boolean; volume?: number;
-  crc?: string; rssi?: number; ack?: { seq: number; state: string };
+  crc?: string; rssi?: number; snd?: string; ack?: { seq: number; state: string };
 };
+export type SoundRow = { id: string; audio_hash: string | null; audio_size: number | null };
 export type Command = { seq: number; device_id: string; boot: string; action: string; sound: number; state: string; created_at: number };
 export type DeviceRow = { id: string; token_hash: string | null; seen_at: number | null; state: Record<string, unknown> | null };
 
@@ -18,6 +19,8 @@ export interface Store {
   setCommand(seq: number, state: string, detail?: string): Promise<void>;
   config(): Promise<BellConfig | null>;
   slots(): Promise<Slot[]>;
+  sounds(): Promise<SoundRow[]>;          // 종 MP3 목록(내용 없이)
+  audio(id: string): Promise<string | null>;  // base64 mp3
 }
 
 export const RECEIVE_LIMIT = 12_000, STATE_EVERY = 60_000;
@@ -37,12 +40,34 @@ export class HttpError extends Error {
 const valid = (r: DeviceReport) => r && typeof r.id === "string" && /^[A-F0-9]{12}$/.test(r.id) && typeof r.boot === "string" && r.boot.length > 0 && r.boot.length <= 32;
 const same = (a: Record<string, unknown> | null, b: Record<string, unknown>) => !!a && Object.keys(b).every((k) => k === "rssi" || a[k] === b[k]);
 
+async function auth(token: string | null, id: string, store: Store) {
+  if (!token) throw new HttpError(401, "token");
+  const dev = await store.device(id);
+  // 다른 기기의 토큰, 폐기된 토큰(token_hash null)은 모두 거절
+  if (!dev?.token_hash || dev.token_hash !== (await sha256(token))) throw new HttpError(401, "token");
+  return dev;
+}
+
+/** 기기가 받아 둘 종 MP3 목록. "번호:해시:크기,..." 와 그 요약 해시(기기가 다 받으면 snd로 돌려준다) */
+export async function soundList(rows: SoundRow[]) {
+  const list = rows.filter((x) => /^CHIME\d+$/.test(x.id) && x.audio_hash).map((x) => [Number(x.id.slice(5)), x.audio_hash, x.audio_size ?? 0] as const)
+    .sort((a, b) => a[0] - b[0]).map((x) => x.join(":")).join(",");
+  return { sounds: list, snd: (await sha256(list)).slice(0, 8) };
+}
+
+/** GET ?id=기기&sound=번호 : 종 MP3 내려받기 */
+export async function handleSound(token: string | null, id: string, n: number, store: Store) {
+  if (!/^[A-F0-9]{12}$/.test(id) || !(n >= 0 && n <= 15)) throw new HttpError(400, "sound");
+  await auth(token, id, store);
+  const b64 = await store.audio(`CHIME${n}`);
+  if (!b64) throw new HttpError(404, "sound");
+  return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+}
+
 export async function handleSync(token: string | null, r: DeviceReport, store: Store, now = Date.now()) {
   if (!token) throw new HttpError(401, "token");
   if (!valid(r)) throw new HttpError(400, "report");
-  const dev = await store.device(r.id);
-  // 다른 기기의 토큰, 폐기된 토큰(token_hash null)은 모두 거절
-  if (!dev?.token_hash || dev.token_hash !== (await sha256(token))) throw new HttpError(401, "token");
+  const dev = await auth(token, r.id, store);
 
   const state = { boot: r.boot, fw: r.fw ?? "", muted: !!r.muted, playing: !!r.playing, enabled: !!r.enabled, volume: r.volume ?? 0, crc: r.crc ?? "", rssi: r.rssi ?? 0 };
   // D1/DB 쓰기를 아끼려고 값이 바뀌었거나 60초가 지났을 때만 쓴다
@@ -70,6 +95,9 @@ export async function handleSync(token: string | null, r: DeviceReport, store: S
       if (p.crc !== r.crc) out.plan = p.plan;
     } catch { delete out.enabled; delete out.volume; }  // 계산 실패: 기기는 가진 일정을 그대로 쓴다
   }
+  const snd = await soundList(await store.sounds());
+  out.snd = snd.snd;
+  if (snd.snd !== r.snd) out.sounds = snd.sounds;  // 기기가 아직 다 받지 못했으면 목록을 보낸다
   if (command) out.command = command;
   return out;
 }
