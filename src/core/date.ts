@@ -1,0 +1,25 @@
+import { useEffect, useState } from "react";
+
+export const DAY_LABEL = ["일", "월", "화", "수", "목", "금", "토"];
+
+/** 로컬 날짜 YYYY-MM-DD */
+export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const parseISO = (s: string) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+export const addDays = (s: string, n: number) => { const d = parseISO(s); d.setDate(d.getDate() + n); return iso(d); };
+export const today = () => iso(new Date());
+export const weekdayOf = (s: string) => parseISO(s).getDay();
+export const mdLabel = (s: string) => { const d = parseISO(s); return `${d.getMonth() + 1}/${d.getDate()}(${DAY_LABEL[d.getDay()]})`; };
+export const startOfWeek = (s: string) => addDays(s, -((weekdayOf(s) + 6) % 7)); // 월요일
+
+/** 시각 "HH:MM:SS" ↔ 분 */
+export const hhmm = (t: string) => t.slice(0, 5);
+export const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+export const fmtMin = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+
+/** 현재 시각(분). 1분마다 갱신 */
+export function useNowMin() {
+  const get = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+  const [m, setM] = useState(get);
+  useEffect(() => { const t = setInterval(() => setM(get()), 60_000); return () => clearInterval(t); }, []);
+  return m;
+}

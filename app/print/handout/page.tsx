@@ -3,6 +3,7 @@ import "./handout.css";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { OxSheet } from "@features/homework";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/session";
 import { CalEvent, LessonItem, WordTest, addDays, today, useBase, useQuery } from "@/lib/data";
@@ -33,7 +34,8 @@ function HandoutView() {
   const base = useBase();
   const classId = params.get("class") ?? "";
   const month = params.get("month") ?? monthOf(today());
-  const kind = params.get("doc") === "tracker" ? "tracker" : "handout";
+  const docParam = params.get("doc");
+  const kind = docParam === "tracker" || docParam === "ox" ? docParam : "handout";
   const cls = base?.classes.find((c) => c.id === classId);
   const [stamp, setStamp] = useState(() => new Date());
 
@@ -44,7 +46,7 @@ function HandoutView() {
     return { data: [...set].sort(), error };
   }, [classId]);
 
-  const doc = useQuery<{ h: Handout; students: TStudent[] }>(async () => {
+  const doc = useQuery<{ h: Handout; students: TStudent[]; items: LessonItem[] }>(async () => {
     const b = base;
     const c = b?.classes.find((x) => x.id === classId);
     if (!b || !c) return { data: null, error: null };
@@ -69,14 +71,14 @@ function HandoutView() {
       .filter((x): x is TStudent & { status: string } => !!x && !["leaving", "on_leave"].includes(x.status))
       .sort((a, b) => (a.name_en ?? a.name_ko).localeCompare(b.name_en ?? b.name_ko));
     const h = buildHandout({ cls: c, month, slots, items: it.data ?? [], tests: wt.data ?? [], events: ev.data ?? [], teachers: b.teachers });
-    return { data: { h, students }, error: null };
+    return { data: { h, students, items: it.data ?? [] }, error: null };
   }, [base, classId, month]);
 
   useEffect(() => {
-    if (cls) document.title = `${cls.name} ${monthText(month)}${kind === "tracker" ? " Tracker" : ""}`;
+    if (cls) document.title = `${cls.name} ${monthText(month)}${kind === "tracker" ? " Tracker" : kind === "ox" ? " 숙제 체크" : ""}`;
   }, [cls, month, kind]);
 
-  const go = (c: string, m: string, k = kind) => router.replace(`/print/handout?class=${encodeURIComponent(c)}&month=${m}${k === "tracker" ? "&doc=tracker" : ""}`);
+  const go = (c: string, m: string, k = kind) => router.replace(`/print/handout?class=${encodeURIComponent(c)}&month=${m}${k !== "handout" ? `&doc=${k}` : ""}`);
 
   return (
     <div className="ho-root">
@@ -92,6 +94,7 @@ function HandoutView() {
         <select aria-label="문서" value={kind} onChange={(e) => go(classId, month, e.target.value)}>
           <option value="handout">유인물</option>
           <option value="tracker">트래커</option>
+          <option value="ox">숙제 OX</option>
         </select>
         <button onClick={doc.reload} disabled={!cls}>다시 생성</button>
         <span className="msg">{doc.loading ? "생성 중…" : doc.error ? `실패: ${doc.error}` : `${stamp.getHours()}:${String(stamp.getMinutes()).padStart(2, "0")} 생성`}</span>
@@ -99,9 +102,10 @@ function HandoutView() {
         <button className="primary" onClick={() => window.print()} disabled={!doc.data}>PDF 저장</button>
       </div>
       <div className="ho-scroll">
-        {kind === "tracker" && <style>{"@page{size:A4 landscape;margin:0}"}</style>}
+        {kind !== "handout" && <style>{"@page{size:A4 landscape;margin:0}"}</style>}
         {doc.data && (kind === "tracker"
           ? <TrackerDoc h={doc.data.h} t={buildTracker(doc.data.h)} students={doc.data.students} />
+          : kind === "ox" ? <OxSheet title={cls?.name ?? ""} month={month} items={doc.data.items} students={doc.data.students} />
           : <HandoutDoc h={doc.data.h} />)}
       </div>
     </div>

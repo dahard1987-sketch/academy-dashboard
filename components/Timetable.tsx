@@ -1,6 +1,7 @@
 "use client";
 import clsx from "clsx";
 import { useState } from "react";
+import { Pencil } from "lucide-react";
 import { DAY_LABEL, Slot, fmtMin, hhmm, toMin, weekdayOf, today } from "@/lib/data";
 
 const TINTS = [
@@ -35,13 +36,17 @@ function pack(items: Slot[]) {
   return out;
 }
 
+/** 15분 이하 칸(단어시험 등)은 수업 칸과 나란히 쪼개지 않고 얇은 띠로 */
+const isShort = (s: Slot) => toMin(s.end_time) - toMin(s.start_time) <= 15;
+
+/** 칸 클릭 = onSelect(정보), 연필 아이콘·우클릭 = onEdit(수정) */
 export function WeekGrid({
-  slots, days, label, onSelect, selectedId, conflicts, nowMin,
+  slots, days, label, onSelect, onEdit, selectedId, conflicts, nowMin,
 }: {
-  slots: Slot[]; days: number[]; label: SlotLabel; onSelect?: (s: Slot) => void; selectedId?: number;
+  slots: Slot[]; days: number[]; label: SlotLabel; onSelect?: (s: Slot) => void; onEdit?: (s: Slot) => void; selectedId?: number;
   conflicts?: Set<number>; nowMin?: number;
 }) {
-  const H = 52;
+  const H = 84;
   const mins = slots.flatMap((s) => [toMin(s.start_time), toMin(s.end_time)]);
   const from = Math.floor(Math.min(14 * 60, ...mins) / 60);
   const to = Math.ceil(Math.max(19 * 60, ...mins) / 60);
@@ -68,20 +73,42 @@ export function WeekGrid({
           {days.map((d) => (
             <div key={d} className={clsx("relative overflow-hidden border-l border-border-muted", d === todayWd && "bg-brand-200")}>
               {hours.map((h, i) => <div key={h} className="pointer-events-none absolute inset-x-0 border-t border-border-muted" style={{ top: i * H }} />)}
-              {pack(slots.filter((s) => s.weekday === d)).map(({ s, lane, lanes }) => {
+              {pack(slots.filter((s) => s.weekday === d && !isShort(s))).map(({ s, lane, lanes }) => {
                 const l = label(s); const bad = conflicts?.has(s.id);
-                const Tag = onSelect ? "button" : "div";
+                const h = top(toMin(s.end_time)) - top(toMin(s.start_time)) - 2;
                 return (
-                  <Tag key={s.id} onClick={onSelect ? () => onSelect(s) : undefined}
-                    className={clsx("absolute z-[1] overflow-hidden rounded-md border px-1.5 py-1 text-left",
+                  <div key={s.id} onContextMenu={onEdit ? (e) => { e.preventDefault(); onEdit(s); } : undefined}
+                    className={clsx("group absolute z-[1] overflow-hidden rounded-md border text-left",
                       bad ? "border-destructive bg-destructive-200" : tintOf(l.colorKey),
                       selectedId === s.id && "ring-2 ring-brand", onSelect && "hover:shadow-xs")}
-                    style={{ top: top(toMin(s.start_time)) + 1, height: Math.max(18, top(toMin(s.end_time)) - top(toMin(s.start_time)) - 2),
+                    style={{ top: top(toMin(s.start_time)) + 1, height: Math.max(18, h),
                       left: `calc(${(lane / lanes) * 100}% + 2px)`, width: `calc(${100 / lanes}% - 4px)` }}>
-                    <p className="truncate text-[12px] leading-4 text-foreground">{l.title}</p>
-                    <p className="tabular truncate text-[11px] leading-4 text-foreground-lighter">{hhmm(s.start_time)}–{hhmm(s.end_time)}</p>
-                    <p className={clsx("truncate text-[11px] leading-4", bad ? "text-destructive-600" : "text-foreground-lighter")}>{l.sub}</p>
-                  </Tag>
+                    <button type="button" disabled={!onSelect} onClick={onSelect ? () => onSelect(s) : undefined}
+                      className="block h-full w-full px-1.5 py-1 text-left disabled:cursor-default">
+                      <p className="truncate text-[12px] leading-4 text-foreground">{l.title}</p>
+                      <p className="tabular truncate text-[11px] leading-4 text-foreground-lighter">{hhmm(s.start_time)}–{hhmm(s.end_time)}</p>
+                      {h >= 50 && <p className={clsx("truncate text-[11px] leading-4", bad ? "text-destructive-600" : "text-foreground-lighter")}>{l.sub}</p>}
+                    </button>
+                    {onEdit && (
+                      <button type="button" aria-label="수정" onClick={() => onEdit(s)}
+                        className="absolute right-1 top-1 hidden rounded p-0.5 text-foreground-lighter hover:bg-surface-300 hover:text-foreground group-hover:block">
+                        <Pencil size={12} />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+              {pack(slots.filter((s) => s.weekday === d && isShort(s))).map(({ s, lane, lanes }) => {
+                const l = label(s);
+                return (
+                  <button key={s.id} type="button" title={`${l.title} ${hhmm(s.start_time)}–${hhmm(s.end_time)}`}
+                    onClick={onSelect ? () => onSelect(s) : undefined}
+                    onContextMenu={onEdit ? (e) => { e.preventDefault(); onEdit(s); } : undefined}
+                    className="absolute z-[2] flex items-center gap-1 overflow-hidden rounded-sm border border-dashed border-foreground-muted bg-surface-200 px-1.5 text-left text-[10px] leading-none text-foreground-light"
+                    style={{ top: top(toMin(s.start_time)), height: Math.max(12, top(toMin(s.end_time)) - top(toMin(s.start_time))),
+                      left: `calc(${(lane / lanes) * 100}% + 2px)`, width: `calc(${100 / lanes}% - 4px)` }}>
+                    <span className="tabular shrink-0">{hhmm(s.start_time)}</span><span className="truncate">{s.courses?.name ?? l.title}</span>
+                  </button>
                 );
               })}
               {d === todayWd && nowMin != null && nowMin > from * 60 && nowMin < to * 60 && (

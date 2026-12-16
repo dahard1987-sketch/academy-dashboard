@@ -1,0 +1,94 @@
+#pragma once
+// ─────────────────────────────────────────────────────────────
+//  소리 재생 (MIDI 음표 + 예비종 안내 음성)
+//  delay()를 쓰지 않으므로 재생 중에도 버튼과 통신이 계속 동작합니다.
+// ─────────────────────────────────────────────────────────────
+#include <M5Unified.h>
+#include <math.h>
+#include "chimes_midi.h"    // CHIME0~15 음표
+#include "prebell_audio.h"  // "수업 2분 전" 안내 음성 (16kHz PCM)
+
+constexpr uint8_t SOUND_PREVOICE = 16;  // 안내 음성 번호
+constexpr uint8_t SOUND_IDENTIFY = 17;  // 기기 찾기 신호음 번호
+constexpr uint8_t MAX_VOICES = 5;       // 동시에 낼 수 있는 성부 수
+constexpr unsigned NOTE_GAP = 12;       // 같은 음이 이어질 때 구분되도록 두는 간격(ms)
+
+// 기기 찾기: 짧은 "삐" 세 번
+const Note IDENTIFY_V1[] = {{88, 130}, {0, 90}, {88, 130}, {0, 90}, {93, 260}};
+const Note* const IDENTIFY_VOICES[] = {IDENTIFY_V1};
+const uint16_t IDENTIFY_LENS[] = {sizeof(IDENTIFY_V1) / sizeof(Note)};
+const Chime IDENTIFY = {IDENTIFY_VOICES, IDENTIFY_LENS, 1};
+
+// 성부 하나의 진행 상태
+struct Voice {
+  const Note* notes;  // 음표 배열
+  size_t count;       // 음표 개수
+  size_t index;       // 다음에 연주할 음표
+  uint32_t next;      // 다음 음표를 시작할 시각(ms)
+};
+
+Voice voices[MAX_VOICES];
+uint8_t voiceCount = 0;
+bool playing = false;       // 무엇이든 재생 중이면 true
+bool pcmPlaying = false;    // 안내 음성을 재생 중이면 true
+bool toneFailed = false;    // 스피커가 음을 받아 주지 않으면 true
+
+void stopBell() {
+  M5.Speaker.stop();
+  playing = false;
+  pcmPlaying = false;
+}
+
+// 음표 묶음의 모든 성부를 같은 시각에 시작합니다.
+void startNotes(const Chime& c) {
+  uint32_t now = millis();
+  voiceCount = min<uint8_t>(c.count, MAX_VOICES);
+  for (uint8_t i = 0; i < voiceCount; i++) voices[i] = {c.voices[i], c.lengths[i], 0, now};
+  playing = true;
+}
+
+// 번호로 소리를 시작합니다. 시작하지 못하면 false를 돌려줍니다.
+bool startBell(uint8_t sound) {
+  stopBell();
+  toneFailed = false;
+  if (!M5.Speaker.isEnabled()) return false;
+  if (sound == SOUND_PREVOICE) {
+    pcmPlaying = M5.Speaker.playRaw(PREBELL_PCM, sizeof(PREBELL_PCM) / sizeof(PREBELL_PCM[0]), PREBELL_RATE, false, 1, 0);
+    playing = pcmPlaying;
+    return playing;
+  }
+  if (sound == SOUND_IDENTIFY) {
+    startNotes(IDENTIFY);
+    return true;
+  }
+  if (sound >= sizeof(CHIMES) / sizeof(CHIMES[0])) return false;
+  startNotes(CHIMES[sound]);
+  return true;
+}
+
+// loop()에서 계속 호출합니다. 시간이 된 음표만 스피커에 넘기고 바로 돌아옵니다.
+void tickBell() {
+  if (!playing) return;
+  if (pcmPlaying) {
+    if (!M5.Speaker.isPlaying()) stopBell();
+    return;
+  }
+  uint32_t now = millis();
+  bool finished = true;
+  for (uint8_t i = 0; i < voiceCount; i++) {
+    Voice& v = voices[i];
+    // 통신 때문에 조금 늦었더라도 이미 지난 음은 건너뛰어 성부끼리 박자를 맞춥니다.
+    while (v.index < v.count && (int32_t)(now - v.next) >= 0) {
+      const Note& n = v.notes[v.index++];
+      v.next += n.duration;
+      int32_t remain = (int32_t)(v.next - now);
+      if (n.midi && remain > 0) {
+        float hz = 440.0f * powf(2.0f, ((int)n.midi - 69) / 12.0f);
+        uint32_t length = remain > (int32_t)NOTE_GAP ? remain - NOTE_GAP : remain;
+        if (!M5.Speaker.tone(hz, length, i)) toneFailed = true;
+      }
+    }
+    if (v.index < v.count || (int32_t)(now - v.next) < 0) finished = false;  // 마지막 음의 길이까지 기다림
+  }
+  if (finished) stopBell();
+}

@@ -1,0 +1,14 @@
+# features/bell
+
+교실 종. 종 시각표(프리셋)와 교실별 설정을 편집하고, 기기(M5 Atom VoiceS3R, 펌웨어 4.0)가 Edge Function `bell-sync`로 일정을 받아 스스로 울린다.
+
+- 공개: `BellPage`, `makePlan`, `devicePlan`, `validateConfig`, `linkRoom`, `linkedDevicePlan`
+- 라우트: `/bell` (`to.bell()`), 원장/선생님
+- 테이블: bell_config(설정 jsonb + revision), bell_config_history, bell_devices(토큰 해시, 상태), bell_commands(시험 타종)
+- 읽기만: rooms(교실 목록), timetable_slots(시간표 연계)
+- 함수: `bell_save`(리비전 비교 저장), `bell_issue_token`, `bell_command` (supabase/migrations/004_bell.sql)
+- 기기 통신: `sync.ts`의 `handleSync` + `supabase/functions/bell-sync`. 펌웨어는 `firmware/SchoolBell`
+- 시간표 연계: 교실 `link`가 켜지면 그 교실에 그 요일 그 시각 수업(timetable_slots)이 있는 종만 정상 음량
+- 시험: `npm run test:bell` (server.py 대조 250개 설정 + 시간표 연계 + 기기 통신). 가상 기기: `scripts/bell/sim-device.mjs`
+- 규칙: 미배정/시각 모름/버튼 차단 기기는 자동 타종 안 함, 지난 종 소급 안 함. `schedule.ts`는 server.py와 결과가 같아야 한다(바꾸면 vectors 대조)
+- 배포(2026-12-16, 원격 적용됨): 004_bell.sql, 함수 bell-sync v1 (verify_jwt 끔). 배포는 `src/features/bell/{sync,timetable,schedule,types}.ts`를 함수 폴더 `bell/`로 복사하고 index.ts import를 `./bell/sync.ts`로 바꿔 올린다

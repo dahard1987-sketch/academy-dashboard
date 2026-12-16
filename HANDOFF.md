@@ -62,7 +62,7 @@
 ## 작업 방식
 
 1. `npx tsc --noEmit` → `npm run build`
-2. 로컬 확인: `npx serve out -l 4310` 후 Playwright(사전 설치됨)로 로그인 → 화면 스크린샷. 유인물은 PDF 페이지 수도 확인.
+2. 로컬 확인: `scripts/local-db.sh start` → 로컬 env로 build → `node scripts/smoke.mjs` (CLAUDE.md 참고). 유인물은 PDF 페이지 수도 확인.
 3. main에 커밋·push → `gh run list -L1`로 배포 완료 확인 → 실제 사이트에서 다시 확인.
 4. 커밋 메시지는 한국어 또는 영어, 짧게.
 
@@ -77,7 +77,7 @@
 
 ## 열린 일 / 확인 필요
 
-- **진행 예정: 모듈화 · 거미줄 UI · 학습앱 통합** — 계획은 `docs/PLAN-modular.md`. §8 결정 확정. 원격 DB는 최소 사용, 로컬 DB로 개발 후 사용자 확인 받고 반영(§9). 다음 세션은 P0부터.
+- **진행 예정: 모듈화 · 거미줄 UI · 학습앱 통합** — 계획은 `docs/PLAN-modular.md`. §8 결정 확정. 원격 DB는 최소 사용, 로컬 DB로 개발 후 사용자 확인 받고 반영(§9). P0 완료 → 다음 P1. 세션 규칙은 `CLAUDE.md`, 지도는 `docs/MAP.md`.
 
 - `PRODUCT.md`는 목업 시절 문서라 "목데이터, 실제 인증 없음" 등이 현재와 다르다. 이 HANDOFF.md가 우선.
 - `academy_state` 테이블 용도.

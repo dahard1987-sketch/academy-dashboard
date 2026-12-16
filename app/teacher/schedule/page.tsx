@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
 import clsx from "clsx";
 import { AppShell, STAFF } from "@/components/AppShell";
@@ -10,6 +11,7 @@ import { supabase } from "@/lib/supabase";
 import { DAY_LABEL, SLOT_SELECT, Slot, toMin, useBase, useQuery } from "@/lib/data";
 import { useNowMin } from "@/lib/useNow";
 import type { Profile } from "@/lib/session";
+import { ClassPeek } from "@entities/class";
 
 export default function SchedulePage() {
   return <AppShell roles={STAFF} page="시간표">{(p) => <Schedule me={p} />}</AppShell>;
@@ -21,8 +23,13 @@ type Draft = { id?: number; class_id: string; weekday: number; start_time: strin
 function Schedule({ me }: { me: Profile }) {
   const base = useBase();
   const nowMin = useNowMin();
-  const [filter, setFilter] = useState<Filter>({ kind: "teacher", id: me.teacher_id ?? "" });
+  const params = useSearchParams();
+  const [filter, setFilter] = useState<Filter>(() => {
+    const k = (["teacher", "class", "room"] as const).find((x) => params.get(x));
+    return k ? { kind: k, id: params.get(k)! } : { kind: "teacher", id: me.teacher_id ?? "" };
+  });
   const [draft, setDraft] = useState<Draft>();
+  const [peek, setPeek] = useState<Slot>();
   const [err, setErr] = useState<string>();
   const [saving, setSaving] = useState(false);
   const all = useQuery<Slot[]>(() => supabase.from("timetable_slots").select(SLOT_SELECT).returns<Slot[]>(), []);
@@ -106,11 +113,14 @@ function Schedule({ me }: { me: Profile }) {
       <PageContainer size="full">
         <PageSection>
           <Card className="p-3 sm:p-4">
-            {all.loading || !base ? <Skeleton rows={6} /> : <WeekGrid slots={slots} days={days} label={label} onSelect={open} selectedId={draft?.id} nowMin={nowMin} />}
+            {all.loading || !base ? <Skeleton rows={6} /> : <WeekGrid slots={slots} days={days} label={label} onSelect={setPeek} onEdit={open} selectedId={draft?.id ?? peek?.id} nowMin={nowMin} />}
           </Card>
         </PageSection>
       </PageContainer>
 
+      <ClassPeek classId={peek?.class_id} focusSlot={peek?.id} onClose={() => setPeek(undefined)}
+        onPick={(p) => setFilter({ kind: p.kind, id: p.id })}
+        onEdit={(id) => { const s = all.data?.find((x) => x.id === id); if (s) open(s); }} />
       <SidePanel open={!!draft} onClose={() => setDraft(undefined)} title={draft?.id ? "수업 수정" : "수업 추가"}
         description={draft ? classById.get(draft.class_id)?.name : undefined}
         footer={draft && <>

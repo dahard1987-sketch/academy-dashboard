@@ -4,12 +4,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  CalendarDays, Home, Users, LayoutGrid, DoorOpen, CalendarRange, FileText, Menu, X, PanelLeftDashed, LogOut,
+  CalendarDays, Home, Users, LayoutGrid, DoorOpen, CalendarRange, FileText, Menu, X, PanelLeftDashed, LogOut, BellRing,
 } from "lucide-react";
 import { LogoMark } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 import { Profile, Role, homeOf, signOut, useProfile } from "@/lib/session";
 import { mdLabel, today } from "@/lib/data";
+import { to } from "@core";
 
 export type { Role };
 export const ROLE_LABEL: Record<Role, string> = { teacher: "선생님", student: "학생", parent: "학부모", director: "원장" };
@@ -26,7 +27,7 @@ const NAV: Record<Role, NavItem[][]> = {
   teacher: [[{ href: "/teacher", label: "홈", icon: Home }], TEACHER_NAV],
   director: [
     [{ href: "/director", label: "운영 개요", icon: Home }],
-    [{ href: "/director/rooms", label: "강의실 점유", icon: DoorOpen }, { href: "/director/classes", label: "반 편성", icon: LayoutGrid }],
+    [{ href: "/director/rooms", label: "강의실 점유", icon: DoorOpen }, { href: "/director/classes", label: "반 편성", icon: LayoutGrid }, { href: to.bell(), label: "종", icon: BellRing }],
     TEACHER_NAV,
   ],
   student: [[{ href: "/student", label: "홈", icon: Home }], [{ href: "/calendar", label: "학원 일정", icon: CalendarRange }]],
