@@ -17,3 +17,7 @@
 - `bell_sounds.audio`(base64 mp3)에 CHIME0~15 MP3를 둔다. `audio_hash`, `audio_size`는 생성 열.
 - 소리 탭에서 올리면 `encode.ts`가 모노 22.05kHz 32kbps로 줄인다(기기 저장 1.5MB). 여러 파일을 끌어 놓으면 이름의 CHIME 번호로 짝짓는다.
 - bell-sync 응답의 `snd`/`sounds`로 기기가 바뀐 MP3만 내려받는다(펌웨어 4.1, soundsync.h).
+
+## 원격 업데이트 (007)
+- `bell_firmware(version, url, md5, size, active)`. active 한 줄만 기기에 알린다(`ota`). 기기 fw가 다르면 4.2부터 스스로 받아 설치.
+- url은 GitHub 릴리스(`fw-버전` 태그의 `SchoolBell.bin`). 비밀값, 사용자 자료가 없는 클라우드 빌드만 올린다.

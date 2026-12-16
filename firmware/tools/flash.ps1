@@ -1,0 +1,54 @@
+# SchoolBell 4.2 처음 한 번 USB로 올리기 (Windows PowerShell). 컴파일 없이 미리 만든 파일만 씁니다.
+#   powershell -ExecutionPolicy Bypass -File flash.ps1 -Port COM3 -Settings C:\sb4\SchoolBell\settings.h
+# settings.h의 Wi-Fi와 토큰은 화면에 출력하지 않고 기기 coredump 영역에 잠깐 적습니다. 기기가 켜지며 NVS로 옮기고 지웁니다.
+# 종 MP3 저장공간(spiffs)과 NVS는 건드리지 않습니다.
+param(
+  [string]$Port = "COM3",
+  [string]$Settings = "C:\sb4\SchoolBell\settings.h",
+  [string]$Tag = "fw-4.2.0",
+  [string]$Repo = "dahard1987-sketch/academy-dashboard"
+)
+$ErrorActionPreference = "Stop"
+$dir = Join-Path $env:TEMP "schoolbell-$Tag"
+New-Item -ItemType Directory -Force -Path $dir | Out-Null
+
+# 1) 미리 만든 파일 받기
+$files = "bootloader.bin", "partitions.bin", "boot_app0.bin", "SchoolBell.bin"
+foreach ($f in $files) {
+  Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$Repo/releases/download/$Tag/$f" -OutFile (Join-Path $dir $f)
+}
+Write-Host "downloaded"
+
+# 2) esptool 찾기 (arduino-cli가 설치한 것)
+$esptool = Get-ChildItem -Path "$env:LOCALAPPDATA\Arduino15\packages", "$env:USERPROFILE\.arduino15\packages", "C:\sb4" -Recurse -Filter esptool.exe -ErrorAction SilentlyContinue |
+  Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+if (-not $esptool) { throw "esptool.exe not found" }
+Write-Host "esptool: $esptool"
+
+# 3) 접속 정보 묶음 (출력하지 않음)
+$src = Get-Content -Raw -Encoding UTF8 $Settings
+function Get-Value($name) {
+  $m = [regex]::Match($src, $name + '\s*=\s*"((?:[^"\\]|\\.)*)"')
+  if (-not $m.Success) { throw "$name not found in settings.h" }
+  return [regex]::Unescape($m.Groups[1].Value)
+}
+$enc = [System.Text.Encoding]::UTF8
+$parts = @("SBCRED1", (Get-Value "WIFI_SSID"), (Get-Value "WIFI_PASSWORD"), (Get-Value "DEVICE_TOKEN"))
+$bytes = New-Object System.Collections.Generic.List[byte]
+foreach ($p in $parts) { $bytes.AddRange($enc.GetBytes($p)); $bytes.Add(0) }
+if ($bytes.Count -gt 500) { throw "credentials too long" }
+while ($bytes.Count % 16) { $bytes.Add(0) }
+$cred = Join-Path $dir "cred.bin"
+[System.IO.File]::WriteAllBytes($cred, $bytes.ToArray())
+
+# 4) 쓰기
+try {
+  & $esptool --chip esp32s3 --port $Port --baud 921600 --before default_reset --after hard_reset write_flash `
+    --flash_mode dio --flash_freq 80m --flash_size 8MB `
+    0x0 (Join-Path $dir "bootloader.bin") 0x8000 (Join-Path $dir "partitions.bin") 0xe000 (Join-Path $dir "boot_app0.bin") `
+    0x10000 (Join-Path $dir "SchoolBell.bin") 0x7F0000 $cred
+  if ($LASTEXITCODE -ne 0) { throw "esptool failed ($LASTEXITCODE)" }
+} finally {
+  Remove-Item -Force $cred -ErrorAction SilentlyContinue
+}
+Write-Host "flashed: device restarts and connects in about 20 seconds"

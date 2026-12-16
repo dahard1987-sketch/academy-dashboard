@@ -5,14 +5,23 @@
 // ─────────────────────────────────────────────────────────────
 #include <M5Unified.h>
 #include <math.h>
-#include "chimes_midi.h"    // CHIME0~15 음표
-#include "prebell_audio.h"  // "수업 2분 전" 안내 음성 (16kHz PCM)
+#if __has_include("chimes_midi.h")
+#include "chimes_midi.h"    // CHIME0~15 음표(로컬판에서 복사한 경우만)
+#else
+#include "fallback.h"       // MP3가 없을 때 기본 딩동
+#endif
+#if __has_include("prebell_audio.h")
+#include "prebell_audio.h"  // "수업 2분 전" 안내 음성 (16kHz PCM, 로컬판에서 복사한 경우만)
+#define HAS_PREBELL_PCM 1
+#endif
 #include "mp3.h"            // 서버에서 받은 종 MP3
 
 constexpr uint8_t SOUND_PREVOICE = 16;  // 안내 음성 번호
 constexpr uint8_t SOUND_IDENTIFY = 17;  // 기기 찾기 신호음 번호
 constexpr uint8_t MAX_VOICES = 5;       // 동시에 낼 수 있는 성부 수
-constexpr unsigned NOTE_GAP = 12;       // 같은 음이 이어질 때 구분되도록 두는 간격(ms)
+constexpr unsigned NOTE_GAP = 12;
+// 설정 음량(0~128)을 스피커 음량(0~255)으로. 128이면 최대 출력입니다(4.1까지는 절반이라 실제 크기가 1/4).
+inline uint8_t speakerVolume(int v) { return (uint8_t)constrain(v * 2, 0, 255); }       // 같은 음이 이어질 때 구분되도록 두는 간격(ms)
 
 // 기기 찾기: 짧은 "삐" 세 번
 const Note IDENTIFY_V1[] = {{88, 130}, {0, 90}, {88, 130}, {0, 90}, {93, 260}};
@@ -47,7 +56,7 @@ float noteGain(uint8_t midi) {
   if (midi <= 84) return 1.0f - (midi - 72) / 12.0f * 0.25f;
   return max(0.5f, 0.75f - (midi - 84) / 16.0f * 0.25f);
 }
-float voiceHeadroom(uint8_t n) { return n >= 3 ? 0.55f : n == 2 ? 0.7f : 1.0f; }
+float voiceHeadroom(uint8_t n) { return n >= 3 ? 0.8f : 1.0f; }
 
 // 음표 묶음의 모든 성부를 같은 시각에 시작합니다.
 void startNotes(const Chime& c) {
@@ -67,17 +76,19 @@ bool startBell(uint8_t sound) {
     playing = true;
     return true;
   }
+#ifdef HAS_PREBELL_PCM
   if (sound == SOUND_PREVOICE) {
     pcmPlaying = M5.Speaker.playRaw(PREBELL_PCM, sizeof(PREBELL_PCM) / sizeof(PREBELL_PCM[0]), PREBELL_RATE, false, 1, 0);
     playing = pcmPlaying;
     return playing;
   }
+#endif
   if (sound == SOUND_IDENTIFY) {
     startNotes(IDENTIFY);
     return true;
   }
-  if (sound >= sizeof(CHIMES) / sizeof(CHIMES[0])) return false;
-  startNotes(CHIMES[sound]);
+  constexpr uint8_t count = sizeof(CHIMES) / sizeof(CHIMES[0]);
+  startNotes(CHIMES[sound < count ? sound : 0]);
   return true;
 }
 

@@ -1,11 +1,12 @@
 #pragma once
 // ─────────────────────────────────────────────────────────────
-//  M-Pick 서버와의 통신 (Wi-Fi, HTTPS)   펌웨어 4.0
+//  M-Pick 서버와의 통신 (Wi-Fi, HTTPS)   펌웨어 4.2
 //
 //  요청 하나(POST bell-sync)로 상태 보고, 시각, 일정, 시험 타종 명령을 모두 처리합니다.
 //    기기 → 서버 : {"id","boot","fw","muted","playing","enabled","volume","crc","rssi","snd","ack":{"seq","state"}}
-//    서버 → 기기 : {"now","enabled","volume","crc","plan"(바뀐 경우만),"snd","sounds"(기기에 없는 MP3가 있을 때만),"command":{"seq","action","sound"}(있을 때만)}
+//    서버 → 기기 : {"now","enabled","volume","crc","plan"(바뀐 경우만),"snd","sounds"(기기에 없는 MP3가 있을 때만),"command":{"seq","action","sound"}(있을 때만),"ota"(새 펌웨어가 있을 때만)}
 //    종 MP3 받기 : GET bell-sync?id=기기&sound=번호  (soundsync.h)
+//    펌웨어 받기 : GET bell-sync?id=기기&fw=버전      (ota.h)
 //
 //  * TLS 연결은 1초 넘게 걸릴 수 있어 통신은 별도 태스크(netTask)에서 합니다.
 //    결과는 큐로 loop()에 넘기고, 일정/저장공간/스피커는 loop()에서만 만집니다. 그래서 종이 늦거나 끊기지 않습니다.
@@ -18,12 +19,12 @@
 #include <esp_system.h>
 #include <esp_sntp.h>
 #include <sys/time.h>
-#include "settings.h"
+#include "creds.h"
 #include "roots.h"
 #include "player.h"
 #include "schedule.h"
 
-#define FW_VERSION "4.1.0"
+#define FW_VERSION "4.2.0"
 constexpr uint32_t SYNC_EVERY = 10000;      // 평소 간격
 constexpr uint32_t SYNC_FAST = 1500;        // 명령 직후 15초 동안 간격
 constexpr uint32_t BACKOFF[] = {5000, 10000, 30000, 60000};  // 실패하면 점점 늘림
@@ -104,6 +105,8 @@ bool jsonStr(const String& s, const char* key, String& out, int from = 0) {
   return true;
 }
 
+#include "ota.h"
+
 // ── 통신 태스크 ───────────────────────────────────────────────
 bool syncOnce(WiFiClientSecure& tls, HTTPClient& http) {
   Report r;
@@ -113,7 +116,7 @@ bool syncOnce(WiFiClientSecure& tls, HTTPClient& http) {
   uint32_t t0 = millis();
   if (!http.begin(tls, BELL_URL)) return false;
   http.addHeader("Content-Type", "application/json");
-  http.addHeader("Authorization", String("Bearer ") + DEVICE_TOKEN);
+  http.addHeader("Authorization", String("Bearer ") + devToken);
   int code = http.POST((uint8_t*)r.body, strlen(r.body));
   String body = code == 200 ? http.getString() : String();
   http.end();
@@ -135,6 +138,7 @@ bool syncOnce(WiFiClientSecure& tls, HTTPClient& http) {
     if (jsonStr(body, "sounds", list)) { sndWant = snd; sndList = list; }
     else if (snd != sndWant) sndWant = "";             // 목록 없이 해시만 바뀌면 다음 응답을 기다림
   }
+  otaParse(body);
   int c = findKey(body, "command");
   if (c >= 0) {
     int64_t seq = 0, snd = 0;
@@ -161,6 +165,7 @@ void netTask(void*) {
       bool ok = syncOnce(tls, http);
       fails = ok ? 0 : min<uint8_t>(fails + 1, 4);
       serverKnown = ok;
+      if (ok) { otaMarkGood(); runOta(tls, http); }  // 새 펌웨어가 있으면 받아 설치(성공하면 재시작)
       if (ok && syncSounds(tls, http)) { vTaskDelay(pdMS_TO_TICKS(200)); continue; }  // 받을 MP3가 남음: 곧 이어서
     }
     uint32_t wait = fails ? BACKOFF[fails - 1] : (millis() < fastUntil ? SYNC_FAST : SYNC_EVERY);
@@ -188,7 +193,7 @@ void runCommand(uint64_t seq, const String& action, int arg) {
   if (action == "stop") { stopBell(); setCommandState("done"); return; }
   if (muted) { setCommandState("blocked"); return; }
   uint8_t sound = action == "identify" ? SOUND_IDENTIFY : (uint8_t)constrain(arg, 0, 16);
-  M5.Speaker.setVolume(volume);
+  M5.Speaker.setVolume(speakerVolume(volume));
   bool ok = (action == "play" || action == "identify") && volume > 0 && startBell(sound);
   if (ok) tickBell();             // 첫 음을 실제로 스피커에 넘겨 본 뒤 결과를 보고합니다.
   if (ok && toneFailed) { stopBell(); ok = false; }

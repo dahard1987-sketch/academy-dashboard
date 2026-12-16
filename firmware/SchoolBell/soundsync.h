@@ -44,7 +44,7 @@ bool downloadSound(WiFiClientSecure& tls, HTTPClient& http, int n, const Want& w
   }
   String url = String(BELL_URL) + "?id=" + deviceId + "&sound=" + n;
   if (!http.begin(tls, url)) return false;
-  http.addHeader("Authorization", String("Bearer ") + DEVICE_TOKEN);
+  http.addHeader("Authorization", String("Bearer ") + devToken);
   int code = http.GET();
   bool ok = false;
   if (code == 200) {

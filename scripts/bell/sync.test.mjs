@@ -1,7 +1,7 @@
 // 기기 통신 시험(메모리 저장소). 사용: npm run test:bell
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleSound, handleSync, sha256, RECEIVE_LIMIT } from "../../src/features/bell/sync.ts";
+import { handleFirmware, handleSound, handleSync, sha256, RECEIVE_LIMIT } from "../../src/features/bell/sync.ts";
 
 const ID = "80CEE2B1E87C", OTHER = "AAAAAAAAAAAA";
 const cfg = { Version: 6, enabled: true, volume: 100, Week: [null, "p", null, null, null, null, null], Overrides: [],
@@ -22,6 +22,7 @@ async function mem() {
     config: async () => s.cfg, slots: async () => s.slotRows,
     sounds: async () => s.sounds.map(({ id, audio_hash, audio_size }) => ({ id, audio_hash, audio_size })),
     audio: async (id) => s.sounds.find((x) => x.id === id)?.audio ?? null,
+    firmware: async () => s.firmware ?? null,
   };
   s.sounds = [{ id: "CHIME3", audio_hash: "aaaa1111", audio_size: 3, audio: btoa("abc") }, { id: "CHIME0", audio_hash: null, audio_size: null, audio: null },
     { id: "PREVOICE", audio_hash: "bbbb2222", audio_size: 3, audio: btoa("xyz") }];
@@ -86,4 +87,15 @@ test("종 MP3: 목록은 기기가 다 받을 때까지만 보내고, 토큰이 
   await assert.rejects(handleSound("tok", ID, 0, s.api), { status: 404 });
   assert.equal(new TextDecoder().decode(await handleSound("tok", ID, 16, s.api)), "xyz");
   await assert.rejects(handleSound("tok", ID, 17, s.api), { status: 400 });
+});
+
+test("원격 업데이트: 버전이 다른 기기에만 알리고, 알린 버전만 받는다", async () => {
+  const s = await mem();
+  assert.equal((await handleSync("tok", rep({ fw: "4.1.0" }), s.api)).ota, undefined);
+  s.firmware = { version: "4.2.0", url: "https://github.com/x/y.bin", md5: "0".repeat(32), size: 1000 };
+  assert.deepEqual((await handleSync("tok", rep({ fw: "4.1.0" }), s.api)).ota, { v: "4.2.0", size: 1000, md5: "0".repeat(32) });
+  assert.equal((await handleSync("tok", rep({ fw: "4.2.0" }), s.api)).ota, undefined);
+  assert.equal((await handleFirmware("tok", ID, "4.2.0", s.api)).url, "https://github.com/x/y.bin");
+  await assert.rejects(handleFirmware("tok", ID, "4.1.9", s.api), { status: 404 });
+  await assert.rejects(handleFirmware("tok2", ID, "4.2.0", s.api), { status: 401 });
 });
