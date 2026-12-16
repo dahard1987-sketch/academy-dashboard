@@ -51,4 +51,23 @@ try {
 } finally {
   Remove-Item -Force $cred -ErrorAction SilentlyContinue
 }
-Write-Host "flashed: device restarts and connects in about 20 seconds"
+Write-Host "flashed"
+
+# 5) 부팅 확인: 쓰기 뒤 다운로드 모드에 남는 경우가 있어 리셋하고 30초 안에 버전과 Wi-Fi 연결을 확인합니다.
+& $esptool --chip esp32s3 --port $Port --after hard_reset chip_id | Out-Null
+Start-Sleep -Seconds 2
+$sp = New-Object System.IO.Ports.SerialPort $Port, 115200
+$sp.DtrEnable = $false; $sp.RtsEnable = $false; $sp.ReadTimeout = 500
+$ver = $false; $wifi = $false
+try {
+  $sp.Open()
+  $end = (Get-Date).AddSeconds(30)
+  while ((Get-Date) -lt $end -and -not ($ver -and $wifi)) {
+    try { $line = $sp.ReadLine() } catch { continue }
+    if ($line -match "SchoolBell $Ver") { $ver = $true; Write-Host $line.Trim() }
+    if ($line -match "WiFi connected") { $wifi = $true; Write-Host "WiFi connected" }
+  }
+} finally { if ($sp.IsOpen) { $sp.Close() } }
+if (-not $ver) { throw "device did not boot $Ver within 30s" }
+if (-not $wifi) { throw "device booted but Wi-Fi not connected within 30s" }
+Write-Host "OK"
