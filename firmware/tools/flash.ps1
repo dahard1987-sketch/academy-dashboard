@@ -5,17 +5,17 @@
 param(
   [string]$Port = "COM3",
   [string]$Settings = "C:\sb4\SchoolBell\settings.h",
-  [string]$Tag = "fw-4.2.0",
+  [string]$Ver = "4.2.0",
   [string]$Repo = "dahard1987-sketch/academy-dashboard"
 )
 $ErrorActionPreference = "Stop"
-$dir = Join-Path $env:TEMP "schoolbell-$Tag"
+$dir = Join-Path $env:TEMP "schoolbell-$Ver"
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 
 # 1) 미리 만든 파일 받기
 $files = "bootloader.bin", "partitions.bin", "boot_app0.bin", "SchoolBell.bin"
 foreach ($f in $files) {
-  Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$Repo/releases/download/$Tag/$f" -OutFile (Join-Path $dir $f)
+  Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/$Repo/main/firmware/bin/$Ver/$f" -OutFile (Join-Path $dir $f)
 }
 Write-Host "downloaded"
 
