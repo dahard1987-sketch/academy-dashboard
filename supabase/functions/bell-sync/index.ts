@@ -1,0 +1,46 @@
+// 종 기기 전용 Edge Function. 기기는 쿠키/로그인 없이 기기 토큰(Bearer)으로만 접근한다.
+// 배포: supabase functions deploy bell-sync --no-verify-jwt   (기기 토큰은 Supabase JWT가 아니므로)
+// 계산 코드는 src/features/bell을 그대로 쓴다(Deno는 .ts 확장자 import를 지원).
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { handleSync, HttpError, type Command, type Store } from "../../../src/features/bell/sync.ts";
+
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const ms = (t: string | null) => (t ? Date.parse(t) : null);
+const must = <T>({ data, error }: { data: T; error: unknown }) => { if (error) throw error; return data; };
+
+const store: Store = {
+  async device(id) {
+    const r = must(await db.from("bell_devices").select("id, token_hash, seen_at, state").eq("id", id).maybeSingle());
+    return r && { ...r, seen_at: ms(r.seen_at) };
+  },
+  async saveDevice(id, state, seenAt) {
+    must(await db.from("bell_devices").update({ state, seen_at: new Date(seenAt).toISOString() }).eq("id", id));
+  },
+  async commands(id) {
+    const rows = must(await db.from("bell_commands").select("seq, device_id, boot, action, sound, state, created_at")
+      .eq("device_id", id).in("state", ["queued", "sent", "received", "playing"]).order("seq"));
+    return (rows ?? []).map((c) => ({ ...c, created_at: ms(c.created_at)! }) as Command);
+  },
+  async setCommand(seq, state, detail) {
+    must(await db.from("bell_commands").update({ state, ...(detail !== undefined && { detail }), updated_at: new Date().toISOString() }).eq("seq", seq));
+  },
+  async config() {
+    return must(await db.from("bell_config").select("data").eq("id", 1).maybeSingle())?.data ?? null;
+  },
+  async slots() {
+    return must(await db.from("timetable_slots").select("weekday, start_time, end_time, room_id").not("room_id", "is", null)) ?? [];
+  },
+};
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return new Response("", { status: 405 });
+  const token = req.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1] ?? null;
+  try {
+    return Response.json(await handleSync(token, await req.json(), store));
+  } catch (e) {
+    if (e instanceof HttpError) return new Response(e.message, { status: e.status });
+    if (e instanceof SyntaxError) return new Response("json", { status: 400 });
+    console.error(e instanceof Error ? e.stack : e);
+    return new Response("error", { status: 500 });
+  }
+});

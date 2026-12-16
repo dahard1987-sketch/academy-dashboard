@@ -17,6 +17,7 @@ const verify = (t) => {
   return p.exp && p.exp < Date.now() / 1000 ? null : p;
 };
 export const ANON_KEY = sign({ role: "anon", iss: "local", exp: 4102444800 });
+const SERVICE_KEY = sign({ role: "service_role", iss: "local", exp: 4102444800 });  // 로컬 Edge Function 시험용
 
 const sql = (q, vars = {}) =>
   execFileSync("psql", [...PG, ...Object.entries(vars).flatMap(([k, v]) => ["-v", `${k}=${v}`])], { input: q }).toString().trim();
@@ -63,6 +64,7 @@ function rest(req, res, url) {
 }
 
 if (process.argv[2] === "--anon-key") { console.log(ANON_KEY); process.exit(0); }
+if (process.argv[2] === "--service-key") { console.log(SERVICE_KEY); process.exit(0); }
 http.createServer((req, res) => {
   const url = new URL(req.url, "http://x");
   if (req.method === "OPTIONS") return send(res, 204);

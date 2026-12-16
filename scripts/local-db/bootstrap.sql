@@ -4,7 +4,8 @@ create extension if not exists btree_gist;
 create role anon nologin;
 create role authenticated nologin;
 create role authenticator login password 'local' noinherit;
-grant anon, authenticated to authenticator;
+create role service_role nologin bypassrls;  -- Edge Function(bell-sync)용
+grant anon, authenticated, service_role to authenticator;
 
 create schema auth;
 create table auth.users (id uuid primary key default gen_random_uuid(), email text unique not null,
