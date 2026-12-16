@@ -39,6 +39,14 @@ void stopBell() {
   pcmPlaying = false;
 }
 
+// 고음은 줄이고 저음은 그대로 둡니다. 화면 미리듣기(sounds.ts)와 같은 값. 음높이는 바꾸지 않습니다.
+float noteGain(uint8_t midi) {
+  if (midi <= 72) return 1.0f;
+  if (midi <= 84) return 1.0f - (midi - 72) / 12.0f * 0.25f;
+  return max(0.5f, 0.75f - (midi - 84) / 16.0f * 0.25f);
+}
+float voiceHeadroom(uint8_t n) { return n >= 3 ? 0.55f : n == 2 ? 0.7f : 1.0f; }
+
 // 음표 묶음의 모든 성부를 같은 시각에 시작합니다.
 void startNotes(const Chime& c) {
   uint32_t now = millis();
@@ -85,6 +93,7 @@ void tickBell() {
       if (n.midi && remain > 0) {
         float hz = 440.0f * powf(2.0f, ((int)n.midi - 69) / 12.0f);
         uint32_t length = remain > (int32_t)NOTE_GAP ? remain - NOTE_GAP : remain;
+        M5.Speaker.setChannelVolume(i, (uint8_t)(255.0f * noteGain(n.midi) * voiceHeadroom(voiceCount)));
         if (!M5.Speaker.tone(hz, length, i)) toneFailed = true;
       }
     }

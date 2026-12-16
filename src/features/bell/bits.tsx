@@ -42,11 +42,11 @@ export function SoundPick({ value, onChange, voice = false, label }: { value: st
       <button type="button" aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)}
         className="h-[26px] rounded-md border border-border-strong px-2 text-xs text-foreground hover:bg-surface-200">{soundName(value)}</button>
       {open && (
-        <span className="absolute left-0 top-7 z-20 grid w-[232px] grid-cols-4 gap-1 rounded-md border bg-overlay p-1.5 shadow-lg">
+        <span className="absolute left-0 top-7 z-20 grid w-[280px] grid-cols-2 gap-1 rounded-md border bg-overlay p-1.5 shadow-lg">
           {SOUNDS.filter((s) => voice || s !== "PREVOICE").map((s) => (
             <button key={s} type="button" onClick={() => { onChange(s); setOpen(false); }}
-              className={clsx("h-7 rounded text-xs", s === "PREVOICE" || s === "CHIME0" ? "col-span-2" : "", s === value ? "bg-brand text-white" : "hover:bg-surface-300")}>
-              {s === "CHIME0" || s === "PREVOICE" ? soundName(s) : s.slice(5)}
+              className={clsx("h-7 truncate rounded px-2 text-left text-xs", s === value ? "bg-brand text-white" : "hover:bg-surface-300")}>
+              {soundName(s)}
             </button>
           ))}
         </span>
