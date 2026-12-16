@@ -20,4 +20,4 @@
 
 ## 원격 업데이트 (007)
 - `bell_firmware(version, url, md5, size, active)`. active 한 줄만 기기에 알린다(`ota`). 기기 fw가 다르면 4.2부터 스스로 받아 설치.
-- url은 GitHub 릴리스(`fw-버전` 태그의 `SchoolBell.bin`). 비밀값, 사용자 자료가 없는 클라우드 빌드만 올린다.
+- url은 저장소 `firmware/bin/버전/SchoolBell.bin`의 raw 주소. 비밀값, 사용자 자료가 없는 클라우드 빌드만 올린다.
