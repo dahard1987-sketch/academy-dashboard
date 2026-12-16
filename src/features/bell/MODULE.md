@@ -11,3 +11,4 @@
 - 시간표 연계: 교실 `link`가 켜지면 그 교실에 그 요일 그 시각 수업(timetable_slots)이 있는 종만 정상 음량
 - 시험: `npm run test:bell` (server.py 대조 250개 설정 + 시간표 연계 + 기기 통신). 가상 기기: `scripts/bell/sim-device.mjs`
 - 규칙: 미배정/시각 모름/버튼 차단 기기는 자동 타종 안 함, 지난 종 소급 안 함. `schedule.ts`는 server.py와 결과가 같아야 한다(바꾸면 vectors 대조)
+- 배포(2026-12-16, 원격 적용됨): 004_bell.sql, 함수 bell-sync v1 (verify_jwt 끔). 배포는 `src/features/bell/{sync,timetable,schedule,types}.ts`를 함수 폴더 `bell/`로 복사하고 index.ts import를 `./bell/sync.ts`로 바꿔 올린다
