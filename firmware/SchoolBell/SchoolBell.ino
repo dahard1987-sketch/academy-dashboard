@@ -104,11 +104,14 @@ void tickButton() {
 }
 
 // 전원이 들어온 것을 알 수 있도록 작게 "삐" 한 번 울립니다(차단 중에도 울림).
-constexpr uint8_t POWER_BEEP_VOLUME = 24;  // 0~128. 0으로 바꾸면 나지 않습니다.
+constexpr uint8_t POWER_BEEP_VOLUME = 48;  // 0~128. 0으로 바꾸면 나지 않습니다.
 void powerBeep() {
+  delay(150);                            // 스피커(코덱)가 켜질 시간. 바로 울리면 첫 소리가 묻힙니다.
   M5.Speaker.setVolume(POWER_BEEP_VOLUME);
+  M5.Speaker.setChannelVolume(0, 255);
   M5.Speaker.tone(1760, 200);
-  delay(250);                            // 시작할 때 한 번만 기다리므로 타종에는 영향이 없습니다.
+  uint32_t t = millis();
+  while (M5.Speaker.isPlaying() && millis() - t < 500) delay(10);  // 시작할 때 한 번만 기다리므로 타종에는 영향이 없습니다.
 }
 
 // 전원이 켜질 때 한 번 실행됩니다.
@@ -126,9 +129,9 @@ void setup() {
   muted = prefs.getBool("muted", false);
   lastRung = prefs.getLong64("lastMinute", -1);
   restoreSchedule();
+  powerBeep();                           // 저장공간 준비(처음엔 포맷 몇 초)보다 먼저 울려 전원이 들어온 걸 바로 알 수 있게
   startStorage();                        // 종 MP3 저장공간
   loadSoundState();
-  powerBeep();
   M5.Speaker.setVolume(volume);
 
   uint64_t chip = ESP.getEfuseMac();

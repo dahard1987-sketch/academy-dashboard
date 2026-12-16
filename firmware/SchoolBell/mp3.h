@@ -3,7 +3,7 @@
 //  종 MP3 (펌웨어 4.1)
 //  서버에서 받은 MP3를 내부 저장공간(LittleFS, "spiffs" 영역 1.5MB)에 "/c번호_해시.mp3"로 둡니다.
 //  재생할 때는 파일 전체를 PSRAM에 읽어 두고 풀어서 스피커로 보냅니다. 그래서 재생 중 저장공간에 쓰는 일이 있어도 끊기지 않습니다.
-//  MP3가 없는 번호는 예전처럼 음표(MIDI)로 울립니다.
+//  MP3가 없는 번호는 예전처럼 음표(MIDI)로, 예비종 음성(16)은 내장 음성으로 울립니다.
 //  필요한 라이브러리: ESP8266Audio (2.4 이상)
 // ─────────────────────────────────────────────────────────────
 #include <M5Unified.h>
@@ -64,7 +64,7 @@ bool parseSoundName(const char* name, int& n, String& hash) {
   n = strtol(name + 1, &end, 10);
   if (end == name + 1 || *end != '_' || strlen(end) != 13 || strcmp(end + 9, ".mp3")) return false;
   hash = String(end + 1).substring(0, 8);
-  return n >= 0 && n <= 15;
+  return n >= 0 && n <= 16;  // 16 = 예비종 음성
 }
 
 // 번호에 해당하는 파일 경로. 없으면 빈 문자열. fsLock을 잡은 상태에서 부릅니다.
@@ -88,7 +88,7 @@ void endMp3() {
 
 // MP3로 재생을 시작합니다. 파일이 없거나 읽지 못하면 false(음표로 대신 울림).
 bool startMp3(uint8_t n) {
-  if (!fsReady || n > 15) return false;
+  if (!fsReady || n > 16) return false;
   xSemaphoreTake(fsLock, portMAX_DELAY);
   String path = soundPath(n);
   File f = path.length() ? LittleFS.open(path, "r") : File();

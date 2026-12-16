@@ -69,7 +69,7 @@ bool downloadSound(WiFiClientSecure& tls, HTTPClient& http, int n, const Want& w
 // 할 일이 남았으면 true(곧 다시 부름).
 bool syncSounds(WiFiClientSecure& tls, HTTPClient& http) {
   if (!fsReady || !sndWant.length() || sndWant == sndHave || playing) return false;
-  Want want[16];
+  Want want[17];
   int from = 0;
   while (from < (int)sndList.length()) {
     int e = sndList.indexOf(',', from);
@@ -77,11 +77,11 @@ bool syncSounds(WiFiClientSecure& tls, HTTPClient& http) {
     String item = sndList.substring(from, e);
     int a = item.indexOf(':'), b = item.indexOf(':', a + 1);
     int n = item.substring(0, a).toInt();
-    if (a > 0 && b > a && n >= 0 && n <= 15) want[n] = {item.substring(a + 1, b), (uint32_t)item.substring(b + 1).toInt()};
+    if (a > 0 && b > a && n >= 0 && n <= 16) want[n] = {item.substring(a + 1, b), (uint32_t)item.substring(b + 1).toInt()};
     from = e + 1;
   }
   pruneSounds(want);
-  for (int n = 0; n < 16; n++) {
+  for (int n = 0; n < 17; n++) {
     if (!want[n].hash.length() || LittleFS.exists(String("/c") + n + "_" + want[n].hash + ".mp3")) continue;
     return downloadSound(tls, http, n, want[n]);  // 하나씩. 그 사이에 일정과 명령을 확인합니다. 실패하면 다음 주기에 다시.
   }

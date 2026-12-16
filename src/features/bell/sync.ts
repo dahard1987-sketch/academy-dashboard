@@ -48,18 +48,20 @@ async function auth(token: string | null, id: string, store: Store) {
   return dev;
 }
 
+const num = (id: string) => (id === "PREVOICE" ? 16 : Number(id.slice(5)));  // 기기 소리 번호(16 = 예비종 음성)
+
 /** 기기가 받아 둘 종 MP3 목록. "번호:해시:크기,..." 와 그 요약 해시(기기가 다 받으면 snd로 돌려준다) */
 export async function soundList(rows: SoundRow[]) {
-  const list = rows.filter((x) => /^CHIME\d+$/.test(x.id) && x.audio_hash).map((x) => [Number(x.id.slice(5)), x.audio_hash, x.audio_size ?? 0] as const)
+  const list = rows.filter((x) => /^(CHIME\d+|PREVOICE)$/.test(x.id) && x.audio_hash).map((x) => [num(x.id), x.audio_hash, x.audio_size ?? 0] as const)
     .sort((a, b) => a[0] - b[0]).map((x) => x.join(":")).join(",");
   return { sounds: list, snd: (await sha256(list)).slice(0, 8) };
 }
 
 /** GET ?id=기기&sound=번호 : 종 MP3 내려받기 */
 export async function handleSound(token: string | null, id: string, n: number, store: Store) {
-  if (!/^[A-F0-9]{12}$/.test(id) || !(n >= 0 && n <= 15)) throw new HttpError(400, "sound");
+  if (!/^[A-F0-9]{12}$/.test(id) || !(n >= 0 && n <= 16)) throw new HttpError(400, "sound");
   await auth(token, id, store);
-  const b64 = await store.audio(`CHIME${n}`);
+  const b64 = await store.audio(n === 16 ? "PREVOICE" : `CHIME${n}`);
   if (!b64) throw new HttpError(404, "sound");
   return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 }
