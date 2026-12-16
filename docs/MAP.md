@@ -8,7 +8,7 @@
 | `supabase.ts` | 클라이언트, `loginEmail` (env `NEXT_PUBLIC_SUPABASE_URL/KEY`로 로컬 DB 전환) |
 | `session.ts` | `useProfile`, `loadProfile`, `signOut`, `homeOf`, `Role` |
 | `date.ts` | `iso` `parseISO` `addDays` `today` `mdLabel` `startOfWeek` `hhmm` `toMin` `fmtMin` `useNowMin` `DAY_LABEL` |
-| `links.ts` | `to.student/class/teacher/room/course/term/day`, `peekParam`, `parsePeek` |
+| `links.ts` | `to.student/class/teacher/room/course/term/day/bell`, `peekParam`, `parsePeek` |
 | `query.tsx` | `queryClient`, `QueryProvider`(ThemeProvider 안), 옛 `useQuery` 래퍼 |
 | `db.types.ts` | 자동 생성. `Tables<"x">`만 쓴다 |
 
@@ -36,6 +36,11 @@
 | `components/{AppShell,Timetable,ui/*,common}` | — | — | `src/ui` |
 | `lib/data.ts` | classes, teachers, rooms (`useBase`) | — | 타입·라벨 → 각 entities, `useBase` → entities api |
 | `lib/{supabase,session,useNow}.ts` | — | — | `@core` 재노출(P1에서 삭제) |
+
+## 새 모듈
+| 모듈 | 테이블 | 라우트 | 비고 |
+|---|---|---|---|
+| `features/bell` | bell_config, bell_config_history, bell_devices, bell_commands (읽기: rooms, timetable_slots) | `/bell` | 교실 종. 기기 통신 `supabase/functions/bell-sync`, 펌웨어 `firmware/SchoolBell`, 시험 `npm run test:bell` |
 
 ## 로컬 DB
 - `scripts/local-db.sh` · `scripts/local-db/` (bootstrap·gateway·seed·snapshot·fixture·gen-types)
