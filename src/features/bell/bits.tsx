@@ -1,7 +1,8 @@
 "use client";
 // 작은 조작 부품: 소리 고르기, 음량, 켬/끔, 시각 입력
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import clsx from "clsx";
+import { Button } from "@/components/ui";
 import { SOUNDS, hm, soundName } from "./status.ts";
 
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
@@ -10,6 +11,25 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
       className={clsx("relative inline-flex h-[18px] w-[30px] shrink-0 items-center rounded-full transition-colors", on ? "bg-brand" : "bg-surface-300")}>
       <span className={clsx("h-[14px] w-[14px] rounded-full bg-white shadow transition-transform", on ? "translate-x-[14px]" : "translate-x-[2px]")} />
     </button>
+  );
+}
+
+/** 아이콘 버튼. 마우스를 올리거나 키보드로 고르면 이름이 뜬다(꺼진 버튼도). 카드에 잘리지 않게 화면 기준으로 띄운다 */
+export function IconButton({ label, ...p }: { label: string } & Omit<ComponentProps<typeof Button>, "aria-label" | "variant">) {
+  const [at, setAt] = useState<{ x: number; y: number }>();
+  const show = (e: { currentTarget: HTMLElement }) => { const r = e.currentTarget.getBoundingClientRect(); setAt({ x: r.left + r.width / 2, y: r.top - 6 }); };
+  const hide = () => setAt(undefined);
+  useEffect(() => {
+    if (!at) return;
+    window.addEventListener("scroll", hide, true);
+    return () => window.removeEventListener("scroll", hide, true);
+  }, [at]);
+  return (
+    <span className="inline-flex" onPointerEnter={(e) => e.pointerType !== "touch" && show(e)} onPointerLeave={hide} onPointerDown={hide}
+      onFocus={(e) => e.target.matches(":focus-visible") && show(e)} onBlur={hide}>
+      <Button variant="text" aria-label={label} {...p} />
+      {at && <span aria-hidden style={{ left: at.x, top: at.y }} className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border bg-overlay px-2 py-1 text-xs text-foreground shadow-lg">{label}</span>}
+    </span>
   );
 }
 

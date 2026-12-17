@@ -2,12 +2,12 @@
 // 기기 줄(상태, 시험 타종, 찾기, 교실 이동, 토큰)과 기기 추가
 import { useState } from "react";
 import clsx from "clsx";
-import { Bell, KeyRound, Locate, Plus, Square, Trash2, Megaphone } from "lucide-react";
+import { Bell, DoorOpen, KeyRound, Locate, Plus, Square, Trash2, Megaphone } from "lucide-react";
 import { Badge, Button, Chip, Input } from "@/components/ui";
 import type { BellConfig } from "./types.ts";
 import { linkedDevicePlan, type Slot } from "./timetable.ts";
 import { issueToken, online, revokeToken, sendCommand, type Cmd, type Device, type Room } from "./api.ts";
-import { TextBox } from "./bits.tsx";
+import { IconButton, TextBox } from "./bits.tsx";
 
 type Props = { d: BellConfig; slots: Slot[]; rooms: Room[]; devices: Device[]; commands: Cmd[]; now: number;
   update: (f: (d: BellConfig) => BellConfig | void) => void; onCommand: () => void };
@@ -39,13 +39,13 @@ export function DeviceRow({ id, ...p }: Props & { id: string }) {
       {synced === false && <Badge tone="warning">일정 반영 대기</Badge>}
       {last && <span className="text-xs text-foreground-light">{last.action === "identify" ? "찾기" : last.action === "stop" ? "멈춤" : "시험 타종"} {STATE[last.state] ?? last.state}{last.detail && ` / ${last.detail}`}</span>}
       <span className="ml-auto flex items-center gap-1">
-        <Button variant="text" aria-label="시험 타종" disabled={!on} onClick={() => cmd("play")}><Bell /></Button>
-        <Button variant="text" aria-label="예비종 시험" disabled={!on} onClick={() => cmd("play", 16)}><Megaphone /></Button>
-        <Button variant="text" aria-label="기기 찾기" disabled={!on} onClick={() => cmd("identify")}><Locate /></Button>
-        {dev?.state?.playing && <Button variant="text" aria-label="멈춤" onClick={() => cmd("stop")}><Square /></Button>}
-        <Button variant="text" onClick={() => setMoving(!moving)}>교실</Button>
+        <IconButton label="시험 타종" disabled={!on} onClick={() => cmd("play")}><Bell /></IconButton>
+        <IconButton label="예비종 시험" disabled={!on} onClick={() => cmd("play", 16)}><Megaphone /></IconButton>
+        <IconButton label="기기 찾기" disabled={!on} onClick={() => cmd("identify")}><Locate /></IconButton>
+        {dev?.state?.playing && <IconButton label="멈춤" onClick={() => cmd("stop")}><Square /></IconButton>}
+        <IconButton label="교실 바꾸기" aria-expanded={moving} onClick={() => setMoving(!moving)}><DoorOpen /></IconButton>
         <TokenButton id={id} />
-        {dev?.active && <Button variant="text" aria-label="토큰 폐기" onClick={async () => { if (confirm(`${set?.name || id} 기기 연결을 끊을까요?`)) { await revokeToken(id); p.onCommand(); } }}><Trash2 /></Button>}
+        {dev?.active && <IconButton label="기기 연결 끊기" onClick={async () => { if (confirm(`${set?.name || id} 기기 연결을 끊을까요?`)) { await revokeToken(id); p.onCommand(); } }}><Trash2 /></IconButton>}
       </span>
       {moving && (
         <span className="flex w-full flex-wrap gap-1 pl-5">
@@ -62,7 +62,7 @@ function TokenButton({ id }: { id: string }) {
   const [tok, setTok] = useState("");
   return (
     <>
-      <Button variant="text" aria-label="토큰 발급" onClick={async () => { if (confirm("새 토큰을 만들면 이전 토큰은 바로 끊깁니다")) setTok(await issueToken(id)); }}><KeyRound /></Button>
+      <IconButton label="토큰 새로 발급" onClick={async () => { if (confirm("새 토큰을 만들면 이전 토큰은 바로 끊깁니다")) setTok(await issueToken(id)); }}><KeyRound /></IconButton>
       {tok && (
         <span className="flex w-full items-center gap-2 pl-5">
           <code className="tabular select-all rounded bg-surface-200 px-2 py-1 text-xs">{tok}</code>
