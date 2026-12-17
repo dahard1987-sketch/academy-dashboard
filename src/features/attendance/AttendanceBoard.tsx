@@ -1,6 +1,6 @@
 "use client";
 import clsx from "clsx";
-import { addDays, mdLabel, today, weekdayOf } from "@core";
+import { addDays, isDate, mdLabel, today, weekdayOf } from "@core";
 import { StudentLink } from "@entities/student";
 import { LoadError, SaveFailed } from "@ui";
 import { Skeleton } from "@/components/common";
@@ -23,14 +23,13 @@ function classDates(days: number[]) {
   for (let i = -21; i <= 7; i++) { const d = addDays(t, i); if (days.includes(weekdayOf(d))) out.push(d); }
   return out;
 }
-const valid = (d?: string | null): d is string => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d) && addDays(d, 0) === d;
 
 /** 반 출결. date는 링크로 들어온 날짜, 없으면 오늘이나 가장 최근 수업일 */
 export function AttendanceBoard({ classId, days, students, me, date: asked, onDate }: {
   classId: string; days: number[]; students: Student[]; me: string; date?: string | null; onDate: (d: string) => void;
 }) {
   const base = classDates(days);
-  const date = valid(asked) ? asked : [...base].reverse().find((d) => d <= today()) ?? base[0];
+  const date = isDate(asked) ? asked : [...base].reverse().find((d) => d <= today()) ?? base[0];
   const a = useAttendanceDay(classId, date, me);
   const dates = [...new Set([...base, date, ...a.unsaved])].sort();
   const others = a.unsaved.filter((d) => d !== date).sort();
