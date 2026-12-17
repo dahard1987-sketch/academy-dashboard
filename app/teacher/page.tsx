@@ -141,8 +141,8 @@ async function buildTodos(tid: string | null, day: string): Promise<Todo[]> {
   };
   const sids = [...new Set((enr.data ?? []).map((e) => e.student_id))];
   const [hw, wr, rd] = await Promise.all([
-    supabase.from("homework_records").select("lesson_item_id").in("lesson_item_id", (due.data ?? []).map((l) => l.id)),
-    supabase.from("word_test_results").select("test_id").not("score", "is", null).in("test_id", (tests.data ?? []).map((x) => x.id)),
+    supabase.from("homework_records").select("lesson_item_id,student_id").in("lesson_item_id", (due.data ?? []).map((l) => l.id)),
+    supabase.from("word_test_results").select("test_id,student_id").not("score", "is", null).in("test_id", (tests.data ?? []).map((x) => x.id)),
     wd === 5 ? supabase.from("reading_logs").select("student_id").in("student_id", sids).eq("recorded_on", day) : Promise.resolve({ data: [] as { student_id: string }[] }),
   ]);
   const cnt = <T,>(rows: T[] | null | undefined, f: (r: T) => boolean) => (rows ?? []).filter(f).length;
@@ -156,11 +156,11 @@ async function buildTodos(tid: string | null, day: string): Promise<Todo[]> {
       const k = cnt(att.data, (a) => a.class_id === c.id);
       if (k < n) out.push({ key: `att-${c.id}`, tone: "warning", title: `${c.name} 오늘 출결 ${k}/${n}`, detail: "출석 체크가 끝나지 않았습니다.", href: `/teacher/class?id=${c.id}&tab=attendance`, notBefore: start });
     }
-    const l = (due.data ?? []).find((x) => x.class_id === c.id && cnt(hw.data, (h) => h.lesson_item_id === x.id) < n);
+    const l = (due.data ?? []).find((x) => x.class_id === c.id && cnt(hw.data, (h) => h.lesson_item_id === x.id && members.includes(h.student_id)) < n);
     // 오늘 마감 숙제는 오늘 수업이 시작된 뒤에만 알린다
-    if (l) out.push({ key: `hw-${l.id}`, tone: "warning", title: `${c.name} 교재 숙제 미입력`, detail: `${mdLabel(l.homework_due!)} 마감 · ${l.homework}`, href: `/teacher/class?id=${c.id}&tab=lessons`, notBefore: l.homework_due === day ? start : undefined });
-    const w = (tests.data ?? []).find((x) => x.class_id === c.id && cnt(wr.data, (r) => r.test_id === x.id) < n);
-    if (w) out.push({ key: `wt-${w.id}`, tone: "warning", title: `${c.name} 단어시험 결과 미입력`, detail: `${mdLabel(w.date)} · ${w.range ?? ""}`, href: `/teacher/class?id=${c.id}&tab=words` });
+    if (l) out.push({ key: `hw-${l.id}`, tone: "warning", title: `${c.name} 교재 숙제 미입력`, detail: `${mdLabel(l.homework_due!)} 마감 · ${l.homework}`, href: to.class(c.id, { tab: "lessons", lesson: l.id }), notBefore: l.homework_due === day ? start : undefined });
+    const w = (tests.data ?? []).find((x) => x.class_id === c.id && cnt(wr.data, (r) => r.test_id === x.id && members.includes(r.student_id)) < n);
+    if (w) out.push({ key: `wt-${w.id}`, tone: "warning", title: `${c.name} 단어시험 결과 미입력`, detail: `${mdLabel(w.date)} · ${w.range ?? ""}`, href: to.class(c.id, { tab: "words", test: w.id }) });
     if (wd === 5 && c.reading_platform) {
       const k = cnt(rd.data, (r) => members.includes(r.student_id));
       if (k < n) out.push({ key: `rd-${c.id}`, tone: "note", title: `${c.name} 금요일 확인`, detail: `독서(${c.reading_platform}) 권수 갱신 ${k}/${n}`, href: `/teacher/class?id=${c.id}&tab=homework` });
