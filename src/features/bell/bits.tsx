@@ -28,7 +28,7 @@ export function IconButton({ label, ...p }: { label: string } & Omit<ComponentPr
     <span className="inline-flex" onPointerEnter={(e) => e.pointerType !== "touch" && show(e)} onPointerLeave={hide} onPointerDown={hide}
       onFocus={(e) => e.target.matches(":focus-visible") && show(e)} onBlur={hide}>
       <Button variant="text" aria-label={label} {...p} />
-      {at && <span aria-hidden style={{ left: at.x, top: at.y }} className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border bg-overlay px-2 py-1 text-xs text-foreground shadow-lg">{label}</span>}
+      {at && <span aria-hidden style={{ left: at.x, top: at.y }} className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border bg-surface-100 px-2 py-1 text-xs text-foreground shadow-lg">{label}</span>}
     </span>
   );
 }
@@ -62,7 +62,7 @@ export function SoundPick({ value, onChange, voice = false, label }: { value: st
       <button type="button" aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)}
         className="h-[26px] rounded-md border border-border-strong px-2 text-xs text-foreground hover:bg-surface-200">{soundName(value)}</button>
       {open && (
-        <span className="absolute left-0 top-7 z-20 grid w-[280px] grid-cols-2 gap-1 rounded-md border bg-overlay p-1.5 shadow-lg">
+        <span className="absolute left-0 top-7 z-20 grid w-[280px] grid-cols-2 gap-1 rounded-md border bg-surface-100 p-1.5 shadow-lg">
           {SOUNDS.filter((s) => voice || s !== "PREVOICE").map((s) => (
             <button key={s} type="button" onClick={() => { onChange(s); setOpen(false); }}
               className={clsx("h-7 truncate rounded px-2 text-left text-xs", s === value ? "bg-brand text-white" : "hover:bg-surface-300")}>
