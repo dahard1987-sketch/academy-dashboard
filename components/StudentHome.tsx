@@ -6,9 +6,10 @@ import { EventBadge, Skeleton } from "./common";
 import { Badge, Card, CardHeader, Chip, PageContainer, PageHeader, PageSection } from "./ui";
 import { supabase } from "@/lib/supabase";
 import {
-  ATT_LABEL, Attendance, CalEvent, ClassRow, CreditEvent, HW_LABEL, HomeworkRecord, LessonItem, OnehourCheck, ReadingLog,
+  CalEvent, ClassRow, HW_LABEL, HomeworkRecord, LessonItem, OnehourCheck, ReadingLog,
   SLOT_SELECT, Slot, Student, addDays, mdLabel, startOfWeek, today, useBase, useQuery, weekdayOf,
 } from "@/lib/data";
+import { AttendanceList, CreditList, useCredits } from "@entities/student";
 import { StudentWords } from "@features/words";
 import { useNowMin } from "@/lib/useNow";
 import type { Profile } from "@/lib/session";
@@ -44,8 +45,7 @@ function Detail({ s }: { s: Student }) {
   const hw = useQuery<HomeworkRecord[]>(() => supabase.from("homework_records").select("*").eq("student_id", s.id).returns<HomeworkRecord[]>(), [s.id]);
   const personal = useQuery<{ id: number; title: string; due_date: string | null; done: boolean }[]>(() => supabase.from("student_homework").select("id,title,due_date,done")
     .eq("student_id", s.id).or(`done.eq.false,due_date.gte.${addDays(t, -7)}`).order("due_date", { ascending: true, nullsFirst: false }), [s.id, t]);
-  const att = useQuery<Attendance[]>(() => supabase.from("attendance").select("*").eq("student_id", s.id).order("date", { ascending: false }).limit(10).returns<Attendance[]>(), [s.id]);
-  const credits = useQuery<CreditEvent[]>(() => supabase.from("credit_events").select("*").eq("student_id", s.id).order("created_at", { ascending: false }).returns<CreditEvent[]>(), [s.id]);
+  const credits = useCredits(s.id);
   const reading = useQuery<ReadingLog[]>(() => supabase.from("reading_logs").select("*").eq("student_id", s.id).order("recorded_on").returns<ReadingLog[]>(), [s.id]);
   const onehour = useQuery<OnehourCheck[]>(() => supabase.from("onehour_checks").select("*").eq("student_id", s.id).gte("date", `${t.slice(0, 7)}-01`).returns<OnehourCheck[]>(), [s.id, t]);
   const events = useQuery<CalEvent[]>(() => supabase.from("calendar_events").select("*").gte("end_date", t).lte("start_date", addDays(t, 21)).order("start_date").returns<CalEvent[]>(), [t]);
@@ -66,7 +66,7 @@ function Detail({ s }: { s: Student }) {
       <PageSection>
         <Card>
           <div className="grid grid-cols-2 divide-x divide-y sm:grid-cols-4 sm:divide-y-0">
-            <Cell label="크레딧" value={credits.loading ? "…" : String(balance)} />
+            <Cell label="크레딧" value={credits.isPending ? "…" : credits.data ? String(balance) : "불러오지 못함"} />
             <Cell label="독서" value={latest ? `${latest.books_total}권` : "-"} sub={latest ? `이번 주 +${latest.books_total - (prev?.books_total ?? 0)}` : undefined} />
             <Cell label={`원아워 ${Number(t.slice(5, 7))}월`} value={ohRate == null ? "-" : `${ohRate}%`} />
             <Cell label="반" value={cids.map((c) => classById.get(c)?.name).filter(Boolean).join(", ") || "-"} />
@@ -124,29 +124,11 @@ function Detail({ s }: { s: Student }) {
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader title="최근 출결" />
-            <ul className="divide-y">
-              {(att.data ?? []).map((a) => (
-                <li key={`${a.class_id}-${a.date}`} className="flex items-center gap-3 px-5 py-2.5 text-sm">
-                  <span className="tabular w-20 text-xs text-foreground-light">{mdLabel(a.date)}</span>
-                  <Badge tone={a.status === "present" ? "success" : a.status === "absent" ? "destructive" : "warning"}>{ATT_LABEL[a.status]}</Badge>
-                  <span className="min-w-0 flex-1 truncate text-foreground-lighter">{a.reason}</span>
-                </li>
-              ))}
-              {!att.loading && (att.data ?? []).length === 0 && <li className="px-5 py-6 text-center text-sm text-foreground-lighter">기록 없음</li>}
-            </ul>
+            <AttendanceList id={s.id} />
           </Card>
           <Card>
             <CardHeader title="크레딧 내역" />
-            <ul className="divide-y">
-              {(credits.data ?? []).slice(0, 10).map((c) => (
-                <li key={c.id} className="flex items-center gap-3 px-5 py-2.5 text-sm">
-                  <span className={clsx("tabular w-10 text-right", c.points < 0 ? "text-destructive-600" : "text-success-600")}>{c.points > 0 ? "+" : ""}{c.points}</span>
-                  <span className="min-w-0 flex-1 truncate text-foreground-light">{c.note ?? ""}</span>
-                  <span className="tabular text-xs text-foreground-muted">{mdLabel(c.created_at.slice(0, 10))}</span>
-                </li>
-              ))}
-              {!credits.loading && (credits.data ?? []).length === 0 && <li className="px-5 py-6 text-center text-sm text-foreground-lighter">내역 없음</li>}
-            </ul>
+            <CreditList id={s.id} />
           </Card>
         </div>
       </PageSection>
