@@ -7,6 +7,7 @@ import { Search, Table2 } from "lucide-react";
 import { AppShell, ProductMenuGroup, ProductMenuItem, STAFF } from "@/components/AppShell";
 import { Skeleton } from "@/components/common";
 import { Input, Select, Tabs, buttonClass } from "@/components/ui";
+import { LoadError } from "@ui";
 import { supabase } from "@/lib/supabase";
 import { ClassRow, Student, today, useBase, useQuery } from "@/lib/data";
 import { useProfile, type Profile } from "@/lib/session";
@@ -127,7 +128,7 @@ function ClassWorkspace({ me, classId }: { me: Profile; classId: string | null }
         <Tabs items={TABS.map((t) => ({ ...t }))} value={tab} onChange={go} className="border-b-0" />
       </div>
       <div className={clsx("min-h-0 flex-1 overflow-auto")}>
-        {students.loading ? <div className="p-6"><Skeleton rows={6} /></div> : (
+        {students.loading ? <div className="p-6"><Skeleton rows={6} /></div> : students.error ? <LoadError onRetry={() => void students.reload()} /> : (
           <ClassTab tab={tab} cls={cls} students={students.data ?? []} me={me} reloadStudents={students.reload} />
         )}
       </div>
@@ -135,7 +136,7 @@ function ClassWorkspace({ me, classId }: { me: Profile; classId: string | null }
   );
 }
 
-function ClassTab({ tab, cls, students, me, reloadStudents }: { tab: Tab; cls: ClassRow; students: Student[]; me: Profile; reloadStudents: () => void }) {
+function ClassTab({ tab, cls, students, me, reloadStudents }: { tab: Tab; cls: ClassRow; students: Student[]; me: Profile; reloadStudents: () => Promise<void> }) {
   const props = { cls, students, me };
   switch (tab) {
     case "attendance": return <AttendanceTab {...props} />;

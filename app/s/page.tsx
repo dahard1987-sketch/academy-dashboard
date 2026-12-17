@@ -62,8 +62,8 @@ function TabBody({ tab, id, classes, note }: { tab: StudentTab; id: string; clas
   return (
     <PageSection>
       <Card>
-        {tab === "attendance" ? <AttendanceList id={id} /> : tab === "homework" ? <HomeworkList id={id} classes={classes} />
-          : tab === "words" ? <StudentWords studentId={id} staff /> : tab === "credits" ? <CreditList id={id} />
+        {tab === "attendance" ? <AttendanceList id={id} staff /> : tab === "homework" ? <HomeworkList id={id} classes={classes} />
+          : tab === "words" ? <StudentWords studentId={id} staff /> : tab === "credits" ? <CreditList id={id} staff />
           : tab === "reading" ? <ReadingList id={id} classes={classes} /> : (
             <ul className="divide-y">
               {classes.map((c) => <li key={c.id}><Link prefetch={false} href={to.class(c.id)} className="block px-5 py-3 text-sm text-foreground hover:bg-surface-200">{c.name}</Link></li>)}

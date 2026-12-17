@@ -16,7 +16,7 @@ const q = (path: string, params: Record<string, string | number | undefined>) =>
 export const to = {
   student: (id: string, tab?: StudentTab) => q("/s", { id, tab }),
   // P2 전까지 기존 반 화면을 가리킨다
-  class: (id: string, o: { term?: string; tab?: ClassTab; test?: number } = {}) => q("/teacher/class", { id, ...o }),
+  class: (id: string, o: { term?: string; tab?: ClassTab; test?: number; date?: string } = {}) => q("/teacher/class", { id, ...o }),
   print: (classId: string, month: string, doc?: "tracker" | "ox") => q("/print/handout", { class: classId, month, doc }),
   schedule: (o: { teacher?: string; class?: string; room?: string } = {}) => q("/teacher/schedule", o),
   teacher: (id: string) => q("/t", { id }),

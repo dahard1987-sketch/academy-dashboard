@@ -32,6 +32,14 @@ export const useCredits = (id: string) => useQuery({
   queryFn: async () => must(await supabase.from("credit_events").select("*, credit_reasons(name)").eq("student_id", id).order("created_at", { ascending: false })) as (CreditEvent & { credit_reasons: { name: string } | null })[],
 });
 
+/** 크레딧 내역에 보일 사유. 지급할 때 사유 이름을 note에도 남기므로 같은 말은 한 번만 */
+export const creditLabel = (reason: string | null | undefined, note: string | null) => [...new Set([reason, note].filter(Boolean))].join(", ") || "-";
+
+export async function setStudentStatus(id: string, status: Student["status"]) {
+  const { error } = await supabase.from("students").update({ status }).eq("id", id);
+  return error?.message;
+}
+
 export const useReading = (id: string) => useQuery({
   queryKey: key(id, "reading"),
   queryFn: async () => must(await supabase.from("reading_logs").select("*").eq("student_id", id).order("recorded_on", { ascending: false }).order("created_at", { ascending: false })) as ReadingLog[],
