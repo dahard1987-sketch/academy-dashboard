@@ -14,7 +14,10 @@ const limited: typeof fetch = async (input, init) => {
   const stop = () => limit.abort();
   init?.signal?.addEventListener("abort", stop);
   try {
-    return await fetch(input, { ...init, signal: limit.signal });
+    const r = await fetch(input, { ...init, signal: limit.signal });
+    if (!r.body || [204, 205, 304].includes(r.status)) return r; // 본문이 없는 응답은 다시 만들 수 없다
+    // 본문이 오다 멈추는 것도 잡으려고 여기서 끝까지 받는다
+    return new Response(await r.arrayBuffer(), { status: r.status, statusText: r.statusText, headers: r.headers });
   } catch (e) {
     throw limit.signal.aborted && !init?.signal?.aborted ? new TypeError("응답 없음") : e;
   } finally {
