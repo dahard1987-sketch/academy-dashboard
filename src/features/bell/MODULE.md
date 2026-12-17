@@ -7,6 +7,7 @@
 - 테이블: bell_config(설정 jsonb + revision), bell_config_history, bell_devices(토큰 해시, 상태), bell_commands(시험 타종)
 - 읽기만: rooms(교실 목록), timetable_slots(시간표 연계)
 - 함수: `bell_save`(리비전 비교 저장), `bell_issue_token`, `bell_command` (supabase/migrations/004_bell.sql)
+- 설정 저장: `configSync.ts`(화면 밖 하나). 리비전이 다르면 최신을 읽어 `merge.ts`로 항목 단위로 합쳐 다시 저장한다. 같은 값이면 지금 고친 쪽, 삭제와 수정이 부딪히면 삭제. 조회 결과는 더 새것일 때만 받는다. 못 보낸 수정은 계정과 탭마다 브라우저에 보관하고, 다시 열면 합친다(같은 값은 서버 쪽)
 - 기기 통신: `sync.ts`의 `handleSync` + `supabase/functions/bell-sync`. 펌웨어는 `firmware/SchoolBell`
 - 시간표 연계: 교실 `link`가 켜지면 그 교실에 그 요일 그 시각 수업(timetable_slots)이 있는 종만 정상 음량
 - 시험: `npm run test:bell` (server.py 대조 250개 설정 + 시간표 연계 + 기기 통신). 가상 기기: `scripts/bell/sim-device.mjs`

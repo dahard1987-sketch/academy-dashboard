@@ -16,16 +16,16 @@ import { SoundsTab } from "./SoundsTab.tsx";
 import { useSounds } from "./sounds.ts";
 
 type Tab = "rooms" | "presets" | "overrides" | "sounds";
-const SAVE: Record<string, string> = { saving: "저장 중", offline: "연결 끊김, 다시 시도 중", conflict: "다른 곳에서 먼저 바뀌어 새로 불러왔습니다", invalid: "" };
+const SAVE: Record<string, string> = { saving: "저장 중", offline: "연결 끊김, 다시 시도 중" };
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
-export function BellPage() {
+export function BellPage({ userId }: { userId: string }) {
   const [tab, setTab] = useState<Tab>("rooms");
   const [fastUntil, setFastUntil] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);  // 화면을 벗어나면 함께 멈춘다
-  const { base, live, refresh, refreshLive } = useBell(now < fastUntil);
-  const ed = useConfigEditor(base.data, () => void refresh());
+  const { base, live, refreshLive } = useBell(now < fastUntil);
+  const ed = useConfigEditor(base.data, userId);
   const sounds = useSounds().data;
   if (sounds) setSoundNames(Object.fromEntries(sounds.map((x) => [x.id, x.name])));
   const d = ed.draft;
@@ -57,9 +57,9 @@ export function BellPage() {
               : <span className="text-foreground-lighter">예정된 종 없음</span>}
             <span className="flex items-center gap-1.5 text-foreground-light"><span className={clsx("h-2 w-2 rounded-full", on ? "bg-brand" : "bg-surface-300")} />기기 {on}대</span>
           </div>
-          {(warn.length > 0 || ed.state === "invalid") && (
+          {(warn.length > 0 || ed.notice) && (
             <div className="mt-3 space-y-1.5">
-              {ed.state === "invalid" && <Admonition type="destructive" title={ed.error} actions={<Button onClick={ed.dismiss}>닫기</Button>} />}
+              {ed.notice && <Admonition type="destructive" title={ed.notice} actions={<Button onClick={ed.dismiss}>닫기</Button>} />}
               {warn.map((w) => <Admonition key={w.text} type="warning" title={w.text} actions={w.tab && w.tab !== tab ? <Button onClick={() => setTab(w.tab!)}>{w.tab === "rooms" ? "교실 보기" : "시각표 보기"}</Button> : undefined} />)}
             </div>
           )}

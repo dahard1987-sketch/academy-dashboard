@@ -19,14 +19,24 @@ export const bellKeys = { all: ["bell"] as const, live: ["bell", "live"] as cons
 
 const ok = <T>(r: { data: T; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data; };
 
+export async function fetchConfig() {
+  const row = ok(await supabase.from("bell_config").select("revision, data").eq("id", 1).maybeSingle());
+  return { revision: row?.revision ?? 0, config: (row?.data as unknown as BellConfig) ?? EMPTY };
+}
+
+/** 저장 이력의 한 리비전(최근 50개). 지금 설정은 이력에 없다 */
+export async function fetchPast(revision: number) {
+  const row = ok(await supabase.from("bell_config_history").select("data").eq("revision", revision).maybeSingle());
+  return row ? (row.data as unknown as BellConfig) : undefined;
+}
+
 async function fetchBase() {
-  const [c, rooms, slots] = await Promise.all([
-    supabase.from("bell_config").select("revision, data").eq("id", 1).maybeSingle(),
+  const [config, rooms, slots] = await Promise.all([
+    fetchConfig(),
     supabase.from("rooms").select("id, name").order("id"),
     supabase.from("timetable_slots").select("weekday, start_time, end_time, room_id").not("room_id", "is", null),
   ]);
-  const row = ok(c);
-  return { revision: row?.revision ?? 0, config: (row?.data as unknown as BellConfig) ?? EMPTY, rooms: ok(rooms) as Room[], slots: ok(slots) as Slot[] };
+  return { ...config, rooms: ok(rooms) as Room[], slots: ok(slots) as Slot[] };
 }
 
 async function fetchLive() {
@@ -48,7 +58,6 @@ export function useBell(fast: boolean) {
   const live = useQuery({ queryKey: bellKeys.live, queryFn: fetchLive, refetchInterval: fast ? 1000 : 3000 });
   return {
     base, live,
-    refresh: () => qc.invalidateQueries({ queryKey: bellKeys.all }),
     refreshLive: () => qc.invalidateQueries({ queryKey: bellKeys.live }),
   };
 }
