@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Trash2 } from "lucide-react";
-import { today } from "@core";
+import { mdLabel, today } from "@core";
 import { Button, Field, Input, SidePanel } from "@/components/ui";
 import { passScore, type WordTest } from "@/lib/data";
 import type { useWords } from "./api";
@@ -24,10 +24,17 @@ export function TestPanel({ test, onClose, w }: { test?: WordTest | "new"; onClo
       : await w.saveTest((test as WordTest).id, { date: f.date, range: f.range || null, max_score: num(f.max), pass_score: num(f.pass) });
     if (e) setErr(e); else onClose();
   };
+  const remove = async () => {
+    const t = test as WordTest;
+    const n = (w.data?.results ?? []).filter((r) => r.test_id === t.id && (r.score != null || r.override)).length;
+    if (!confirm(`${mdLabel(t.date)} 단어시험 삭제${n ? `\n입력한 결과 ${n}명도 함께 삭제됩니다` : ""}`)) return;
+    const e = await w.removeTest(t.id);
+    if (e) setErr(e); else onClose();
+  };
   return (
     <SidePanel open={!!test} onClose={onClose} title={isNew ? "단어시험 추가" : "단어시험"}
       footer={<>
-        {!isNew && test && <Button variant="danger" onClick={async () => { await w.removeTest(test.id); onClose(); }} className="mr-auto"><Trash2 />삭제</Button>}
+        {!isNew && test && <Button variant="danger" onClick={remove} className="mr-auto"><Trash2 />삭제</Button>}
         <Button onClick={onClose}>취소</Button><Button variant="primary" onClick={save} disabled={!f.date}>저장</Button>
       </>}>
       <div className="space-y-4">

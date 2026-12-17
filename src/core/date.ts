@@ -9,6 +9,11 @@ export const addDays = (s: string, n: number) => { const d = parseISO(s); d.setD
 export const today = () => iso(new Date());
 export const weekdayOf = (s: string) => parseISO(s).getDay();
 export const mdLabel = (s: string) => { const d = parseISO(s); return `${d.getMonth() + 1}/${d.getDate()}(${DAY_LABEL[d.getDay()]})`; };
+/** 주소로 들어온 값이 실제 있는 날짜인지 */
+export const isDate = (d?: string | null): d is string => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d) && addDays(d, 0) === d;
+/** DB에 저장된 시각(UTC)을 한국 날짜와 시각으로. 이미 날짜인 값에는 쓰지 않는다 */
+export const kstDate = (ts: string) => new Date(ts).toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+export const kstTime = (ts: string) => new Date(ts).toLocaleTimeString("en-GB", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit" });
 export const startOfWeek = (s: string) => addDays(s, -((weekdayOf(s) + 6) % 7)); // 월요일
 
 /** 시각 "HH:MM:SS" ↔ 분 */

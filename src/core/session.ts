@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
+import { dropDrafts } from "./drafts";
+import { queryClient } from "./query";
 
 export type Role = "teacher" | "student" | "parent" | "director";
 export type Profile = {
@@ -13,6 +15,13 @@ export type Profile = {
 };
 
 let cached: Profile | null | undefined;
+let lastUser: string | null | undefined; // undefined = 아직 모름
+
+/** 로그인한 사람이 바뀌면 앞사람의 미저장 입력과 조회 결과를 버린다 */
+function userChanged(id: string | null) {
+  if (lastUser && lastUser !== id) { dropDrafts(); void queryClient.cancelQueries(); queryClient.clear(); }
+  lastUser = id;
+}
 
 export async function loadProfile(): Promise<Profile | null> {
   const { data: s } = await supabase.auth.getSession();
@@ -24,6 +33,7 @@ export async function loadProfile(): Promise<Profile | null> {
 
 export async function signOut() {
   cached = null;
+  dropDrafts();
   await supabase.auth.signOut();
 }
 
@@ -36,7 +46,8 @@ export function useProfile() {
   useEffect(() => {
     let alive = true;
     loadProfile().then((p) => alive && setProfile(p));
-    const { data } = supabase.auth.onAuthStateChange(() => {
+    const { data } = supabase.auth.onAuthStateChange((_, session) => {
+      userChanged(session?.user.id ?? null);
       cached = undefined;
       loadProfile().then((p) => alive && setProfile(p));
     });

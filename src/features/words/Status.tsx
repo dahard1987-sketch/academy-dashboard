@@ -5,7 +5,7 @@ import type { WordResult } from "@/lib/data";
 
 type R = Partial<WordResult>;
 export type WordState = "pass" | "retest" | "repass" | "refail" | "unable" | "leniency" | "ticket" | null;
-const LABEL: Record<Exclude<WordState, null>, string> = {
+export const LABEL: Record<Exclude<WordState, null>, string> = {
   pass: "통과", retest: "재시험", repass: "재통과", refail: "미통과", unable: "잔류불가", leniency: "봐줌", ticket: "면제권",
 };
 const TONE: Record<Exclude<WordState, null>, string> = {

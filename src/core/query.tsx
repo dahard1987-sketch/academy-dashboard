@@ -22,8 +22,9 @@ export function useQuery<T>(fn: () => PromiseLike<Res<T>>, deps: unknown[]) {
   return {
     data: q.data?.data ?? null,
     error: q.data?.error ?? (q.error ? String(q.error) : null),
-    loading: q.isPending || q.isFetching,
-    reload: () => { void q.refetch(); },
+    // 처음 열 때만 뼈대를 보인다. 저장 뒤 reload로 표가 사라지면 입력과 커서를 잃는다
+    loading: q.isPending || (q.isFetching && !q.isFetchedAfterMount),
+    reload: async () => { await q.refetch(); },
     setData: (v: T | null | ((d: T | null) => T | null)) =>
       queryClient.setQueryData<{ data: T | null; error: string | null }>(key, (old) => ({
         error: old?.error ?? null,

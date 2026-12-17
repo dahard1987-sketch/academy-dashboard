@@ -1,7 +1,9 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import { WordsGrid } from "@features/words";
 import type { TabProps } from "./types";
 
 export function WordsTab({ cls, students }: TabProps) {
-  return <WordsGrid classId={cls.id} students={students} />;
+  const test = Number(useSearchParams().get("test")) || undefined;
+  return <WordsGrid classId={cls.id} students={students} focusTest={test} />;
 }
