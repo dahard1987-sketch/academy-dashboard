@@ -18,8 +18,8 @@ function List<T>({ q, empty, limit, children }: { q: UseQueryResult<T[]>; empty:
 }
 const Row = ({ children }: { children: React.ReactNode }) => <li className="flex items-center gap-3 px-5 py-2.5 text-sm">{children}</li>;
 const Day = ({ d }: { d: string | null }) => <span className={clsx("tabular w-20 shrink-0 text-xs", d === today() ? "text-brand-600" : "text-foreground-light")}>{d ? mdLabel(d) : ""}</span>;
-const ToClass = ({ id, tab, date, children }: { id: string | null; tab: ClassTab; date?: string; children: React.ReactNode }) =>
-  id ? <Link prefetch={false} href={to.class(id, { tab, date })} className="shrink-0 text-xs text-foreground-light underline-offset-2 hover:text-foreground hover:underline">{children}</Link> : null;
+const ToClass = ({ id, tab, date, section, children }: { id: string | null; tab: ClassTab; date?: string; section?: "reading"; children: React.ReactNode }) =>
+  id ? <Link prefetch={false} href={to.class(id, { tab, date, section })} className="shrink-0 text-xs text-foreground-light underline-offset-2 hover:text-foreground hover:underline">{children}</Link> : null;
 
 export function AttendanceList({ id, staff }: { id: string; staff?: boolean }) {
   return (
@@ -61,8 +61,8 @@ export function ReadingList({ id, classes }: { id: string; classes: ClassRef[] }
           <Row key={r.id}>
             <Day d={r.recorded_on} />
             <span className="tabular text-foreground">{r.books_total}권</span>
-            <span className="tabular min-w-0 flex-1 text-xs text-foreground-lighter">{prev ? `+${r.books_total - prev.books_total}` : ""}</span>
-            <ToClass id={classes[0]?.id ?? null} tab="homework">반 독서</ToClass>
+            <span className="tabular min-w-0 flex-1 text-xs text-foreground-lighter">{prev ? `${r.books_total < prev.books_total ? "" : "+"}${r.books_total - prev.books_total}` : ""}</span>
+            <ToClass id={classes[0]?.id ?? null} tab="homework" section="reading">반 독서</ToClass>
           </Row>
         );
       }}

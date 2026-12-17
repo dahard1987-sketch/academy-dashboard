@@ -1,5 +1,6 @@
 "use client";
 import clsx from "clsx";
+import { LoadError } from "@ui";
 import { usePulse, type ClassPulse } from "./api";
 
 export type CardItem = { classId: string; name: string; time?: string; sub?: string; state?: "live" | "done" };
@@ -9,9 +10,11 @@ export function ClassCards({ items, onOpen }: { items: CardItem[]; onOpen: (clas
   const p = usePulse([...new Set(items.map((i) => i.classId))]);
   if (!items.length) return null;
   return (
+    <>
+    {p.isError && <LoadError onRetry={() => void p.refetch()} />}
     <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
       {items.map((it) => {
-        const d = p.data?.[it.classId];
+        const d = p.isError ? undefined : p.data?.[it.classId];
         return (
           <button key={`${it.classId}-${it.time}`} onClick={() => onOpen(it.classId)}
             className={clsx("flex flex-col justify-start rounded-md border bg-surface-100 p-3 text-left hover:bg-surface-200", it.state === "live" && "ring-2 ring-brand", it.state === "done" && "opacity-70")}>
@@ -26,11 +29,12 @@ export function ClassCards({ items, onOpen }: { items: CardItem[]; onOpen: (clas
                 {l.homework && <p className="truncate text-foreground-lighter">숙제 {l.homework}</p>}
               </div>
             ))}
-            <Metrics d={d} loading={p.isPending} />
+            {!p.isError && <Metrics d={d} loading={p.isPending} />}
           </button>
         );
       })}
     </div>
+    </>
   );
 }
 
@@ -41,7 +45,7 @@ function Metrics({ d, loading }: { d?: ClassPulse; loading: boolean }) {
     { k: "숙제", v: d.hw ? `${d.hw.done}/${d.hw.total}` : "—", tone: d.hw && d.hw.done < d.hw.total ? "warn" : d.hw ? "ok" : undefined },
     { k: "단어", v: d.test ? `${d.test.entered}/${d.n}` : "—", tone: d.test && d.test.entered < d.n ? "warn" : d.test ? "ok" : undefined },
     { k: "재시험", v: d.test ? String(d.test.retest) : "—", tone: d.test?.retest ? "warn" : undefined },
-    { k: "독서/주", v: d.readingUp == null ? "—" : `+${d.readingUp}` },
+    { k: "독서/주", v: d.readingUp == null ? "—" : `${d.readingUp < 0 ? "" : "+"}${d.readingUp}` },
   ];
   return (
     <div className="mt-auto grid grid-cols-5 gap-1 pt-3">

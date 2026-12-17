@@ -1,6 +1,6 @@
 # MAP — 모듈 · 파일 · 테이블 · 라우트
 
-현재 단계: **순서 3-1 로컬 완료** (교재, 반, 개별 숙제와 학생, 학부모 화면). 다음: 순서 3-2 원아워, 독서, 홈 할 일. 계획 `docs/PLAN-modular.md` §5.0.
+현재 단계: **순서 3 로컬 완료** (숙제, 원아워, 독서, 홈 할 일). 다음: 순서 4 시간표. 계획 `docs/PLAN-modular.md` §5.0.
 
 ## src/core (완료)
 | 파일 | 내용 |
@@ -25,6 +25,7 @@
 | `src/features/attendance` | 반 출결 | `/teacher/class?tab=attendance&date=` |
 | `src/features/credits` | 반 크레딧, 잔액 | `/teacher/class?tab=credits` |
 | `src/features/lessons` | 반 LP, 내신 대비 기간, 평가 | `/teacher/class?tab=lessons&lesson=` (숙제 확인 패널은 `LessonsTab.tsx`에서 조립) |
+| `src/features/onehour`, `src/features/reading` | 원아워 체크와 완료율, 독서 누적 권수 | `tab=homework`, `tab=homework&section=reading` |
 | `src/features/homework` | 교재 숙제 확인, 반 숙제, 개별 숙제, 학생용 목록, OX 인쇄 | `tab=lessons&lesson=`, `tab=extra&date=`, `tab=personal`, `/s?tab=homework`, `/student`, `/parent` |
 | `src/features/notes` | 상담 기록, 연락처 | `/teacher/class?tab=notes`, `/s?tab=notes` |
 | `src/ui` | `LoadError` `SaveFailed` (새 공용 부품은 여기에) | |
@@ -35,7 +36,6 @@
 |---|---|---|---|
 | `app/teacher/class/page.tsx` | enrollments | `/teacher/class?id=&tab=` | `entities/class` (→ P2 `/c`) |
 | `…/class/StudentsTab.tsx` | students, credit_events | tab=students | `entities/class` 탭 |
-| `…/class/HomeworkTab.tsx` | onehour_checks, reading_logs | tab=homework | `features/onehour`, `features/reading` |
 | `app/teacher/page.tsx` | 10개(오늘 수업 집계) | `/teacher` | 화면 껍데기 + 각 모듈 api |
 | `app/teacher/schedule/page.tsx` | timetable_slots, courses | `/teacher/schedule` | `features/timetable` |
 | `app/director/page.tsx` | attendance, calendar_events, enrollments, students | `/director` | 운영 개요 |

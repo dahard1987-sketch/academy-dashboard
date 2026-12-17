@@ -5,11 +5,13 @@ import { EventBadge, Skeleton } from "./common";
 import { Card, CardHeader, Chip, PageContainer, PageHeader, PageSection } from "./ui";
 import { supabase } from "@/lib/supabase";
 import {
-  CalEvent, ClassRow, OnehourCheck, ReadingLog,
-  SLOT_SELECT, Slot, Student, addDays, mdLabel, startOfWeek, today, useBase, useQuery, weekdayOf,
+  CalEvent, ClassRow, 
+  SLOT_SELECT, Slot, Student, addDays, mdLabel, today, useBase, useQuery, weekdayOf,
 } from "@/lib/data";
-import { AttendanceList, CreditList, useCredits } from "@entities/student";
+import { AttendanceList, CreditList, useCredits, useReading } from "@entities/student";
 import { StudentHomework } from "@features/homework";
+import { useOnehourRate } from "@features/onehour";
+import { readingStat } from "@features/reading";
 import { StudentWords } from "@features/words";
 import { useNowMin } from "@/lib/useNow";
 import type { Profile } from "@/lib/session";
@@ -41,8 +43,8 @@ function Detail({ s }: { s: Student }) {
   const cids = (enr.data ?? []).map((e) => e.class_id);
   const slots = useQuery<Slot[]>(() => supabase.from("timetable_slots").select(SLOT_SELECT).in("class_id", cids).returns<Slot[]>(), [cids.join()]);
   const credits = useCredits(s.id);
-  const reading = useQuery<ReadingLog[]>(() => supabase.from("reading_logs").select("*").eq("student_id", s.id).order("recorded_on").returns<ReadingLog[]>(), [s.id]);
-  const onehour = useQuery<OnehourCheck[]>(() => supabase.from("onehour_checks").select("*").eq("student_id", s.id).gte("date", `${t.slice(0, 7)}-01`).returns<OnehourCheck[]>(), [s.id, t]);
+  const reading = useReading(s.id);
+  const onehour = useOnehourRate(s.id, t);
   const events = useQuery<CalEvent[]>(() => supabase.from("calendar_events").select("*").gte("end_date", t).lte("start_date", addDays(t, 21)).order("start_date").returns<CalEvent[]>(), [t]);
 
   const classById = new Map((base?.classes ?? []).map((c) => [c.id, c] as [string, ClassRow]));
@@ -51,19 +53,17 @@ function Detail({ s }: { s: Student }) {
   const wd = weekdayOf(t);
   const days = [...new Set(mySlots.map((x) => x.weekday))].sort();
   const balance = (credits.data ?? []).reduce((a, c) => a + c.points, 0);
-  const latest = (reading.data ?? []).slice(-1)[0];
-  const prev = (reading.data ?? []).filter((r) => r.recorded_on < startOfWeek(t)).slice(-1)[0];
-  const oh = onehour.data ?? [];
-  const ohRate = oh.length ? Math.round((oh.reduce((a, c) => a + Number(c.word) + Number(c.sentence) + Number(c.speaking), 0) / (oh.length * 3)) * 100) : null;
+  const book = readingStat([...(reading.data ?? [])].reverse(), t);
+  const wait = (q: { isPending: boolean; isError: boolean }) => (q.isPending ? "…" : q.isError ? "불러오지 못함" : undefined);
 
   return (
     <PageContainer>
       <PageSection>
         <Card>
           <div className="grid grid-cols-2 divide-x divide-y sm:grid-cols-4 sm:divide-y-0">
-            <Cell label="크레딧" value={credits.isPending ? "…" : credits.data ? String(balance) : "불러오지 못함"} />
-            <Cell label="독서" value={latest ? `${latest.books_total}권` : "-"} sub={latest ? `이번 주 +${latest.books_total - (prev?.books_total ?? 0)}` : undefined} />
-            <Cell label={`원아워 ${Number(t.slice(5, 7))}월`} value={ohRate == null ? "-" : `${ohRate}%`} />
+            <Cell label="크레딧" value={wait(credits) ?? String(balance)} />
+            <Cell label="독서" value={wait(reading) ?? (book.last ? `${book.last.books_total}권` : "-")} sub={book.up == null ? undefined : `이번 주 ${book.up < 0 ? "" : "+"}${book.up}`} />
+            <Cell label={`원아워 ${Number(t.slice(5, 7))}월`} value={wait(onehour) ?? (onehour.data == null ? "-" : `${onehour.data}%`)} />
             <Cell label="반" value={cids.map((c) => classById.get(c)?.name).filter(Boolean).join(", ") || "-"} />
           </div>
           <div className="border-t px-5 pb-4 pt-3">

@@ -3,10 +3,10 @@ import Link from "next/link";
 import clsx from "clsx";
 import { AppShell, STAFF } from "@/components/AppShell";
 import { DayStrip } from "@/components/Timetable";
-import { Admonition, Card, EmptyState, PageContainer, PageHeader, PageSection, buttonClass } from "@/components/ui";
+import { Card, PageContainer, PageHeader, PageSection, buttonClass } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
 import {
-  CalEvent, ClassRow, DAYS_OF, SLOT_SELECT, Slot, addDays, hhmm, mdLabel, startOfWeek, toMin, today, useBase, useQuery, weekdayOf,
+  CalEvent, SLOT_SELECT, Slot, addDays, hhmm, mdLabel, startOfWeek, toMin, today, useBase, useQuery, weekdayOf,
 } from "@/lib/data";
 import { useNowMin } from "@/lib/useNow";
 import type { Profile } from "@/lib/session";
@@ -15,14 +15,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { to } from "@core";
 import { ClassPeek } from "@entities/class";
-import { ClassCards, StaffBoard, WeekStrip } from "@features/dashboard";
+import { ClassCards, StaffBoard, TodoList, WeekStrip } from "@features/dashboard";
 
 export default function TeacherHomePage() {
   return <AppShell roles={STAFF} page="홈">{(p) => <TeacherHome me={p} />}</AppShell>;
 }
-
-/** notBefore: 이 시각(분) 전에는 띄우지 않는다 — 오늘 수업 시작 시각 */
-type Todo = { key: string; tone: "destructive" | "warning" | "note"; title: string; detail: string; href: string; notBefore?: number };
 
 function TeacherHome({ me }: { me: Profile }) {
   const base = useBase();
@@ -37,9 +34,7 @@ function TeacherHome({ me }: { me: Profile }) {
   const weekStart = startOfWeek(day);
   const events = useQuery<CalEvent[]>(() => supabase.from("calendar_events").select("*")
     .lte("start_date", addDays(weekStart, 6)).gte("end_date", weekStart).not("kind", "in", "(lesson_no,weekly_focus)").order("start_date").returns<CalEvent[]>(), [weekStart]);
-  const todos = useQuery<Todo[]>(async () => ({ data: await buildTodos(tid, day), error: null }), [tid, day]);
 
-  const shown = (todos.data ?? []).filter((t) => t.notBefore == null || nowMin >= t.notBefore);
   const classById = new Map(base?.classes.map((c) => [c.id, c]) ?? []);
   const mine = slots.data ?? [];
   const todaySlots = mine.filter((s) => s.weekday === wd && s.courses?.name !== undefined);
@@ -82,16 +77,7 @@ function TeacherHome({ me }: { me: Profile }) {
         )}
 
         <PageSection title="할 일">
-          {todos.loading ? <Skeleton /> : shown.length === 0 ? (
-            <EmptyState title="밀린 기록 없음" />
-          ) : (
-            <div className="space-y-2">
-              {shown.map((t) => (
-                <Admonition key={t.key} type={t.tone} title={t.title}
-                  actions={<Link href={t.href} className={buttonClass("default", "tiny")}>열기</Link>}>{t.detail}</Admonition>
-              ))}
-            </div>
-          )}
+          <TodoList teacherId={tid} day={day} nowMin={nowMin} />
         </PageSection>
 
         <PageSection title="담임반">
@@ -117,54 +103,4 @@ function Stat({ label, value, sub, dot }: { label: string; value: string; sub?: 
       {sub && <p className="tabular mt-0.5 truncate text-xs text-foreground-lighter">{sub}</p>}
     </div>
   );
-}
-
-/** 담임반 기준으로 비어 있는 기록을 찾는다 (반별 반복 대신 한꺼번에 조회) */
-async function buildTodos(tid: string | null, day: string): Promise<Todo[]> {
-  if (!tid) return [];
-  const { data: classes } = await supabase.from("classes").select("*").eq("homeroom_teacher_id", tid).order("sort").returns<ClassRow[]>();
-  const cids = (classes ?? []).map((c) => c.id);
-  if (!cids.length) return [];
-  const wd = weekdayOf(day);
-  const [enr, att, due, tests, todaySlots] = await Promise.all([
-    supabase.from("enrollments").select("class_id,student_id").in("class_id", cids),
-    supabase.from("attendance").select("class_id").in("class_id", cids).eq("date", day),
-    supabase.from("lesson_items").select("id,class_id,homework,homework_due").in("class_id", cids).not("homework", "is", null)
-      .lte("homework_due", day).gte("homework_due", addDays(day, -14)).order("homework_due", { ascending: false }),
-    supabase.from("word_tests").select("id,class_id,date,range").in("class_id", cids).lte("date", day).gte("date", addDays(day, -7)).order("date", { ascending: false }),
-    supabase.from("timetable_slots").select("class_id,start_time").in("class_id", cids).eq("weekday", wd),
-  ]);
-  // 반별 오늘 첫 수업 시작 시각
-  const startOf = (cid: string) => {
-    const mins = (todaySlots.data ?? []).filter((s) => s.class_id === cid).map((s) => toMin(s.start_time));
-    return mins.length ? Math.min(...mins) : undefined;
-  };
-  const sids = [...new Set((enr.data ?? []).map((e) => e.student_id))];
-  const [hw, wr, rd] = await Promise.all([
-    supabase.from("homework_records").select("lesson_item_id,student_id").in("lesson_item_id", (due.data ?? []).map((l) => l.id)),
-    supabase.from("word_test_results").select("test_id,student_id").not("score", "is", null).in("test_id", (tests.data ?? []).map((x) => x.id)),
-    wd === 5 ? supabase.from("reading_logs").select("student_id").in("student_id", sids).eq("recorded_on", day) : Promise.resolve({ data: [] as { student_id: string }[] }),
-  ]);
-  const cnt = <T,>(rows: T[] | null | undefined, f: (r: T) => boolean) => (rows ?? []).filter(f).length;
-  const out: Todo[] = [];
-  for (const c of classes ?? []) {
-    const members = (enr.data ?? []).filter((e) => e.class_id === c.id).map((e) => e.student_id);
-    const n = members.length;
-    if (!n) continue;
-    const start = startOf(c.id);
-    if (DAYS_OF[c.days].includes(wd)) {
-      const k = cnt(att.data, (a) => a.class_id === c.id);
-      if (k < n) out.push({ key: `att-${c.id}`, tone: "warning", title: `${c.name} 오늘 출결 ${k}/${n}`, detail: "출석 체크가 끝나지 않았습니다.", href: `/teacher/class?id=${c.id}&tab=attendance`, notBefore: start });
-    }
-    const l = (due.data ?? []).find((x) => x.class_id === c.id && cnt(hw.data, (h) => h.lesson_item_id === x.id && members.includes(h.student_id)) < n);
-    // 오늘 마감 숙제는 오늘 수업이 시작된 뒤에만 알린다
-    if (l) out.push({ key: `hw-${l.id}`, tone: "warning", title: `${c.name} 교재 숙제 미입력`, detail: `${mdLabel(l.homework_due!)} 마감 · ${l.homework}`, href: to.class(c.id, { tab: "lessons", lesson: l.id }), notBefore: l.homework_due === day ? start : undefined });
-    const w = (tests.data ?? []).find((x) => x.class_id === c.id && cnt(wr.data, (r) => r.test_id === x.id && members.includes(r.student_id)) < n);
-    if (w) out.push({ key: `wt-${w.id}`, tone: "warning", title: `${c.name} 단어시험 결과 미입력`, detail: `${mdLabel(w.date)} · ${w.range ?? ""}`, href: to.class(c.id, { tab: "words", test: w.id }) });
-    if (wd === 5 && c.reading_platform) {
-      const k = cnt(rd.data, (r) => members.includes(r.student_id));
-      if (k < n) out.push({ key: `rd-${c.id}`, tone: "note", title: `${c.name} 금요일 확인`, detail: `독서(${c.reading_platform}) 권수 갱신 ${k}/${n}`, href: `/teacher/class?id=${c.id}&tab=homework` });
-    }
-  }
-  return out;
 }

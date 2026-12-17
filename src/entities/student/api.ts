@@ -41,5 +41,5 @@ export async function setStudentStatus(id: string, status: Student["status"]) {
 
 export const useReading = (id: string) => useQuery({
   queryKey: key(id, "reading"),
-  queryFn: async () => must(await supabase.from("reading_logs").select("*").eq("student_id", id).order("recorded_on", { ascending: false }).order("created_at", { ascending: false })) as ReadingLog[],
+  queryFn: async () => must(await supabase.from("reading_logs").select("*").eq("student_id", id).order("recorded_on", { ascending: false }).order("created_at", { ascending: false }).order("id", { ascending: false })) as ReadingLog[],
 });
