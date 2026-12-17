@@ -6,8 +6,8 @@ import { kstDate, mdLabel, to, today, type ClassTab } from "@core";
 import { LoadError } from "@ui";
 import { Skeleton } from "@/components/common";
 import { Badge } from "@/components/ui";
-import { ATT_LABEL, HW_LABEL } from "@/lib/data";
-import { creditLabel, useAttendance, useCredits, useHomework, useReading, type ClassRef } from "./api";
+import { ATT_LABEL } from "@/lib/data";
+import { creditLabel, useAttendance, useCredits, useReading, type ClassRef } from "./api";
 
 /** 조회 중, 실패, 없음을 구분하는 목록 틀 */
 function List<T>({ q, empty, limit, children }: { q: UseQueryResult<T[]>; empty: string; limit?: number; children: (row: T) => React.ReactNode }) {
@@ -67,37 +67,5 @@ export function ReadingList({ id, classes }: { id: string; classes: ClassRef[] }
         );
       }}
     </List>
-  );
-}
-
-export function HomeworkList({ id, classes }: { id: string; classes: ClassRef[] }) {
-  const q = useHomework(id, classes.map((c) => c.id));
-  const t = today();
-  if (q.isPending) return <div className="p-5"><Skeleton rows={4} /></div>;
-  if (!q.data) return <LoadError onRetry={() => void q.refetch()} />;
-  const { personal, lessons, done } = q.data;
-  if (!personal.length && !lessons.length) return <p className="px-5 py-6 text-center text-sm text-foreground-lighter">숙제 없음</p>;
-  return (
-    <ul className="divide-y">
-      {personal.map((h) => (
-        <Row key={`p${h.id}`}>
-          <Day d={h.due_date} />
-          <span className="min-w-0 flex-1 text-foreground">{h.title}</span>
-          {h.done ? <Badge tone="success">완료</Badge> : h.due_date && h.due_date < t ? <Badge tone="destructive">마감 지남</Badge> : null}
-          <ToClass id={h.class_id} tab="personal">개별 숙제</ToClass>
-        </Row>
-      ))}
-      {lessons.map((l) => {
-        const c = done.get(l.id);
-        return (
-          <Row key={l.id}>
-            <Day d={l.homework_due} />
-            <span className="min-w-0 flex-1 text-foreground">{l.homework}{l.course && <span className="block text-xs text-foreground-lighter">{l.course}</span>}</span>
-            {c ? <Badge tone={c === "done" ? "success" : c === "partial" ? "warning" : "destructive"}>{HW_LABEL[c]}</Badge> : (l.homework_due ?? "") < t ? <Badge>확인 전</Badge> : null}
-            <ToClass id={l.class_id} tab="lessons">{l.classes?.name}</ToClass>
-          </Row>
-        );
-      })}
-    </ul>
   );
 }

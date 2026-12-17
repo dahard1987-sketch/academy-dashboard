@@ -1,6 +1,6 @@
 # MAP — 모듈 · 파일 · 테이블 · 라우트
 
-현재 단계: **순서 2 로컬 완료** (상담, 크레딧, 출결). 다음: 순서 3 숙제 화면들. 계획 `docs/PLAN-modular.md` §5.0.
+현재 단계: **순서 3-1 로컬 완료** (교재, 반, 개별 숙제와 학생, 학부모 화면). 다음: 순서 3-2 원아워, 독서, 홈 할 일. 계획 `docs/PLAN-modular.md` §5.0.
 
 ## src/core (완료)
 | 파일 | 내용 |
@@ -11,6 +11,9 @@
 | `links.ts` | `to.student/class/teacher/room/course/term/day`, `peekParam`, `parsePeek` |
 | `query.tsx` | `queryClient`, `QueryProvider`(ThemeProvider 안), 옛 `useQuery` 래퍼 |
 | `drafts.ts` | `saveDraft`(바로 보냄, 실패하면 남김) `holdDraft`(보관만) `getDraft` `draftKeys` `dropDraft` `dropDrafts` `useDrafts` |
+| `formDraft.ts` | `useFormDraft` 저장 버튼이 있는 추가 폼. 탭을 옮겨도 입력 유지, 보내는 동안 잠금 |
+| `insertOnce.ts` | `insertOnce` 추가를 한 번만 남긴다(응답 유실, 자동 재전송 대조) |
+| `fetchAll.ts` | `fetchAll` 1000행 넘는 조회, `must` 실패면 던짐 |
 | `peek.ts` | `openPeek` `closePeek` 옆 패널 미리보기(`&peek=`) |
 | `db.types.ts` | 자동 생성. `Tables<"x">`만 쓴다 |
 
@@ -21,6 +24,8 @@
 | `src/features/words` | 단어시험 표, 학생별 단어시험 | `/teacher/class?tab=words&test=`, `/s?tab=words` |
 | `src/features/attendance` | 반 출결 | `/teacher/class?tab=attendance&date=` |
 | `src/features/credits` | 반 크레딧, 잔액 | `/teacher/class?tab=credits` |
+| `src/features/lessons` | 반 LP, 내신 대비 기간, 평가 | `/teacher/class?tab=lessons&lesson=` (숙제 확인 패널은 `LessonsTab.tsx`에서 조립) |
+| `src/features/homework` | 교재 숙제 확인, 반 숙제, 개별 숙제, 학생용 목록, OX 인쇄 | `tab=lessons&lesson=`, `tab=extra&date=`, `tab=personal`, `/s?tab=homework`, `/student`, `/parent` |
 | `src/features/notes` | 상담 기록, 연락처 | `/teacher/class?tab=notes`, `/s?tab=notes` |
 | `src/ui` | `LoadError` `SaveFailed` (새 공용 부품은 여기에) | |
 | `app/PeekHost.tsx` | 모든 화면 위의 옆 패널 | `&peek=student:ID` |
@@ -30,9 +35,6 @@
 |---|---|---|---|
 | `app/teacher/class/page.tsx` | enrollments | `/teacher/class?id=&tab=` | `entities/class` (→ P2 `/c`) |
 | `…/class/StudentsTab.tsx` | students, credit_events | tab=students | `entities/class` 탭 |
-| `…/class/LessonsTab.tsx` | lesson_items, homework_records, assessments(+_results), class_exam_periods | tab=lessons | `features/homework`, `entities/lesson` |
-| `…/class/ExtraHomeworkTab.tsx` | class_homework_rules/checks, timetable_slots, word_tests, calendar_events | tab=extra | `features/extra-homework` |
-| `…/class/StudentHomeworkTab.tsx` | student_homework | tab=personal | `features/student-homework` |
 | `…/class/HomeworkTab.tsx` | onehour_checks, reading_logs | tab=homework | `features/onehour`, `features/reading` |
 | `app/teacher/page.tsx` | 10개(오늘 수업 집계) | `/teacher` | 화면 껍데기 + 각 모듈 api |
 | `app/teacher/schedule/page.tsx` | timetable_slots, courses | `/teacher/schedule` | `features/timetable` |
@@ -41,7 +43,7 @@
 | `app/director/rooms/page.tsx` | timetable_slots | `/director/rooms` | `entities/room` |
 | `app/calendar/page.tsx` | calendar_events | `/calendar` | `features/calendar` |
 | `app/print/handout/page.tsx` + `lib/handout.ts`(374줄) + `components/print/*` | lesson_items, word_tests, timetable_slots, enrollments, calendar_events | `/print/handout?class=&month=&doc=` | `features/handout` (분할) |
-| `components/StudentHome.tsx` | 13개 | `/student`, `/parent` | `entities/student` |
+| `components/StudentHome.tsx` | 7개 | `/student`, `/parent` | `entities/student` |
 | `components/{AppShell,Timetable,ui/*,common}` | — | — | `src/ui` |
 | `lib/data.ts` | classes, teachers, rooms (`useBase`) | — | 타입·라벨 → 각 entities, `useBase` → entities api |
 | `lib/{supabase,session,useNow}.ts` | — | — | `@core` 재노출(P1에서 삭제) |

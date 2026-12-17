@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { to, type Profile, type StudentTab } from "@core";
 import { LoadError } from "@ui";
-import { AttendanceList, CreditList, HomeworkList, ReadingList, STUDENT_TABS, StudentSummary, useStudent } from "@entities/student";
+import { AttendanceList, CreditList, ReadingList, STUDENT_TABS, StudentSummary, useStudent } from "@entities/student";
+import { StudentHomework } from "@features/homework";
 import { NotesBoard } from "@features/notes";
 import { StudentWords } from "@features/words";
 import { AppShell, STAFF } from "@/components/AppShell";
@@ -56,13 +57,13 @@ function TabBody({ tab, id, classes, note }: { tab: StudentTab; id: string; clas
     <>
       <PageSection><StudentSummary id={id} />{note && <p className="whitespace-pre-line rounded-md border px-4 py-3 text-sm text-foreground">{note}</p>}</PageSection>
       <PageSection title="단어시험"><Card><StudentWords studentId={id} staff limit={5} /></Card></PageSection>
-      <PageSection title="숙제"><Card><HomeworkList id={id} classes={classes} /></Card></PageSection>
+      <PageSection title="숙제"><Card><StudentHomework id={id} staff limit={8} /></Card></PageSection>
     </>
   );
   return (
     <PageSection>
       <Card>
-        {tab === "attendance" ? <AttendanceList id={id} staff /> : tab === "homework" ? <HomeworkList id={id} classes={classes} />
+        {tab === "attendance" ? <AttendanceList id={id} staff /> : tab === "homework" ? <StudentHomework id={id} staff />
           : tab === "words" ? <StudentWords studentId={id} staff /> : tab === "credits" ? <CreditList id={id} staff />
           : tab === "reading" ? <ReadingList id={id} classes={classes} /> : (
             <ul className="divide-y">
