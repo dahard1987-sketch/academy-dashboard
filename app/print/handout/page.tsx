@@ -55,7 +55,7 @@ function HandoutView() {
       supabase.from("timetable_slots").select("weekday,start_time,end_time,teacher_id,room_id,courses(name,textbook)").eq("class_id", c.id),
       supabase.from("lesson_items").select("*").eq("class_id", c.id).gte("date", from).lte("date", to).order("date").order("id").returns<LessonItem[]>(),
       supabase.from("word_tests").select("*").eq("class_id", c.id).gte("date", from).lte("date", to).order("date").returns<WordTest[]>(),
-      supabase.from("calendar_events").select("*").eq("audience", "all").lte("start_date", addDays(to, 21)).gte("end_date", from).returns<CalEvent[]>(),
+      supabase.from("calendar_events").select("*").or("audience.eq.all,kind.eq.holiday").lte("start_date", addDays(to, 21)).gte("end_date", from).returns<CalEvent[]>(),
       supabase.from("enrollments").select("students(id,name_ko,name_en,status)").eq("class_id", c.id),
     ]);
     const err = sl.error ?? it.error ?? wt.error ?? ev.error ?? en.error;
