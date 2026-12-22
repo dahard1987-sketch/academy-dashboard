@@ -1,6 +1,6 @@
 # MAP — 모듈 · 파일 · 테이블 · 라우트
 
-현재 단계: **순서 4 로컬 완료** (시간표, 교실 `/r`, 선생님 `/t`, 같은 교실 동시 사용). 다음: 순서 5. 계획 `docs/PLAN-modular.md` §5.0.
+현재 단계: **순서 4 로컬 완료** (시간표, 교실 `/r`, 선생님 `/t`, 같은 교실 동시 사용). 순서 3까지 배포. 다음: 순서 5. 계획 `docs/PLAN-modular.md` §5.0.
 
 ## src/core (완료)
 | 파일 | 내용 |
@@ -8,7 +8,7 @@
 | `supabase.ts` | 클라이언트, `loginEmail` (env `NEXT_PUBLIC_SUPABASE_URL/KEY`로 로컬 DB 전환) |
 | `session.ts` | `useProfile`, `loadProfile`, `signOut`, `homeOf`, `Role` |
 | `date.ts` | `iso` `parseISO` `addDays` `today` `mdLabel` `startOfWeek` `hhmm` `toMin` `fmtMin` `useNowMin` `DAY_LABEL` |
-| `links.ts` | `to.student/class/teacher/room/course/term/day`, `peekParam`, `parsePeek` |
+| `links.ts` | `to.student/class/teacher/room/course/term/day/bell`, `peekParam`, `parsePeek` |
 | `query.tsx` | `queryClient`, `QueryProvider`(ThemeProvider 안), 옛 `useQuery` 래퍼 |
 | `drafts.ts` | `saveDraft`(바로 보냄, 실패하면 남김) `holdDraft`(보관만) `getDraft` `draftKeys` `dropDraft` `dropDrafts` `useDrafts` |
 | `formDraft.ts` | `useFormDraft` 저장 버튼이 있는 추가 폼. 탭을 옮겨도 입력 유지, 보내는 동안 잠금 |
@@ -48,6 +48,11 @@
 | `components/{AppShell,ui/*,common}` | — | — | `src/ui` |
 | `lib/data.ts` | classes, teachers, rooms (`useBase`) | — | 타입·라벨 → 각 entities, `useBase` → entities api |
 | `lib/{supabase,session,useNow}.ts` | — | — | `@core` 재노출(P1에서 삭제) |
+
+## 새 모듈
+| 모듈 | 테이블 | 라우트 | 비고 |
+|---|---|---|---|
+| `features/bell` | bell_config, bell_config_history, bell_devices, bell_commands (읽기: rooms, timetable_slots) | `/bell` | 교실 종. 기기 통신 `supabase/functions/bell-sync`, 펌웨어 `firmware/SchoolBell`, 시험 `npm run test:bell` |
 
 ## 로컬 DB
 - `scripts/local-db.sh` · `scripts/local-db/` (bootstrap·gateway·seed·snapshot·fixture·gen-types)

@@ -27,7 +27,7 @@ const ROOM = sql("select id from rooms order by id limit 1");
 const TABS = ["students", "attendance", "lessons", "extra", "personal", "homework", "words", "credits", "notes"];
 const cls = (tab) => `/teacher/class/?id=${CLS}&tab=${tab}`;
 const ROUTES = {
-  director: ["/director/", "/director/classes/", "/director/rooms/", "/calendar/", ...TABS.map(cls), "/teacher/schedule/", `/t/?id=${TCH}`, `/r/?id=${ROOM}`, "/teacher/handouts/", ...["overview", "words", "notes"].map((t) => `/s/?id=${STU}&tab=${t}`), `/print/handout/?class=${CLS}`],
+  director: ["/director/", "/director/classes/", "/director/rooms/", "/bell/", "/calendar/", ...TABS.map(cls), "/teacher/schedule/", `/t/?id=${TCH}`, `/r/?id=${ROOM}`, "/teacher/handouts/", ...["overview", "words", "notes"].map((t) => `/s/?id=${STU}&tab=${t}`), `/print/handout/?class=${CLS}`],
   teacher: ["/teacher/", cls("students"), "/teacher/schedule/", "/teacher/handouts/", "/calendar/"],
   student: ["/student/", "/calendar/"],
   parent: ["/parent/", "/calendar/"],
@@ -107,7 +107,7 @@ for (const role of Object.keys(ROUTES).filter((r) => !ONLY_ROLE || r === ONLY_RO
     if (CLICK) {
       await page.locator(CLICK).first().click({ button: arg("button", "left") });
       await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
-      await page.waitForTimeout(300);
+      await page.waitForTimeout(Number(arg("wait", 300)));  // --wait ms: 누른 뒤 저장 등을 기다림
       await page.screenshot({ path: path.join(OUT, name.replace(".png", "_click.png")), fullPage: true, animations: "disabled" });
     }
     report.push({ role, route, shot: name, errors: [...errors], diff });
