@@ -791,6 +791,7 @@ export type Database = {
           course_id: number | null
           teacher_id: string | null
           room_id: string | null
+          created_at: string | null
         }
         Insert: {
           id?: number
@@ -801,6 +802,7 @@ export type Database = {
           course_id?: number | null
           teacher_id?: string | null
           room_id?: string | null
+          created_at?: string | null
         }
         Update: {
           id?: number
@@ -811,6 +813,7 @@ export type Database = {
           course_id?: number | null
           teacher_id?: string | null
           room_id?: string | null
+          created_at?: string | null
         }
         Relationships: []
       }

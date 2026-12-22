@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { DayStrip, WeekGrid } from "./Timetable";
+import { DayStrip, WeekGrid } from "@ui";
 import { EventBadge, Skeleton } from "./common";
 import { Card, CardHeader, Chip, PageContainer, PageHeader, PageSection } from "./ui";
 import { supabase } from "@/lib/supabase";

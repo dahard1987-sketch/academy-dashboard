@@ -2,7 +2,7 @@
 import Link from "next/link";
 import clsx from "clsx";
 import { AppShell, STAFF } from "@/components/AppShell";
-import { DayStrip } from "@/components/Timetable";
+import { DayStrip } from "@ui";
 import { Card, PageContainer, PageHeader, PageSection, buttonClass } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
 import {
@@ -12,8 +12,6 @@ import { useNowMin } from "@/lib/useNow";
 import type { Profile } from "@/lib/session";
 import { Skeleton } from "@/components/common";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { to } from "@core";
 import { ClassPeek } from "@entities/class";
 import { ClassCards, StaffBoard, TodoList, WeekStrip } from "@features/dashboard";
 
@@ -27,7 +25,6 @@ function TeacherHome({ me }: { me: Profile }) {
   const day = today();
   const wd = weekdayOf(day);
   const tid = me.teacher_id;
-  const router = useRouter();
   const [peek, setPeek] = useState<string>();
 
   const slots = useQuery<Slot[]>(() => supabase.from("timetable_slots").select(SLOT_SELECT).eq("teacher_id", tid ?? "").returns<Slot[]>(), [tid]);
@@ -89,8 +86,7 @@ function TeacherHome({ me }: { me: Profile }) {
           <Card>{events.loading ? <div className="p-5"><Skeleton /></div> : <WeekStrip events={events.data ?? []} />}</Card>
         </PageSection>
       </PageContainer>
-      <ClassPeek classId={peek} onClose={() => setPeek(undefined)}
-        onPick={(p) => router.push(to.schedule({ [p.kind]: p.id }))} />
+      <ClassPeek classId={peek} onClose={() => setPeek(undefined)} />
     </>
   );
 }

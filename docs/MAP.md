@@ -1,6 +1,6 @@
 # MAP — 모듈 · 파일 · 테이블 · 라우트
 
-현재 단계: **순서 3 로컬 완료** (숙제, 원아워, 독서, 홈 할 일). 다음: 순서 4 시간표. 계획 `docs/PLAN-modular.md` §5.0.
+현재 단계: **순서 4 로컬 완료** (시간표, 교실 `/r`, 선생님 `/t`, 같은 교실 동시 사용). 다음: 순서 5. 계획 `docs/PLAN-modular.md` §5.0.
 
 ## src/core (완료)
 | 파일 | 내용 |
@@ -28,7 +28,10 @@
 | `src/features/onehour`, `src/features/reading` | 원아워 체크와 완료율, 독서 누적 권수 | `tab=homework`, `tab=homework&section=reading` |
 | `src/features/homework` | 교재 숙제 확인, 반 숙제, 개별 숙제, 학생용 목록, OX 인쇄 | `tab=lessons&lesson=`, `tab=extra&date=`, `tab=personal`, `/s?tab=homework`, `/student`, `/parent` |
 | `src/features/notes` | 상담 기록, 연락처 | `/teacher/class?tab=notes`, `/s?tab=notes` |
-| `src/ui` | `LoadError` `SaveFailed` (새 공용 부품은 여기에) | |
+| `src/features/timetable` | 시간표 편집, 강의실 점유, 선생님이나 교실 하나의 주간 시간표 | `/teacher/schedule?teacher=&class=&room=`, `/director/rooms`, `/t`, `/r` |
+| `src/entities/teacher`, `src/entities/room` | `TeacherLink` `RoomLink`(바로 화면 이동), 기본 정보 | `/t?id=` (`app/t/page.tsx`), `/r?id=` (`app/r/page.tsx`) |
+| `src/entities/class` | `ClassPeek`, `ClassLink` | |
+| `src/ui` | `LoadError` `SaveFailed` `WeekGrid` `DayStrip` `pack` `tintOf` `dotOf` `weekDays` (새 공용 부품은 여기에) | |
 | `app/PeekHost.tsx` | 모든 화면 위의 옆 패널 | `&peek=student:ID` |
 
 ## 현재 화면 → 옮길 곳 (P1)
@@ -37,14 +40,12 @@
 | `app/teacher/class/page.tsx` | enrollments | `/teacher/class?id=&tab=` | `entities/class` (→ P2 `/c`) |
 | `…/class/StudentsTab.tsx` | students, credit_events | tab=students | `entities/class` 탭 |
 | `app/teacher/page.tsx` | 10개(오늘 수업 집계) | `/teacher` | 화면 껍데기 + 각 모듈 api |
-| `app/teacher/schedule/page.tsx` | timetable_slots, courses | `/teacher/schedule` | `features/timetable` |
 | `app/director/page.tsx` | attendance, calendar_events, enrollments, students | `/director` | 운영 개요 |
 | `app/director/classes/page.tsx` | enrollments, students | `/director/classes` | 반 편성 (P4 학기) |
-| `app/director/rooms/page.tsx` | timetable_slots | `/director/rooms` | `entities/room` |
 | `app/calendar/page.tsx` | calendar_events | `/calendar` | `features/calendar` |
 | `app/print/handout/page.tsx` + `lib/handout.ts`(374줄) + `components/print/*` | lesson_items, word_tests, timetable_slots, enrollments, calendar_events | `/print/handout?class=&month=&doc=` | `features/handout` (분할) |
 | `components/StudentHome.tsx` | 7개 | `/student`, `/parent` | `entities/student` |
-| `components/{AppShell,Timetable,ui/*,common}` | — | — | `src/ui` |
+| `components/{AppShell,ui/*,common}` | — | — | `src/ui` |
 | `lib/data.ts` | classes, teachers, rooms (`useBase`) | — | 타입·라벨 → 각 entities, `useBase` → entities api |
 | `lib/{supabase,session,useNow}.ts` | — | — | `@core` 재노출(P1에서 삭제) |
 

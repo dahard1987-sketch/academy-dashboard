@@ -26,9 +26,7 @@ create index on enrollments (student_id);
 create table timetable_slots (id serial primary key, class_id text not null references classes(id) on delete cascade,
   weekday integer not null check (weekday between 1 and 6), start_time time not null, end_time time not null,
   course_id integer references courses(id), teacher_id text references teachers(id), room_id text references rooms(id),
-  check (end_time > start_time),
-  constraint no_room_overlap exclude using gist (room_id with =, weekday with =,
-    tsrange('2000-01-01'::date + start_time, '2000-01-01'::date + end_time) with &&) where (room_id is not null));
+  created_at timestamptz default now(), check (end_time > start_time));
 create index on timetable_slots (class_id);
 create table class_exam_periods (id serial primary key, class_id text not null references classes(id) on delete cascade,
   start_date date not null, end_date date not null, note text, check (end_date >= start_date));

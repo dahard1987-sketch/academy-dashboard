@@ -4,23 +4,21 @@ import clsx from "clsx";
 import { ExternalLink, Pencil } from "lucide-react";
 import { DAY_LABEL, hhmm, mdLabel, to } from "@core";
 import { Badge, Button, SidePanel } from "@/components/ui";
+import { RoomLink } from "@entities/room";
+import { TeacherLink } from "@entities/teacher";
 import { useClassPeek, type PeekLesson, type PeekSlot } from "./api";
 
-export type PeekPick = { kind: "teacher" | "room" | "class"; id: string };
 const DAYS = { MWF: "월수금", TTH: "화목", MF: "월금" } as Record<string, string>;
 const PROGRAM = { elementary: "초등", middle: "중등" } as Record<string, string>;
+const CHIP = "rounded px-1 text-foreground hover:bg-surface-300";
 const STATUS: Record<string, string> = { new: "신규", moving: "반 이동", leaving: "퇴원 예정", on_leave: "휴원" };
 
-/** 시간표 칸을 눌렀을 때 반 정보를 한눈에. 이름을 누르면 그 대상으로 시간표가 바뀐다 */
-export function ClassPeek({ classId, focusSlot, onClose, onPick, onEdit }: {
-  classId?: string; focusSlot?: number; onClose: () => void; onPick: (p: PeekPick) => void; onEdit?: (slotId: number) => void;
+/** 시간표 칸을 눌렀을 때 반 정보를 한눈에. 선생님, 교실 이름은 그 화면으로 간다 */
+export function ClassPeek({ classId, focusSlot, onClose, onEdit }: {
+  classId?: string; focusSlot?: number; onClose: () => void; onEdit?: (slotId: number) => void;
 }) {
   const q = useClassPeek(classId);
   const d = q.data;
-  const pick = (p: PeekPick) => { onPick(p); onClose(); };
-  const Chip = ({ p, children }: { p: PeekPick; children: React.ReactNode }) => (
-    <button type="button" onClick={() => pick(p)} className="rounded px-1 text-foreground underline-offset-2 hover:bg-surface-300 hover:underline">{children}</button>
-  );
   const meta = d && [PROGRAM[d.cls.program], DAYS[d.cls.days]].filter(Boolean).join(" · ");
 
   return (
@@ -35,16 +33,16 @@ export function ClassPeek({ classId, focusSlot, onClose, onPick, onEdit }: {
         <div className="space-y-6 text-sm">
           <dl className="grid grid-cols-[72px_1fr] gap-y-1.5">
             <dt className="text-foreground-lighter">담임</dt>
-            <dd>{d.cls.homeroom_teacher_id ? <Chip p={{ kind: "teacher", id: d.cls.homeroom_teacher_id }}>{d.cls.teachers?.name}</Chip> : "—"}</dd>
+            <dd>{d.cls.homeroom_teacher_id ? <TeacherLink t={{ id: d.cls.homeroom_teacher_id, name: d.cls.teachers?.name ?? d.cls.homeroom_teacher_id }} className={CHIP} /> : "—"}</dd>
             <dt className="text-foreground-lighter">교실</dt>
-            <dd>{d.cls.room_id ? <Chip p={{ kind: "room", id: d.cls.room_id }}>{d.cls.rooms?.name ?? d.cls.room_id}</Chip> : "—"}</dd>
+            <dd>{d.cls.room_id ? <RoomLink r={{ id: d.cls.room_id, name: d.cls.rooms?.name }} className={CHIP} /> : "—"}</dd>
             <dt className="text-foreground-lighter">반 시간표</dt>
-            <dd><Chip p={{ kind: "class", id: d.cls.id }}>{d.cls.name}</Chip></dd>
+            <dd><Link prefetch={false} href={to.schedule({ class: d.cls.id })} className={CHIP}>{d.cls.name}</Link></dd>
           </dl>
 
           <Section title="주간 수업" count={d.slots.length}>
             <ul className="divide-y rounded-md border">
-              {d.slots.map((s) => <SlotRow key={s.id} s={s} focus={s.id === focusSlot} Chip={Chip} />)}
+              {d.slots.map((s) => <SlotRow key={s.id} s={s} focus={s.id === focusSlot} />)}
             </ul>
           </Section>
 
@@ -81,14 +79,14 @@ function Section({ title, count, children }: { title: string; count?: number; ch
   );
 }
 
-function SlotRow({ s, focus, Chip }: { s: PeekSlot; focus: boolean; Chip: (p: { p: PeekPick; children: React.ReactNode }) => React.ReactNode }) {
+function SlotRow({ s, focus }: { s: PeekSlot; focus: boolean }) {
   return (
     <li className={clsx("flex items-center gap-2 px-2.5 py-1.5 text-xs", focus && "bg-brand-200")}>
       <span className="w-4 text-foreground-light">{DAY_LABEL[s.weekday]}</span>
       <span className="tabular w-[76px] text-foreground-light">{hhmm(s.start_time)}–{hhmm(s.end_time)}</span>
       <span className="min-w-0 flex-1 truncate text-foreground">{s.courses?.name ?? "수업"}</span>
-      {s.teacher_id && <Chip p={{ kind: "teacher", id: s.teacher_id }}>{s.teachers?.name ?? s.teacher_id}</Chip>}
-      {s.room_id && <Chip p={{ kind: "room", id: s.room_id }}>{s.room_id}</Chip>}
+      {s.teacher_id && <TeacherLink t={{ id: s.teacher_id, name: s.teachers?.name ?? s.teacher_id }} className={CHIP} />}
+      {s.room_id && <RoomLink r={{ id: s.room_id }} className={CHIP} />}
     </li>
   );
 }

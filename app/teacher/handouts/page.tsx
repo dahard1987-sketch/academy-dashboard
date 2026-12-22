@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
 import { AppShell, STAFF } from "@/components/AppShell";
-import { dotOf } from "@/components/Timetable";
+import { dotOf } from "@ui";
 import { Skeleton } from "@/components/common";
 import { Card, PageContainer, PageHeader, PageSection, Select, Table, buttonClass } from "@/components/ui";
 import { addDays, today, useBase, type ClassRow } from "@/lib/data";
