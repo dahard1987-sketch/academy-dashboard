@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { AppShell, STAFF } from "@/components/AppShell";
 import { PageContainer } from "@/components/ui";
-import { Preview, Solve, activityOf } from "@apps/grammar";
+import { Preview, Solve, metaOf } from "@apps/grammar";
 
 /** /learn?assignment=id: 학생이 과제를 푼다. /learn?activity=key: 직원 미리보기(기록 없음) */
 function Inner() {
@@ -16,7 +16,7 @@ function Inner() {
     </AppShell>
   );
   return (
-    <AppShell roles={STAFF} page={activityOf(activity)?.label ?? "미리보기"}>
+    <AppShell roles={STAFF} page={metaOf(activity)?.label ?? "미리보기"}>
       {() => <PageContainer size="small" className="py-6"><Preview key={activity} activity={activity} /></PageContainer>}
     </AppShell>
   );

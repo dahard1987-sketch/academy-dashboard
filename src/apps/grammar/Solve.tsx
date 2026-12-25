@@ -68,6 +68,7 @@ function Attempt({ A, config, store, assignment, home }: { A: AnyActivity; confi
 /** 미리보기(직원): 기록하지 않는다 */
 export function Preview({ activity }: { activity: string }) {
   const q = useActivity(activity);
+  if (!activity) return <Admonition type="warning" title="활동 없음" />;
   if (q.isPending) return <Skeleton rows={4} />;
   if (q.error) return <LoadError onRetry={() => void q.refetch()} />;
   if (!q.data) return <Admonition type="warning" title="활동 없음" />;

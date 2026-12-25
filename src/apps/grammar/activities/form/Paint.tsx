@@ -24,7 +24,7 @@ function Question({ item, answered, onAnswer }: { item: Item; answered?: string;
   const submit = () => { if (full && !answered) onAnswer(words.map((w, i) => (w.role ? paint[i] : "")).join("")); };
   useEffect(() => {
     if (answered) return;
-    const on = (e: KeyboardEvent) => { const r = ROLES[Number(e.key) - 1]; if (r) setTool(r); if (e.key === "Enter" && full) { e.preventDefault(); submit(); } };
+    const on = (e: KeyboardEvent) => { const r = ROLES[Number(e.key) - 1]; if (r) setTool(r); if (e.key === "Enter" && full && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); submit(); } };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
   });

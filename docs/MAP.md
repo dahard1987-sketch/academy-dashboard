@@ -1,6 +1,6 @@
 # MAP — 모듈 · 파일 · 테이블 · 라우트
 
-현재 단계: **순서 6 진행 중**(온라인 과제 012, 문법 활동 1/15). 순서 5 완료. 문법 활동은 `src/apps/grammar`(활동 약속 `types.ts`, 공통 풀이 `Runner`, 활동 목록 `registry.ts`), 배정과 기록은 `src/features/learning`, 풀이 화면 `/learn`. 검색은 `src/features/search`, 이동 습관은 `entities/student/tabHabit.tsx`. `supabase.from()`은 모듈 `api.ts`와 `lib/data.ts`, `core/session.ts`에만. 평문 이름 예외 줄은 `{/* link-ok */}`. 계획 `docs/PLAN-modular.md` §5.0.
+현재 단계: **순서 6 진행 중**(온라인 과제 012, 문법 활동 15/15). 순서 5 완료. 문법 활동은 `src/apps/grammar`(활동 약속 `types.ts`, 공통 풀이 `Runner`, 활동 목록 `registry.ts`), 배정과 기록은 `src/features/learning`, 풀이 화면 `/learn`. 검색은 `src/features/search`, 이동 습관은 `entities/student/tabHabit.tsx`. `supabase.from()`은 모듈 `api.ts`와 `lib/data.ts`, `core/session.ts`에만. 평문 이름 예외 줄은 `{/* link-ok */}`. 계획 `docs/PLAN-modular.md` §5.0.
 
 ## src/core (완료)
 | 파일 | 내용 |
