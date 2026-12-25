@@ -66,7 +66,9 @@ export function loadBase(term = currentTermId()): Promise<Base> {
       supabase.from("teachers").select("*").order("name"),
       supabase.from("rooms").select("*").order("id"),
     ]).then(([c, t, r]) => {
-      if (c.error || t.error || r.error) baseCache.delete(term);  // 다음에 다시 읽는다
+      const e = c.error ?? t.error ?? r.error;
+      // 실패를 빈 반 목록으로 돌려주면 "반 없음"으로 보인다. 던져서 react-query가 다시 시도하게 한다
+      if (e) { baseCache.delete(term); throw new Error(e.message); }
       return { term, classes: (c.data ?? []) as ClassRow[], teachers: (t.data ?? []) as Teacher[], rooms: (r.data ?? []) as Room[] };
     });
     baseCache.set(term, p);

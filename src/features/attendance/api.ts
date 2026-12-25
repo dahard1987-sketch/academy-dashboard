@@ -80,6 +80,8 @@ export function useAttendanceDay(classId: string, date: string, me: string) {
       else holdDraft(k, ok && r ? { ...cur.patch, base: r.updated_at } : cur.patch, { saving: false, error: ok || (r && r.updated_at !== patch.base) ? undefined : errors.get(sid) ?? "저장되지 않음" });
       if (ok) void qc.invalidateQueries({ queryKey: ["student", sid] });
     }
+    // 원장 홈 출결 미완료와 출석률(옛 useQuery)
+    void qc.invalidateQueries({ queryKey: ["legacy"] });
     setSaving(false);
   };
   const unsaved = draftKeys(prefix).map((k) => k.slice(prefix.length).split("|")[0]);

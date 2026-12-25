@@ -21,7 +21,8 @@ const failText = (e: { code?: string; message: string }) =>
 export function useRosterActions() {
   const qc = useQueryClient();
   const done = (error: { code?: string; message: string } | null) => {
-    void qc.invalidateQueries({ queryKey: rosterKeys.all });
+    // 명단이 바뀌면 반 학생 목록, 학생 화면, 검색 목록, 원장 홈도 다시 읽는다(옛 useQuery는 legacy 키)
+    for (const k of [rosterKeys.all, ["student"], ["student-index"], ["legacy"]]) void qc.invalidateQueries({ queryKey: k });
     return error ? failText(error) : null;
   };
   return {
