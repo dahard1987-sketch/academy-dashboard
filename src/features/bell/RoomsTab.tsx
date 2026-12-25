@@ -1,4 +1,5 @@
 "use client";
+import { RoomLink } from "@entities/room";
 // 교실 탭: 교실 목록은 rooms 표(강의실 설정)를 그대로 쓴다. 교실마다 자동 타종, 시간표 연계, 음량, 기기.
 import { Chip, Button, Card } from "@/components/ui";
 import type { BellRoom } from "./types.ts";
@@ -23,7 +24,7 @@ export function RoomsTab(p: Props) {
         return (
           <Card key={room.id}>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
-              <span className="min-w-[72px] text-sm font-medium text-foreground">{room.name}</span>
+              <RoomLink r={room} className="min-w-[72px] text-sm font-medium text-foreground" />
               {!r ? (
                 <Button onClick={() => update((c) => { c.rooms[room.id] = { ...NEW, name: room.name }; })}>종 사용</Button>
               ) : (

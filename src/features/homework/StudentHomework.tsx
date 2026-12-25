@@ -7,7 +7,7 @@ import { LoadError } from "@ui";
 import { Skeleton } from "@/components/common";
 import { Badge } from "@/components/ui";
 import { HW_LABEL } from "@/lib/data";
-import { fetchStudentHomework, type StudentHw } from "./studentApi";
+import { fetchStudentHomework, type StudentHw } from "./api";
 
 const TONE = { done: "success", partial: "warning", none: "destructive" } as const;
 

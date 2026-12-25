@@ -1,33 +1,17 @@
 "use client";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { currentTermId, mdLabel, supabase, to, today } from "@core";
+import { currentTermId, mdLabel, to } from "@core";
 import { LoadError } from "@ui";
 import { Skeleton } from "@/components/common";
 import { Badge, Table } from "@/components/ui";
-import { passScore, type WordResult, type WordTest } from "@/lib/data";
+import { passScore } from "@/lib/data";
+import { fetchStudentWords } from "./api";
 import { LABEL, wordState, type WordState } from "./Status";
 
 const BADGE: Record<Exclude<WordState, null>, "success" | "warning" | "destructive" | "default"> = {
   pass: "success", repass: "success", retest: "warning", refail: "destructive", unable: "destructive", leniency: "default", ticket: "default",
 };
-
-/** 지금 반의 시험 + 예전 반에서 본 시험. 최근 것부터 */
-async function fetchStudentWords(sid: string) {
-  const [enr, res] = await Promise.all([
-    supabase.from("enrollments").select("class_id,classes!inner(term_id)").eq("student_id", sid).eq("classes.term_id", currentTermId()),
-    supabase.from("word_test_results").select("*, word_tests(*)").eq("student_id", sid),
-  ]);
-  if (enr.error ?? res.error) throw new Error((enr.error ?? res.error)!.message);
-  const ids = enr.data!.map((e) => e.class_id);
-  const cur = ids.length ? await supabase.from("word_tests").select("*").in("class_id", ids).lte("date", today()).order("date", { ascending: false }).limit(60) : { data: [], error: null };
-  if (cur.error) throw new Error(cur.error.message);
-  const results = res.data as unknown as (WordResult & { word_tests: WordTest | null })[];
-  const tests = new Map<number, WordTest>();
-  for (const t of [...results.map((r) => r.word_tests), ...(cur.data as WordTest[])]) if (t) tests.set(t.id, t);
-  const byTest = new Map(results.map((r) => [r.test_id, r]));
-  return [...tests.values()].sort((a, b) => b.date.localeCompare(a.date)).map((test) => ({ test, r: byTest.get(test.id) as WordResult | undefined }));
-}
 
 /** 학생 한 명의 단어시험. staff면 날짜를 눌러 반의 그 시험으로 간다 */
 export function StudentWords({ studentId, staff, since, limit }: { studentId: string; staff?: boolean; since?: string; limit?: number }) {

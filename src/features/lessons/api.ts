@@ -98,3 +98,9 @@ export function useScores(a: Assessment) {
   (x) => qc.setQueryData<AssessmentResult[]>(key, (d) => d && [...d.filter((r) => r.student_id !== sid), { assessment_id: a.id, student_id: sid, score: x.score ?? null }]));
   return { ...q, max: { value: max ? max.patch.max_score : a.max_score, error: max?.error }, score, saveMax, saveScore };
 }
+
+export const listLessonDates = (classId: string) =>
+  supabase.from("lesson_items").select("date").eq("class_id", classId);
+
+export const listLessonsInRange = (classId: string, from: string, through: string) =>
+  supabase.from("lesson_items").select("*").eq("class_id", classId).gte("date", from).lte("date", through).order("date").order("id").returns<LessonItem[]>();

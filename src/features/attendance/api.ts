@@ -85,3 +85,6 @@ export function useAttendanceDay(classId: string, date: string, me: string) {
   const unsaved = draftKeys(prefix).map((k) => k.slice(prefix.length).split("|")[0]);
   return { ...q, cell, edit, save, saving, unsaved: [...new Set(unsaved)], dirty: unsaved.filter((d) => d === date).length };
 }
+
+export const listAttendanceSince = (since: string) =>
+  supabase.from("attendance").select("*").gte("date", since).returns<Attendance[]>();

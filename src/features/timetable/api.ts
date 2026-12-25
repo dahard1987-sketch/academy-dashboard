@@ -92,3 +92,12 @@ export function useSlotActions() {
 
   return { add, update, remove };
 }
+
+export const listTeacherSlots = (tid: string | null, term: string) =>
+  supabase.from("timetable_slots").select(`${SELECT},classes!inner(term_id)`).eq("teacher_id", tid ?? "").eq("classes.term_id", term).returns<Slot[]>();
+
+export const listClassSlots = (classIds: string[]) =>
+  supabase.from("timetable_slots").select(SELECT).in("class_id", classIds).returns<Slot[]>();
+
+export const listHandoutSlots = (classId: string) =>
+  supabase.from("timetable_slots").select("weekday,start_time,end_time,teacher_id,room_id,courses(name,textbook)").eq("class_id", classId);
