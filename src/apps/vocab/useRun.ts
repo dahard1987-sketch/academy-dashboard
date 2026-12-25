@@ -16,10 +16,11 @@ const validState = (s: unknown): s is RunState => !!s && Array.isArray((s as Run
  * 회차 진행 상태. 매 답은 localStorage에, 10번마다와 화면을 떠날 때와 끝날 때 서버에 저장.
  * 서버 버전이 로컬보다 앞서면(다른 기기에서 이어 함) 서버 상태를 쓴다.
  */
-export function useRun(run: Run, user: string, alive: Set<string>, onConflict: () => void) {
-  const key = keyOf(user, run.id);
+/** user가 null이면 교직원 체험: 서버와 기기에 아무것도 저장하지 않는다 */
+export function useRun(run: Run, user: string | null, alive: Set<string>, onConflict: () => void) {
+  const key = user ? keyOf(user, run.id) : null;
   const [state, setState] = useState<RunState>(() => {
-    const local = readLocal(key);
+    const local = key ? readLocal(key) : null;
     const s = local && local.version >= run.version && validState(local.state) ? local.state
       : validState(run.state) ? (run.state as unknown as RunState) : initState(run.cards);
     // 범위에서 빠지거나 숨긴 카드는 건너뛴다
@@ -35,7 +36,7 @@ export function useRun(run: Run, user: string, alive: Set<string>, onConflict: (
   const [saveError, setSaveError] = useState(false);
 
   const save = useCallback(() => serial(async () => {
-    if (!dirty.current || closed.current) return;
+    if (!key || !dirty.current || closed.current) return;
     const snap = stateRef.current;
     try {
       version.current = await saveRun(run.id, version.current, snap);
@@ -52,6 +53,7 @@ export function useRun(run: Run, user: string, alive: Set<string>, onConflict: (
     stateRef.current = next;
     dirty.current = true;
     setState(next);
+    if (!key) return;
     localStorage.setItem(key, JSON.stringify({ version: version.current, state: next }));
     if (next.answered % SAVE_EVERY === 0) void save();
   };
@@ -65,6 +67,7 @@ export function useRun(run: Run, user: string, alive: Set<string>, onConflict: (
   /** 끝내기(다 했거나 중간에 그만). 본 카드만 기록 */
   const finish = () => serial(async (): Promise<{ results: Result[] } | null> => {
     const results = resultsOf(stateRef.current, run.cards);
+    if (!key) return { results };
     try {
       await finishRun(run.id, version.current, results, { known: results.filter((r) => r.known).length, hard: results.filter((r) => r.hard).length, total: run.cards.length });
       localStorage.removeItem(key);

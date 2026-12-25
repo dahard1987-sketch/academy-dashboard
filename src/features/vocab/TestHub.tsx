@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
-import { Printer } from "lucide-react";
+import { GraduationCap, Printer } from "lucide-react";
 import { addDays, mdLabel, supabase, to, today, useProfile } from "@core";
 import { Badge, Chip, EmptyState, Table } from "@/components/ui";
 import { LoadError } from "@ui";
@@ -91,7 +91,13 @@ function Row({ u }: { u: Upcoming }) {
           </span>
         )}
       </td>
-      <td className="text-right">
+      <td className="whitespace-nowrap text-right">
+        {total > 0 && (
+          <Link href={to.vocab(u.test_id)} aria-label="학생 화면으로 학습" prefetch={false}
+            className="inline-flex h-7 items-center rounded-md px-2 text-foreground-light hover:bg-surface-200 hover:text-foreground">
+            <GraduationCap size={14} />
+          </Link>
+        )}
         <Link href={to.wordSheet(u.test_id)} aria-label="시험지" prefetch={false}
           className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-foreground-light hover:bg-surface-200 hover:text-foreground">
           <Printer size={14} />{u.sheets > 0 && <span className="tabular">{u.sheets}</span>}

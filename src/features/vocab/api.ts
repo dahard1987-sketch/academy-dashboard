@@ -14,7 +14,7 @@ export type Result = { card: string; known: boolean; hard: boolean; heard?: bool
 
 export const vocabKeys = {
   sets: (student: string) => ["student", student, "vocab", "sets"] as const,
-  set: (test: number, student: string) => ["student", student, "vocab", "set", test] as const,
+  set: (test: number, student: string | null) => ["student", student ?? "trial", "vocab", "set", test] as const,
   books: ["vocab", "books"] as const,
   day: (id: number) => ["vocab", "day", id] as const,
   testDays: (classId: string) => ["vocab", "testDays", classId] as const,
@@ -46,8 +46,8 @@ export const useMySets = (student: string) => useQuery({
   },
 });
 
-/** 세트 하나: 카드, 내 상태, 별표, 끝나지 않은 회차 */
-export const useSet = (test: number, student: string) => useQuery({
+/** 세트 하나: 카드, 내 상태, 별표, 끝나지 않은 회차. student가 null이면(교직원 체험) 카드만 */
+export const useSet = (test: number, student: string | null) => useQuery({
   queryKey: vocabKeys.set(test, student),
   queryFn: async () => {
     const t = must<(Pick<Tables<"word_tests">, "id" | "class_id" | "date" | "range"> & { word_test_days: { vocab_days: VocabDay | null }[] }) | null>(
@@ -60,6 +60,7 @@ export const useSet = (test: number, student: string) => useQuery({
       .in("day_id", days.map((d) => d.id)).eq("active", true).order("id").range(a, b)))
       .sort((a, b) => order.get(a.day_id)! - order.get(b.day_id)! || a.sort - b.sort);
     const ids = new Set(cards.map((c) => c.id));
+    if (!student) return { set: { ...rest, days } as VocabSet, cards, state: [] as CardState[], stars: [] as string[], open: [] as Run[] };
     const state = (await fetchAll<CardState>((a, b) => supabase.from("vocab_state").select("card_id,status,hard,level,debt").eq("student_id", student).order("card_id").range(a, b))).filter((s) => ids.has(s.card_id));
     const stars = must<{ card_id: string }[]>(await supabase.from("vocab_stars").select("card_id").eq("student_id", student)).map((s) => s.card_id).filter((id) => ids.has(id));
     const open = must<Run[]>(await supabase.from("vocab_runs").select("*").eq("student_id", student).eq("test_id", test).is("finished_at", null).order("started_at", { ascending: false }).limit(3));

@@ -17,8 +17,8 @@ const dLeft = (date: string) => Math.round((Date.parse(date) - Date.parse(today(
 const runDone = (r: Run) => (r.state as { known?: string[] } | null)?.known?.length ?? 0;
 
 /** 세트 화면: 제목과 D-n, 학습 방식, 미리보기 카드, 복습과 외움, 접힌 단어 목록 */
-export function SetView({ set, cards, state, stars, open, onStart, onResume, onStarred }: {
-  set: VocabSet; cards: VocabCard[]; state: CardState[]; stars: string[]; open: Run[];
+export function SetView({ set, cards, state, stars, open, trial, onStart, onResume, onStarred }: {
+  set: VocabSet; cards: VocabCard[]; state: CardState[]; stars: string[]; open: Run[]; trial?: boolean;
   onStart: (mode: Mode, dir: Dir, ids: string[]) => void; onResume: (r: Run) => void; onStarred: () => void;
 }) {
   const [dir, setDir] = useState<Dir>("en");
@@ -36,6 +36,7 @@ export function SetView({ set, cards, state, stars, open, onStart, onResume, onS
   const toggle = async (id: string) => {
     const on = !starred.has(id);
     setStarred((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n; });
+    if (trial) return;
     try { await setStar(id, on); onStarred(); } catch { setStarred((s) => { const n = new Set(s); if (on) n.delete(id); else n.add(id); return n; }); }
   };
   const go = (mode: Mode) => {
