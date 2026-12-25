@@ -214,6 +214,22 @@ alter table enrollments add column term_id text references terms(id),   -- 수�
 
 - 학기(4-1): enrollments는 명단 그대로 두고 이력은 트리거로(`enrollment_history`, timestamptz, A에서 B, 다시 A도 남음). 계획 §4의 enrollments에 term_id, 기간을 넣는 안은 쓰지 않았다. 현재 학기는 서울 날짜, 시작 전 학기 반 자료는 학생, 학부모가 못 읽는다. 담임은 `enrollments.is_homeroom`(학생마다 학기별 하나). 교재는 카탈로그 없이 `textbook_uses` 한 표(반, 옛 반 이름, 개인), 직원만. 반 삭제 막기, 자료별 날짜 RLS, 인쇄 명단 월별 대조, 교재 카탈로그는 미룸.
 
+### 5.0.1 순서 7: 단어시험지, 리스닝 흡수 (2026-12-26 합의, 화면 다듬기 전)
+
+외부 사이트 두 개(단어시험지 voca-test, 받아쓰기 m-pick-dictation)를 포털 모듈로 옮기고 원래 저장소는 없앤다.
+
+| 단계 | 내용 | DB |
+|---|---|---|
+| 7-1 | 단어 카드 확장: `vocab_cards`에 교재 번호, 품사별 뜻, 예문(굵은 표시), 관련어. voca-test `data.json`을 (교재, Day, 번호)로 기존 카드에 대응, 카드 ID 보존 | 있음(015) |
+| 7-2 | 반 단어시험 탭에서 시험지 생성과 인쇄(30문항 + 예문 10, 재시험지, 답안지). `textbook_uses.vocab_book_id`로 시험일 기준 그 반의 단어 교재. 레벨과 교재는 출제 화면에서 확인, 변경. `word_test_sheets(test_id, code, kind, sheet jsonb)` 직원 RLS. 생성 로직은 voca-test를 TS로 옮기고 고정 입력으로 기존 결과와 대조 | 있음 |
+| 7-3 | `/vocab` 첫 화면 = 다가오는 단어시험 허브(반, 교재, 날짜, Day, 학습 진도, 인쇄로 가기). 카드 검색과 편집은 두 번째 탭 | 없음 |
+| 7-4 | 학생 `SetView`: 시험까지 남은 날, 남은 단어 수, 이어 하기 또는 바로 시작이 먼저. 단어 목록은 접기 | 없음 |
+| 7-5 | 리스닝 `src/apps/listening`: `listening_sets(교재, 회차, 버전, script jsonb, 음원 경로)` RLS, 음원 비공개 Storage와 서명 URL. 1회분 먼저 옮겨 한 반에서 전송량 측정 뒤 문항별 분할 여부 결정 | 있음 |
+| 7-6 | 리스닝 숙제: `learning_assignments.app = 'listening'`, 세트와 발행 버전(`content_version`) 고정, config 검사 조정 | 있음 |
+| 7-7 | 옛 저장소 정리. 옛 시험지는 일괄 이관 안 함. 옛 사이트와 옛 Supabase 프로젝트는 2027-02 학기 끝까지 재출력용으로 둔다 | 없음 |
+
+사실: voca-test는 천일문 VOCA 중등 필수 1000단어(포털에 같은 교재 40 Day 1000장 있음), 반과 시험 일정이 코드에 박혀 있고 별도 Supabase 프로젝트에 코드 단위로 저장. 받아쓰기는 능률 20회, 비상 Level 1, 2 각 24회, 회마다 단어별 시간과 빈칸, mp3 base64(회당 약 10MB, 합계 약 600MB). Supabase 무료: 저장 1GB, egress 5GB/월.
+
 ### 5.1 처음 계획 (참고)
 
 각 단계 = 새 세션 1개. 단계가 끝날 때마다: `tsc` → `build` → `smoke.mjs` → main push → 배포 확인 → HANDOFF 갱신. **화면이 바뀌지 않는 단계(P0·P1)는 smoke 스크린샷이 이전과 같아야 통과.**
