@@ -1203,6 +1203,10 @@ export type Database = {
           sort: number
           active: boolean
           updated_at: string
+          no: string | null
+          senses: Json | null
+          examples: Json | null
+          related: Json | null
         }
         Insert: {
           id?: string
@@ -1214,6 +1218,10 @@ export type Database = {
           sort?: number
           active?: boolean
           updated_at?: string
+          no?: string | null
+          senses?: Json | null
+          examples?: Json | null
+          related?: Json | null
         }
         Update: {
           id?: string
@@ -1225,6 +1233,10 @@ export type Database = {
           sort?: number
           active?: boolean
           updated_at?: string
+          no?: string | null
+          senses?: Json | null
+          examples?: Json | null
+          related?: Json | null
         }
         Relationships: []
       }

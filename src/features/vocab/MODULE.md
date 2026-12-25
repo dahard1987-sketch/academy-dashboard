@@ -9,3 +9,7 @@
 - 채점은 브라우저(참고 기록). 몰라요나 오답이 한 번이라도 있으면 hard
 - 교재 단어는 저장소에 없다: `node scripts/vocab/import.mjs`(.local/vocab-export → seed.sql), `--fake`는 시험용 단어
 - 음성: 비공개 버킷 vocab-audio `<card>/<m|f>.mp3`. `scripts/vocab/tts.mjs gen|upload`(키는 .local/google-tts.env). 파일 없으면 스피커 없음
+
+## 카드 자료 (015)
+- `vocab_cards.no`(교재 번호), `senses`(품사별 뜻), `examples`(예문, `[0|1, 글자]` 조각, 1은 문제 칸), `related`(관련어).
+- 가져오기: `node scripts/vocab/examples.mjs <data.json> "<교재 제목>"` → `.local/vocab-export/examples.sql`. Day와 Day 안 순서(sort)로 대응, 단어가 다르면 멈춤. 천일문은 단어시험지 data.json(1000), 해커스는 예문 자료 대기.
