@@ -2,10 +2,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Shuffle, Square } from "lucide-react";
 import type { Mode, Result, Run, VocabCard } from "@features/vocab";
-import { flashSort, isDone, modeLabel, quizAnswer, shuffleQueue } from "./engine";
+import { examplesOf, flashSort, isDone, modeLabel, quizAnswer, shuffleQueue } from "./engine";
 import { useRun } from "./useRun";
 import { Flash } from "./Flash";
 import { Choice, Typing } from "./Quiz";
+import { ExampleQuiz } from "./ExampleQuiz";
 
 /** 한 회차 풀이. 다 하거나 그만두면 onDone(결과) */
 export function Study({ run, cards, user, onDone, onExit, onConflict }: {
@@ -18,7 +19,7 @@ export function Study({ run, cards, user, onDone, onExit, onConflict }: {
   const { state, update, finish, saveError, retry } = useRun(run, user, alive, onConflict);
   const [ending, setEnding] = useState(false);
   const mode = run.mode as Mode;
-  const dir = mode === "typing" ? "ko" : (run.dir as "en" | "ko");
+  const dir = mode === "typing" || mode === "example" ? "ko" : (run.dir as "en" | "ko");
   const total = run.cards.length;
   const done = state.known.length;
   const card = byId.get(state.queue[0]);
@@ -67,6 +68,8 @@ export function Study({ run, cards, user, onDone, onExit, onConflict }: {
         {mode === "flash" && <Flash key={`${card.id}-${state.answered}`} card={card} dir={dir} onSort={(k) => update(flashSort(state, card.id, k))} />}
         {mode === "choice" && <Choice key={`${card.id}-${state.answered}`} card={card} pool={pool} dir={dir} onAnswer={answered} />}
         {mode === "typing" && <Typing key={`${card.id}-${state.answered}`} card={card} dir={dir} onAnswer={answered} />}
+        {mode === "example" && (examplesOf(card).length ? <ExampleQuiz key={`${card.id}-${state.answered}`} card={card} onAnswer={answered} />
+          : <Typing key={`${card.id}-${state.answered}`} card={card} dir="ko" onAnswer={answered} />)}
       </div>
     </div>
   );

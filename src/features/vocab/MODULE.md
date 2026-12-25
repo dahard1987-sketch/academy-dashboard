@@ -12,4 +12,5 @@
 
 ## 카드 자료 (015)
 - `vocab_cards.no`(교재 번호), `senses`(품사별 뜻), `examples`(예문, `[0|1, 글자]` 조각, 1은 문제 칸), `related`(관련어).
-- 가져오기: `node scripts/vocab/examples.mjs <data.json> "<교재 제목>"` → `.local/vocab-export/examples.sql`. Day와 Day 안 순서(sort)로 대응, 단어가 다르면 멈춤. 천일문은 단어시험지 data.json(1000), 해커스는 예문 자료 대기.
+- 가져오기: `node scripts/vocab/examples.mjs <data.json> "<교재 제목>"` → `.local/vocab-export/examples.sql`. Day와 Day 안 순서(sort)로 대응, 단어가 다르면 멈춤. 천일문은 단어시험지 data.json(1000).
+- 해커스: 교재 예문은 쓰지 않는다(교재 PDF는 2차 활용 금지). 예문은 단어와 뜻만 보고 새로 쓴 것: `.local/vocab-export/hk-ex/*.txt`(Day|순서|영어{빈칸}|우리말{굵게}) → `node scripts/vocab/examples-text.mjs <폴더> <words.tsv> <교재 id>`. 우리말 굵은 부분이 시제와 형태 힌트. 번호는 `scripts/vocab/day-numbers.sql`(Day-순번, 01-03).

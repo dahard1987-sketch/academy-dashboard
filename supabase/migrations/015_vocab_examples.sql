@@ -12,3 +12,7 @@ alter table public.vocab_cards
   add constraint vocab_cards_senses_array check (senses is null or jsonb_typeof(senses) = 'array'),
   add constraint vocab_cards_examples_array check (examples is null or jsonb_typeof(examples) = 'array'),
   add constraint vocab_cards_related_array check (related is null or jsonb_typeof(related) = 'array');
+
+-- 학습 방식 "예문 빈칸 쓰기"(example): 예문의 굵은 부분을 쓴다
+alter table public.vocab_runs drop constraint if exists vocab_runs_mode_check,
+  add constraint vocab_runs_mode_check check (mode in ('flash', 'choice', 'typing', 'example'));

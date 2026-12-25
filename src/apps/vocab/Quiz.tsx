@@ -9,7 +9,7 @@ import { Speak } from "./Speak";
 type Props = { card: VocabCard; pool: VocabCard[]; dir: Dir; onAnswer: (ok: boolean) => void };
 
 /** 맞으면 잠깐 뒤 다음, 틀리면 정답을 보이고 Enter나 버튼으로 다음 */
-function useFeedback(onAnswer: (ok: boolean) => void) {
+export function useFeedback(onAnswer: (ok: boolean) => void) {
   const [ok, setOk] = useState<boolean | null>(null);
   const next = () => { if (ok !== null) onAnswer(ok); };
   useEffect(() => {
@@ -36,7 +36,7 @@ function Prompt({ card, dir }: { card: VocabCard; dir: Dir }) {
   );
 }
 
-function Wrong({ card, dir, onNext }: { card: VocabCard; dir: Dir; onNext: () => void }) {
+export function Wrong({ card, dir, onNext }: { card: VocabCard; dir: Dir; onNext: () => void }) {
   return (
     <div className="flex items-center gap-4 rounded-xl border-l-4 border-destructive bg-surface-100 p-4">
       <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-destructive text-white"><X size={18} strokeWidth={3} /></span>

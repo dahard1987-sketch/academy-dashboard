@@ -1,13 +1,13 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchAll, must, supabase, type Tables } from "@core";
 
-export type VocabCard = Pick<Tables<"vocab_cards">, "id" | "day_id" | "word" | "meaning" | "audio" | "sort">;
+export type VocabCard = Pick<Tables<"vocab_cards">, "id" | "day_id" | "word" | "meaning" | "audio" | "sort" | "examples">;
 export type VocabDay = Pick<Tables<"vocab_days">, "id" | "n" | "title" | "book_id"> & { vocab_books: { title: string } | null };
 export type CardState = Pick<Tables<"vocab_state">, "card_id" | "status" | "hard">;
 export type Run = Tables<"vocab_runs">;
 /** 학습 세트 = 범위 Day가 붙은 단어시험 */
 export type VocabSet = Pick<Tables<"word_tests">, "id" | "class_id" | "date" | "range"> & { days: VocabDay[] };
-export type Mode = "flash" | "choice" | "typing";
+export type Mode = "flash" | "choice" | "typing" | "example";
 export type Dir = "en" | "ko";
 export type Result = { card: string; known: boolean; hard: boolean };
 
@@ -55,7 +55,7 @@ export const useSet = (test: number, student: string) => useQuery({
     const { word_test_days, ...rest } = t;
     const days = daysOf(word_test_days);
     const order = new Map(days.map((d, i) => [d.id, i]));
-    const cards = (await fetchAll<VocabCard>((a, b) => supabase.from("vocab_cards").select("id,day_id,word,meaning,audio,sort")
+    const cards = (await fetchAll<VocabCard>((a, b) => supabase.from("vocab_cards").select("id,day_id,word,meaning,audio,sort,examples")
       .in("day_id", days.map((d) => d.id)).eq("active", true).order("id").range(a, b)))
       .sort((a, b) => order.get(a.day_id)! - order.get(b.day_id)! || a.sort - b.sort);
     const ids = new Set(cards.map((c) => c.id));

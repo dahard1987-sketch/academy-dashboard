@@ -82,4 +82,13 @@ export function choicesFor(c: VocabCard, pool: VocabCard[], dir: Dir, rand = Mat
   return shuffle([c, ...others], rand);
 }
 
-export const modeLabel: Record<Mode, string> = { flash: "낱말카드", choice: "객관식", typing: "쓰기" };
+export const modeLabel: Record<Mode, string> = { flash: "낱말카드", choice: "객관식", typing: "쓰기", example: "예문" };
+
+// --- 예문 빈칸 ---
+export type Seg = [number, string];
+export type Example = { en: Seg[]; ko: Seg[] };
+/** 빈칸으로 쓸 수 있는 예문: 굵은 부분이 있고 단어가 4개 이상(단어시험지와 같은 기준) */
+export const examplesOf = (c: VocabCard): Example[] =>
+  ((c.examples as Example[] | null) ?? []).filter((e) => e.en.some((s) => s[0]) && e.en.map((s) => s[1]).join(" ").trim().split(/\s+/).length >= 4);
+/** 빈칸 정답: 굵은 조각들을 이어서 */
+export const blankOf = (e: Example) => e.en.filter((s) => s[0]).map((s) => s[1].trim()).join(" ");
