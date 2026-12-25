@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Shuffle, Square } from "lucide-react";
+import { Square, X } from "lucide-react";
 import type { Mode, Result, Run, VocabCard } from "@features/vocab";
-import { examplesOf, flashSort, isDone, modeLabel, quizAnswer, shuffleQueue } from "./engine";
+import { examplesOf, flashSort, isDone, markMuted, quizAnswer } from "./engine";
 import { useRun } from "./useRun";
 import { Flash } from "./Flash";
 import { Choice, Typing } from "./Quiz";
 import { ExampleQuiz } from "./ExampleQuiz";
+import { hasAudio, ListenQuiz, muted } from "./ListenQuiz";
 
 /** 한 회차 풀이. 다 하거나 그만두면 onDone(결과) */
 export function Study({ run, cards, user, onDone, onExit, onConflict }: {
@@ -18,8 +19,9 @@ export function Study({ run, cards, user, onDone, onExit, onConflict }: {
   const alive = useMemo(() => new Set(cards.map((c) => c.id)), [cards]);
   const { state, update, finish, saveError, retry } = useRun(run, user, alive, onConflict);
   const [ending, setEnding] = useState(false);
+  const [quiet, setQuiet] = useState(() => muted());
   const mode = run.mode as Mode;
-  const dir = mode === "typing" || mode === "example" ? "ko" : (run.dir as "en" | "ko");
+  const dir = mode === "typing" || mode === "example" || mode === "listen" ? "ko" : (run.dir as "en" | "ko");
   const total = run.cards.length;
   const done = state.known.length;
   const card = byId.get(state.queue[0]);
@@ -45,24 +47,19 @@ export function Study({ run, cards, user, onDone, onExit, onConflict }: {
   }
 
   const answered = (ok: boolean) => update(quizAnswer(state, card.id, ok));
+  /** 듣기 회차인데 소리 없이 푼 카드: 단계가 덜 오른다 */
+  const silent = (ok: boolean) => update(quizAnswer(markMuted(state, card.id), card.id, ok));
+  const listen = mode === "listen" && !quiet && hasAudio(card);
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-2xl flex-col gap-6 py-2">
+    <div className="mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-2xl flex-col gap-6 pb-24 pt-2">
       <div className="flex items-center gap-3">
-        <button type="button" onClick={onExit} aria-label="세트로" className="inline-flex size-9 items-center justify-center rounded-lg text-foreground-light hover:bg-surface-200"><ArrowLeft size={18} /></button>
-        <span className="text-sm font-medium text-foreground">{modeLabel[mode]}</span>
+        <button type="button" onClick={onExit} aria-label="세트로" className="inline-flex size-10 items-center justify-center rounded-lg text-foreground-light hover:bg-surface-200"><X size={20} /></button>
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-300">
-          <div className="h-full rounded-full bg-success transition-[width] duration-300" style={{ width: `${(done / total) * 100}%` }} />
+          <div className="h-full rounded-full bg-brand transition-[width] duration-300" style={{ width: `${(done / total) * 100}%` }} />
         </div>
-        <span className="tabular text-sm text-foreground-light">{done}<span className="text-foreground-lighter">/{total}</span></span>
-        <button type="button" onClick={() => update(shuffleQueue(state))} aria-label="섞기" title="섞기" className="inline-flex size-9 items-center justify-center rounded-lg text-foreground-light hover:bg-surface-200"><Shuffle size={16} /></button>
-        <button type="button" onClick={() => void end()} aria-label="끝내기" title="끝내기" className="inline-flex size-9 items-center justify-center rounded-lg text-foreground-light hover:bg-surface-200"><Square size={15} /></button>
+        <span className="tabular text-sm font-bold text-foreground-light">{done}/{total}</span>
+        <button type="button" onClick={() => void end()} aria-label="끝내기" title="끝내기" className="inline-flex size-10 items-center justify-center rounded-lg text-foreground-lighter hover:bg-surface-200"><Square size={15} /></button>
       </div>
-      {mode === "flash" && (
-        <div className="flex gap-4 text-sm">
-          <span className="inline-flex items-center gap-1.5 text-destructive"><span className="tabular rounded-md border border-destructive/40 px-2 font-semibold">{Object.keys(state.misses).filter((id) => !state.known.includes(id)).length}</span>학습 중</span>
-          <span className="ml-auto inline-flex items-center gap-1.5 text-success">알고 있음<span className="tabular rounded-md border border-success/40 px-2 font-semibold">{done}</span></span>
-        </div>
-      )}
       {saveError && <button type="button" onClick={() => void retry()} className="self-start rounded-md border border-destructive/40 px-2 py-1 text-xs text-destructive">저장 안 됨</button>}
       <div className="flex flex-1 flex-col justify-center">
         {mode === "flash" && <Flash key={`${card.id}-${state.answered}`} card={card} dir={dir} onSort={(k) => update(flashSort(state, card.id, k))} />}
@@ -70,6 +67,8 @@ export function Study({ run, cards, user, onDone, onExit, onConflict }: {
         {mode === "typing" && <Typing key={`${card.id}-${state.answered}`} card={card} dir={dir} onAnswer={answered} />}
         {mode === "example" && (examplesOf(card).length ? <ExampleQuiz key={`${card.id}-${state.answered}`} card={card} onAnswer={answered} />
           : <Typing key={`${card.id}-${state.answered}`} card={card} dir="ko" onAnswer={answered} />)}
+        {mode === "listen" && (listen ? <ListenQuiz key={`${card.id}-${state.answered}`} card={card} onAnswer={answered} onMute={() => setQuiet(true)} />
+          : <Typing key={`${card.id}-${state.answered}-q`} card={card} dir="ko" onAnswer={silent} />)}
       </div>
     </div>
   );

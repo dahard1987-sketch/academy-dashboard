@@ -8,6 +8,7 @@ export type RunState = {
   misses: Record<string, number>; // 몰라요나 틀린 횟수(한 번이라도면 어려움)
   answered: number;  // 저장 간격 세기
   round: number;
+  muted?: string[];  // 듣기 회차에서 소리 없이 푼 카드
 };
 
 export const shuffle = <T,>(xs: T[], rand = Math.random) => {
@@ -36,6 +37,9 @@ export function quizAnswer(s: RunState, id: string, ok: boolean): RunState {
   return { ...s, queue: [...rest.slice(0, at), id, ...rest.slice(at)], misses: { ...s.misses, [id]: (s.misses[id] ?? 0) + 1 }, answered: s.answered + 1 };
 }
 
+/** 소리 없이 푼 카드 표시(듣기 회차) */
+export const markMuted = (s: RunState, id: string): RunState => (s.muted?.includes(id) ? s : { ...s, muted: [...(s.muted ?? []), id] });
+
 /** 셔플: 남은 카드만 섞는다(기록 유지) */
 export const shuffleQueue = (s: RunState): RunState => ({ ...s, queue: shuffle(s.queue) });
 
@@ -45,7 +49,7 @@ export const isDone = (s: RunState) => s.queue.length === 0 && s.later.length ==
 export function resultsOf(s: RunState, all: string[]): Result[] {
   const known = new Set(s.known);
   return all.filter((id) => known.has(id) || s.misses[id])
-    .map((id) => ({ card: id, known: known.has(id), hard: (s.misses[id] ?? 0) > 0 }));
+    .map((id) => ({ card: id, known: known.has(id), hard: (s.misses[id] ?? 0) > 0, ...(s.muted?.includes(id) ? { heard: false } : {}) }));
 }
 
 // --- 문제 만들기 ---
@@ -82,7 +86,7 @@ export function choicesFor(c: VocabCard, pool: VocabCard[], dir: Dir, rand = Mat
   return shuffle([c, ...others], rand);
 }
 
-export const modeLabel: Record<Mode, string> = { flash: "낱말카드", choice: "객관식", typing: "쓰기", example: "예문" };
+export const modeLabel: Record<Mode, string> = { flash: "낱말카드", choice: "객관식", typing: "쓰기", example: "예문", listen: "듣기" };
 
 // --- 예문 빈칸 ---
 export type Seg = [number, string];

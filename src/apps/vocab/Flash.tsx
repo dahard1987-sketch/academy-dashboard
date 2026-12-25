@@ -62,11 +62,11 @@ export function Flash({ card, dir, onSort }: { card: VocabCard; dir: Dir; onSort
       </div>
       <div className="grid grid-cols-2 gap-3">
         <button type="button" onClick={() => sort(false)}
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-default bg-surface-100 text-foreground transition-colors hover:border-destructive hover:text-destructive">
+          className="inline-flex h-14 items-center justify-center gap-2 rounded-xl border-2 border-default bg-surface-100 font-bold text-foreground transition-colors hover:border-destructive hover:text-destructive">
           <ArrowLeft size={18} />몰라요
         </button>
         <button type="button" onClick={() => sort(true)}
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-default bg-surface-100 text-foreground transition-colors hover:border-success hover:text-success">
+          className="inline-flex h-14 items-center justify-center gap-2 rounded-xl border-2 border-default bg-surface-100 font-bold text-foreground transition-colors hover:border-success hover:text-success">
           알아요<ArrowRight size={18} />
         </button>
       </div>

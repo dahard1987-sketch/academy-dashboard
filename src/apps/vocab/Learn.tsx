@@ -35,7 +35,7 @@ export function Learn({ test, student }: { test: number; student: string }) {
       onDone={(results) => { void refresh(); setView({ kind: "done", results, run: view.run }); }} />
   );
   if (view.kind === "done") return (
-    <Done results={view.results} cards={cards} total={view.run.cards.length} onBack={back}
+    <Done results={view.results} mode={view.run.mode as Mode} onBack={back}
       onRetry={(ids) => void start(view.run.mode as Mode, view.run.dir as Dir, ids)} />
   );
   return (

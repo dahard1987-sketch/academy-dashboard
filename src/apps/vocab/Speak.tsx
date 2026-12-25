@@ -1,15 +1,14 @@
 "use client";
 import { useRef } from "react";
 import { Volume2 } from "lucide-react";
-import { audioUrl, type VocabCard } from "@features/vocab";
+import { audioUrl, voicesOf, type VocabCard } from "@features/vocab";
 
-/** 음성 파일이 있는 카드만 스피커. 브라우저 기본 음성은 쓰지 않는다 */
-export function Speak({ card, voice = "f" }: { card: VocabCard; voice?: "m" | "f" }) {
+/** 음성 파일이 있는 카드만 스피커. 누를 때마다 있는 목소리 중 무작위. 브라우저 기본 음성은 쓰지 않는다 */
+export function Speak({ card }: { card: VocabCard }) {
   const el = useRef<HTMLAudioElement | null>(null);
-  const a = card.audio as Record<string, string> | null;
-  if (!a?.[voice]) return null;
+  if (!voicesOf(card).length) return null;
   const play = async () => {
-    const url = await audioUrl(card, voice);
+    const url = await audioUrl(card);
     if (!url) return;
     el.current?.pause();
     el.current = new Audio(url);

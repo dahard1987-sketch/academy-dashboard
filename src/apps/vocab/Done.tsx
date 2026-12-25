@@ -1,49 +1,32 @@
 "use client";
-import { ArrowLeft, RotateCcw } from "lucide-react";
-import type { Result, VocabCard } from "@features/vocab";
+import type { Mode, Result } from "@features/vocab";
+import { modeLabel } from "./engine";
+import { ModeIcon } from "./ModeIcon";
 
-/** 완료: 알고 있음 수, 어려웠던 단어, 틀린 것만 다시 */
-export function Done({ results, cards, total, onRetry, onBack }: {
-  results: Result[]; cards: VocabCard[]; total: number; onRetry: (ids: string[]) => void; onBack: () => void;
+/** 완료: 처음에 맞힌 수(다시 나와 맞힌 것은 빼고) / 푼 수, 한 번이라도 틀린 것만 다시, 세트 */
+export function Done({ results, mode, onRetry, onBack }: {
+  results: Result[]; mode: Mode; onRetry: (ids: string[]) => void; onBack: () => void;
 }) {
-  const byId = new Map(cards.map((c) => [c.id, c]));
-  const known = results.filter((r) => r.known).length;
-  const hard = results.filter((r) => r.hard || !r.known);
+  const first = results.filter((r) => r.known && !r.hard).length;
+  const again = results.filter((r) => r.hard || !r.known).map((r) => r.card);
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 py-6">
-      <div className="flex items-end gap-3">
-        <span className="tabular text-6xl font-semibold text-foreground">{known}</span>
-        <span className="tabular pb-2 text-xl text-foreground-lighter">/ {total}</span>
-      </div>
-      <div className="flex h-2 overflow-hidden rounded-full bg-surface-300">
-        <div className="bg-success" style={{ width: `${((known - hard.filter((r) => r.known).length) / total) * 100}%` }} />
-        <div className="bg-warning" style={{ width: `${(hard.filter((r) => r.known).length / total) * 100}%` }} />
-        <div className="bg-destructive" style={{ width: `${(hard.filter((r) => !r.known).length / total) * 100}%` }} />
-      </div>
-      {hard.length > 0 && (
-        <ul className="divide-y divide-border rounded-xl border border-default bg-surface-100">
-          {hard.map((r) => {
-            const c = byId.get(r.card);
-            return c && (
-              <li key={r.card} className="flex items-baseline gap-4 px-4 py-2.5">
-                <span className={r.known ? "size-2 shrink-0 rounded-full bg-warning" : "size-2 shrink-0 rounded-full bg-destructive"} />
-                <span lang="en" className="w-40 shrink-0 font-medium text-foreground">{c.word}</span>
-                <span className="min-w-0 text-sm text-foreground-light">{c.meaning}</span>
-              </li>
-            );
-          })}
-        </ul>
+    <div className="mx-auto flex min-h-[60dvh] w-full max-w-sm flex-col items-center justify-center gap-16 py-10">
+      {results.length > 0 && (
+        <div className="flex flex-col items-center gap-1">
+          <span className="tabular text-7xl font-extrabold text-foreground">{first}<span className="text-3xl font-semibold text-foreground-lighter">/{results.length}</span></span>
+          <span className="font-semibold text-foreground-light">{mode === "flash" ? "처음에 알아요" : "처음에 맞힘"}</span>
+        </div>
       )}
-      <div className="flex gap-3">
-        <button type="button" onClick={onBack} className="inline-flex h-12 items-center gap-2 rounded-lg border border-default bg-surface-100 px-5 text-foreground hover:bg-surface-200">
-          <ArrowLeft size={18} />세트
-        </button>
-        {hard.length > 0 && (
-          <button type="button" onClick={() => onRetry(hard.map((r) => r.card))} autoFocus
-            className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-brand px-5 text-white hover:bg-brand-hover">
-            <RotateCcw size={18} />틀린 것만 다시 <span className="tabular text-white/70">{hard.length}</span>
+      <div className="flex w-full flex-col gap-3">
+        {again.length > 0 && (
+          <button type="button" onClick={() => onRetry(again)} autoFocus
+            className="inline-flex h-14 items-center justify-center gap-2 rounded-xl bg-brand font-bold text-white hover:bg-brand-hover">
+            <ModeIcon mode={mode} />다시 {modeLabel[mode]}<span className="tabular">{again.length}</span>
           </button>
         )}
+        <button type="button" onClick={onBack} className="inline-flex h-14 items-center justify-center rounded-xl border border-default bg-surface-100 font-bold text-foreground-light hover:bg-surface-200">
+          세트
+        </button>
       </div>
     </div>
   );

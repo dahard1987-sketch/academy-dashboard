@@ -7,8 +7,9 @@
 - 테이블: vocab_books, vocab_days, vocab_cards(원래 단어 앱 id 유지, pron.ipa, audio{m,f}), word_test_days, vocab_state(학생x카드 learning|known, hard 누적), vocab_stars, vocab_runs(회차, state, version)
 - 쓰기는 RPC만: vocab_start, vocab_save(버전 다르면 40001), vocab_finish(재전송은 그대로), vocab_star. 직원 진도 vocab_class_progress
 - 채점은 브라우저(참고 기록). 몰라요나 오답이 한 번이라도 있으면 hard
+- 학습 부채(017): vocab_state.level 0에서 3(3이면 known), debt 0에서 2. 처음에 바로 맞히면 부채를 먼저 갚고 남는 만큼 단계가 오른다(듣기는 2, heard:false면 1, 그 밖 1). 처음에 틀리면 단계 -1, 부채 +1. 다시 나와 맞히면 변화 없음. 낱말카드는 부채를 못 갚고 부채 0일 때 단계 1까지만
 - 교재 단어는 저장소에 없다: `node scripts/vocab/import.mjs`(.local/vocab-export → seed.sql), `--fake`는 시험용 단어
-- 음성: 비공개 버킷 vocab-audio `<card>/<m|f>.mp3`. `scripts/vocab/tts.mjs gen|upload`(키는 .local/google-tts.env). 파일 없으면 스피커 없음
+- 음성: 비공개 버킷 vocab-audio, audio jsonb `{목소리: 경로}`(us-m, us-f, uk-m, uk-f). `scripts/vocab/tts.mjs gen|upload`(키는 .local/google-tts.env). 재생은 있는 목소리 중 무작위. 파일 없으면 스피커 없음
 
 ## 카드 자료 (015)
 - `vocab_cards.no`(교재 번호), `senses`(품사별 뜻), `examples`(예문, `[0|1, 글자]` 조각, 1은 문제 칸), `related`(관련어).

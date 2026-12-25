@@ -1329,6 +1329,8 @@ export type Database = {
           hard: boolean
           seen: number
           last_at: string
+          level: number
+          debt: number
         }
         Insert: {
           student_id: string
@@ -1337,6 +1339,8 @@ export type Database = {
           hard?: boolean
           seen?: number
           last_at?: string
+          level?: number
+          debt?: number
         }
         Update: {
           student_id?: string
@@ -1345,6 +1349,8 @@ export type Database = {
           hard?: boolean
           seen?: number
           last_at?: string
+          level?: number
+          debt?: number
         }
         Relationships: []
       }

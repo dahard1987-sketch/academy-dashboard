@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
-import { ArrowRight, Check, X } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { VocabCard } from "@features/vocab";
 import { blankOf, examplesOf, shuffle } from "./engine";
 import { checkForm } from "./forms";
-import { useFeedback } from "./Quiz";
+import { Continue, QCard, useFeedback } from "./Quiz";
 
 /** 예문 빈칸 쓰기: 우리말 해석(굵은 부분이 빈칸)을 보고 예문 속 빈칸에 바로 쓴다. 예문이 여럿이면 무작위 하나.
  *  같은 단어인데 형태만 다르면(operate / operated) "형태" 표시 후 한 번 더 고치게 한다. 고쳐서 맞히면 맞음 */
@@ -30,8 +30,9 @@ export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: (ok
   };
   let b = -1;
   return (
-    <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="flex flex-col gap-5">
-      <div className="flex min-h-40 flex-col justify-center gap-4 rounded-2xl border border-default bg-surface-100 p-8">
+    <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
+      <QCard card={card}>
+        <div className="flex min-h-40 flex-col justify-center gap-4 py-4">
         <p lang="en" className="text-2xl leading-[2.4] text-foreground">
           {ex.en.map(([bold, t], i) => {
             if (!bold) return <span key={i}>{t}</span>;
@@ -45,10 +46,10 @@ export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: (ok
                     onKeyDown={(e) => { if (e.key === "Enter" && k < blanks.length - 1) { e.preventDefault(); refs.current[k + 1]?.focus(); } }}
                     autoCapitalize="off" autoComplete="off" autoCorrect="off" spellCheck={false}
                     style={{ width: `${Math.max(word.length, 4) + 2}ch` }}
-                    className={clsx("mx-0.5 inline-block border-0 border-b-2 bg-transparent px-1 text-center font-semibold text-brand outline-none",
+                    className={clsx("mx-0.5 inline-block border-0 border-b-2 bg-transparent px-1 text-center font-semibold text-brand outline-none focus-visible:shadow-none",
                       form ? "border-warning" : "border-foreground-light focus:border-brand")} />
                 ) : (
-                  <span className={clsx("mx-0.5 inline-block border-b-2 px-1 text-center font-semibold", ok ? "border-success text-success" : "border-destructive text-destructive")}
+                  <span className={clsx("mx-0.5 inline-block rounded-md border-b-2 border-success px-1 text-center font-bold text-success", !ok && "bg-success/10")}
                     style={{ minWidth: `${Math.max(word.length, 4) + 2}ch` }}>{word}</span>
                 )}
                 {t.match(/\s*$/)![0]}
@@ -60,29 +61,21 @@ export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: (ok
           {ex.ko.map(([bold, t], i) => (bold ? <b key={i} className="font-semibold text-foreground">{t}</b> : <span key={i}>{t}</span>))}
         </p>
       </div>
-      <div className="flex min-h-14 items-center gap-3">
-        {form && ok === null && <>
-          <span className="inline-flex rounded-md bg-warning/15 px-2 py-1 text-sm font-medium text-warning">형태</span>
-          <Matched tried={tried} answer={blankOf(ex)} />
-        </>}
-        {ok === false && (
-          <span className="flex min-w-0 flex-1 items-center gap-3 text-lg">
-            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-destructive text-white"><X size={18} strokeWidth={3} /></span>
-            <span lang="en" className="line-through decoration-destructive/60 text-foreground-light">{text}</span>
-          </span>
-        )}
-        {ok === false ? (
-          <button type="button" onClick={next} autoFocus aria-label="다음"
-            className="ml-auto inline-flex h-12 items-center gap-2 rounded-lg bg-brand px-5 text-white hover:bg-brand-hover">
-            <ArrowRight size={18} /><kbd className="rounded border border-white/40 px-1.5 text-[11px] text-white/80">Enter</kbd>
-          </button>
-        ) : (
-          <button type="submit" disabled={ok !== null || !filled} aria-label="확인"
-            className="ml-auto inline-flex size-12 items-center justify-center rounded-lg bg-brand text-white hover:bg-brand-hover disabled:opacity-40">
-            {ok === true ? <Check size={20} /> : <ArrowRight size={20} />}
-          </button>
-        )}
-      </div>
+        <div className="flex min-h-14 items-center gap-3">
+          {form && ok === null && <>
+            <span className="inline-flex rounded-md bg-warning/15 px-2 py-1 text-sm font-bold text-warning">형태</span>
+            <Matched tried={tried} answer={blankOf(ex)} />
+          </>}
+          {ok === false && <span lang="en" className="text-lg text-foreground-lighter line-through">{text}</span>}
+          {ok === null && (
+            <button type="submit" disabled={!filled} aria-label="확인"
+              className="ml-auto inline-flex size-14 items-center justify-center rounded-xl bg-brand text-white hover:bg-brand-hover disabled:opacity-40">
+              <ArrowRight size={20} />
+            </button>
+          )}
+        </div>
+        {ok === false && <Continue onNext={next} />}
+      </QCard>
     </form>
   );
 }

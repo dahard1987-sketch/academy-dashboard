@@ -3,13 +3,14 @@ import { fetchAll, must, supabase, type Tables } from "@core";
 
 export type VocabCard = Pick<Tables<"vocab_cards">, "id" | "day_id" | "word" | "meaning" | "audio" | "sort" | "examples">;
 export type VocabDay = Pick<Tables<"vocab_days">, "id" | "n" | "title" | "book_id"> & { vocab_books: { title: string } | null };
-export type CardState = Pick<Tables<"vocab_state">, "card_id" | "status" | "hard">;
+export type CardState = Pick<Tables<"vocab_state">, "card_id" | "status" | "hard" | "level" | "debt">;
 export type Run = Tables<"vocab_runs">;
 /** 학습 세트 = 범위 Day가 붙은 단어시험 */
 export type VocabSet = Pick<Tables<"word_tests">, "id" | "class_id" | "date" | "range"> & { days: VocabDay[] };
-export type Mode = "flash" | "choice" | "typing" | "example";
+export type Mode = "flash" | "choice" | "typing" | "example" | "listen";
 export type Dir = "en" | "ko";
-export type Result = { card: string; known: boolean; hard: boolean };
+/** heard: 듣기 회차에서 소리를 듣고 풀었는지(못 들어요면 false, 단계가 덜 오른다) */
+export type Result = { card: string; known: boolean; hard: boolean; heard?: boolean };
 
 export const vocabKeys = {
   sets: (student: string) => ["student", student, "vocab", "sets"] as const,
@@ -59,7 +60,7 @@ export const useSet = (test: number, student: string) => useQuery({
       .in("day_id", days.map((d) => d.id)).eq("active", true).order("id").range(a, b)))
       .sort((a, b) => order.get(a.day_id)! - order.get(b.day_id)! || a.sort - b.sort);
     const ids = new Set(cards.map((c) => c.id));
-    const state = (await fetchAll<CardState>((a, b) => supabase.from("vocab_state").select("card_id,status,hard").eq("student_id", student).order("card_id").range(a, b))).filter((s) => ids.has(s.card_id));
+    const state = (await fetchAll<CardState>((a, b) => supabase.from("vocab_state").select("card_id,status,hard,level,debt").eq("student_id", student).order("card_id").range(a, b))).filter((s) => ids.has(s.card_id));
     const stars = must<{ card_id: string }[]>(await supabase.from("vocab_stars").select("card_id").eq("student_id", student)).map((s) => s.card_id).filter((id) => ids.has(id));
     const open = must<Run[]>(await supabase.from("vocab_runs").select("*").eq("student_id", student).eq("test_id", test).is("finished_at", null).order("started_at", { ascending: false }).limit(3));
     return { set: { ...rest, days } as VocabSet, cards, state, stars, open };
@@ -80,8 +81,12 @@ export const finishRun = (run: string, version: number, results: Result[], summa
 export const setStar = (card: string, on: boolean) => rpc<null>("vocab_star", { p_card: card, p_on: on });
 
 /** 음성 파일 주소(비공개 버킷, 1시간). 파일이 없으면 null */
-export async function audioUrl(card: VocabCard, voice: "m" | "f") {
-  const path = (card.audio as Record<string, string> | null)?.[voice];
+/** 카드에 있는 음성(미국 남녀, 영국 남녀) 중 하나 */
+export const voicesOf = (card: VocabCard) => Object.keys((card.audio as Record<string, string> | null) ?? {});
+export const randomVoice = (card: VocabCard) => { const v = voicesOf(card); return v[Math.floor(Math.random() * v.length)] ?? null; };
+/** voice를 안 주면 무작위 */
+export async function audioUrl(card: VocabCard, voice: string | null = randomVoice(card)) {
+  const path = voice ? (card.audio as Record<string, string> | null)?.[voice] : null;
   if (!path) return null;
   const { data } = await supabase.storage.from("vocab-audio").createSignedUrl(path, 3600);
   return data?.signedUrl ?? null;
