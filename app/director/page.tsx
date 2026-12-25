@@ -71,7 +71,7 @@ function Overview() {
           {loading ? <Skeleton /> : (
             <div className="space-y-2">
               {missingAtt.length > 0 && (
-                <Admonition type="warning" title={`오늘 출결 미완료 ${missingAtt.length}개 반`}>{missingAtt.map((c, i) => <Fragment key={c.id}>{i > 0 && ", "}<ClassLink c={c} /></Fragment>)}</Admonition>
+                <Admonition type="warning" title={`오늘 출결 미완료 ${missingAtt.length}개 반`}>{missingAtt.map((c, i) => <Fragment key={c.id}>{i > 0 && ", "}<ClassLink c={c} tab="attendance" /></Fragment>)}</Admonition>
               )}
               {leaving.length > 0 && (
                 <Admonition type="note" title={`퇴원 예정 · 반 이동 ${leaving.length}명`} actions={<Link href={to.placement()} className={buttonClass("default", "tiny")}>반 편성</Link>}>

@@ -66,10 +66,10 @@ function Row({ u }: { u: Upcoming }) {
   return (
     <tr className={clsx(d < 0 && "text-foreground-lighter")}>
       <td className="tabular whitespace-nowrap">
-        {mdLabel(u.date)}
+        <Link href={to.class(u.class_id, { tab: "words", test: u.test_id })} prefetch={false} className="hover:underline">{mdLabel(u.date)}</Link>
         {d >= 0 && d <= 7 && <Badge tone={d <= 2 ? "warning" : "default"} className="ml-2">{d === 0 ? "오늘" : `D-${d}`}</Badge>}
       </td>
-      <td><ClassLink c={{ id: u.class_id, name: u.class_name }} tab="words" /></td>
+      <td><ClassLink c={{ id: u.class_id, name: u.class_name }} /></td>
       <td>
         {u.days ? (
           <span className="flex items-baseline gap-2">
@@ -77,7 +77,7 @@ function Row({ u }: { u: Upcoming }) {
             <span className="truncate text-xs text-foreground-lighter">{u.book_title}</span>
           </span>
         ) : (
-          <ClassLink c={{ id: u.class_id, name: u.class_name }} tab="words"><Badge tone="warning">범위 없음</Badge></ClassLink>
+          <Link href={to.class(u.class_id, { tab: "words", test: u.test_id })} prefetch={false}><Badge tone="warning">범위 없음</Badge></Link>
         )}
       </td>
       <td>
