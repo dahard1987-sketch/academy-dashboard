@@ -4,6 +4,8 @@ import { fetchAll, supabase, type Tables } from "@core";
 export type Account = Pick<Tables<"profiles">, "user_id" | "login_id" | "role" | "display_name" | "student_id" | "teacher_id">;
 
 const RANK = ["director", "teacher", "student", "parent"];
+/** 사람이 아닌 연동용 계정(독서 기록 자동 연동). 초기화하면 연동이 끊긴다 */
+const HIDDEN = new Set(["bookr-sync"]);
 
 /** 모든 계정(원장 화면). 역할 순서, 그 안에서 아이디 순 */
 export const useAccounts = () =>
@@ -11,7 +13,7 @@ export const useAccounts = () =>
     queryKey: ["accounts"],
     queryFn: () => fetchAll<Account>((a, b) => supabase.from("profiles")
       .select("user_id,login_id,role,display_name,student_id,teacher_id").order("login_id").range(a, b))
-      .then((r) => r.sort((x, y) => RANK.indexOf(x.role) - RANK.indexOf(y.role))),
+      .then((r) => r.filter((x) => !HIDDEN.has(x.login_id)).sort((x, y) => RANK.indexOf(x.role) - RANK.indexOf(y.role))),
   });
 
 export const MIN_PW = 6;
