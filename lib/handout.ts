@@ -220,6 +220,8 @@ export function testParts(raw: string): { label: string | null; range: string }[
 
 export function buildHandout(input: {
   cls: ClassRow; month: string; slots: HSlot[]; items: LessonItem[]; tests: WordTest[]; events: CalEvent[]; teachers: Teacher[];
+  /** 지난달 수업 중 숙제 마감이 이번 달인 것 */
+  carry?: LessonItem[];
 }): Handout {
   const { cls, month, items, tests, events, teachers } = input;
   const { from, to } = monthRange(month);
@@ -313,6 +315,16 @@ export function buildHandout(input: {
       if (!l.due && l.subj !== "x") l.due = nextClass(r.date, l.subj);
       homework.push({ due: l.due ?? r.date, from: r.date, subj: l.subj, label: l.label || "기타", teacher: l.teacher, teacherIdx: l.teacherIdx, text: l.homework, unit: trackerUnit(l) });
     }));
+  }
+  for (const it of input.carry ?? []) {
+    if (!it.homework || !it.homework_due || it.homework_due < from || it.homework_due > to) continue;
+    const fromCourse = it.course ? subjectOf(it.course) : "x";
+    const subj = fromCourse !== "x" ? fromCourse : subjectOf(it.progress ?? "");
+    const text = tidyHomework(it.homework);
+    if (!text) continue;
+    const { title, sub } = lessonText(it.progress ?? it.course ?? "");
+    const l: HLesson = { id: it.id, subj, label: SUBJ_LABEL[subj], text: title, sub, teacher: null, teacherIdx: -1, room: null, homework: text, due: it.homework_due };
+    homework.push({ due: it.homework_due, from: it.date, subj, label: l.label || "기타", teacher: null, teacherIdx: -1, text, unit: trackerUnit(l) });
   }
   homework.sort((a, b) => a.due.localeCompare(b.due) || a.from.localeCompare(b.from));
 

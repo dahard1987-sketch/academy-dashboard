@@ -55,14 +55,15 @@ function HandoutView() {
     const c = b?.classes.find((x) => x.id === classId);
     if (!b || !c) return { data: null, error: null };
     const { from, to } = monthRange(month);
-    const [sl, it, wt, ev, en] = await Promise.all([
+    const [sl, it, wt, ev, en, prev] = await Promise.all([
       listHandoutSlots(c.id),
       listLessonsInRange(c.id, from, to),
       listWordTestsInRange(c.id, from, to),
       listHandoutEvents(from, addDays(to, 21)),
       listHandoutEnrollments(c.id),
+      listLessonsInRange(c.id, addDays(from, -35), addDays(from, -1)),
     ]);
-    const err = sl.error ?? it.error ?? wt.error ?? ev.error ?? en.error;
+    const err = sl.error ?? it.error ?? wt.error ?? ev.error ?? en.error ?? prev.error;
     if (err) return { data: null, error: err };
     const slots: HSlot[] = (sl.data ?? []).map((s) => {
       const r = s as unknown as { weekday: number; start_time: string; end_time: string; teacher_id: string | null; room_id: string | null; courses: { name: string; textbook: string | null } | null };
@@ -74,7 +75,7 @@ function HandoutView() {
       .map((r) => (r as unknown as { students: TStudent & { status: string } | null }).students)
       .filter((x): x is TStudent & { status: string } => !!x && !["leaving", "on_leave"].includes(x.status))
       .sort((a, b) => (a.name_en ?? a.name_ko).localeCompare(b.name_en ?? b.name_ko));
-    const h = buildHandout({ cls: c, month, slots, items: it.data ?? [], tests: wt.data ?? [], events: ev.data ?? [], teachers: b.teachers });
+    const h = buildHandout({ cls: c, month, slots, items: it.data ?? [], tests: wt.data ?? [], events: ev.data ?? [], teachers: b.teachers, carry: prev.data ?? [] });
     return { data: { h, students, items: it.data ?? [] }, error: null };
   }, [base, classId, month]);
 
