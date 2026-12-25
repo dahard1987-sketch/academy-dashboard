@@ -15,6 +15,7 @@ import { readingStat } from "@features/reading";
 import { StudentWords } from "@features/words";
 import { useNowMin } from "@/lib/useNow";
 import type { Profile } from "@/lib/session";
+import { currentTermId } from "@core";
 
 export function StudentHome({ me }: { me: Profile }) {
   const kids = useQuery<Student[]>(() => supabase.from("students").select("*").order("id").returns<Student[]>(), [me.user_id]);
@@ -39,7 +40,7 @@ function Detail({ s }: { s: Student }) {
   const base = useBase();
   const nowMin = useNowMin();
   const t = today();
-  const enr = useQuery<{ class_id: string }[]>(() => supabase.from("enrollments").select("class_id").eq("student_id", s.id), [s.id]);
+  const enr = useQuery<{ class_id: string }[]>(() => supabase.from("enrollments").select("class_id,classes!inner(term_id)").eq("student_id", s.id).eq("classes.term_id", currentTermId()), [s.id]);
   const cids = (enr.data ?? []).map((e) => e.class_id);
   const slots = useQuery<Slot[]>(() => supabase.from("timetable_slots").select(SLOT_SELECT).in("class_id", cids).returns<Slot[]>(), [cids.join()]);
   const credits = useCredits(s.id);

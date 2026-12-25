@@ -1,4 +1,4 @@
-import { addDays, must, supabase } from "@core";
+import { addDays, currentTermId, must, supabase } from "@core";
 import type { ClassRow, HomeworkRecord, LessonItem } from "@/lib/data";
 import { fetchSchedule, type Completion, type PersonalHw } from "./api";
 import { homeworkDays, type HwCheck } from "./occurrences";
@@ -13,7 +13,7 @@ export type StudentHw = { kind: "lesson" | "class" | "personal"; id: number; dat
 export async function fetchStudentHomework(id: string, t: string): Promise<StudentHw[]> {
   const from = addDays(t, -14), to = addDays(t, 14);
   const [enr, own] = await Promise.all([
-    supabase.from("enrollments").select("classes(id,name,days)").eq("student_id", id),
+    supabase.from("enrollments").select("classes!inner(id,name,days,term_id)").eq("student_id", id).eq("classes.term_id", currentTermId()),
     supabase.from("student_homework").select("*").eq("student_id", id)
       .or(`done.eq.false,and(due_date.gte.${from},due_date.lte.${to}),and(due_date.is.null,done_at.gte.${from})`).order("id"),
   ]);

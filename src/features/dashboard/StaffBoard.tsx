@@ -2,7 +2,7 @@
 import Link from "next/link";
 import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
-import { hhmm, supabase, to, toMin, today, useNowMin, weekdayOf } from "@core";
+import { currentTermId, hhmm, supabase, to, toMin, today, useNowMin, weekdayOf } from "@core";
 
 type T = { id: string; name: string; honorific?: string | null };
 type R = { id: string; name: string };
@@ -13,7 +13,7 @@ function useTodaySlots(wd: number) {
   return useQuery({
     queryKey: ["dashboard", "staff-slots", wd],
     queryFn: async () => {
-      const { data, error } = await supabase.from("timetable_slots").select("teacher_id,room_id,class_id,start_time,end_time").eq("weekday", wd);
+      const { data, error } = await supabase.from("timetable_slots").select("teacher_id,room_id,class_id,start_time,end_time,classes!inner(term_id)").eq("weekday", wd).eq("classes.term_id", currentTermId());
       if (error) throw error;
       return (data ?? []) as S[];
     },

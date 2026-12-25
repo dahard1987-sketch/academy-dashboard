@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { insertOnce, must, supabase, type InsertResult, type Sent, type Tables } from "@core";
+import { currentTermId, insertOnce, must, supabase, type InsertResult, type Sent, type Tables } from "@core";
 import { classKeys } from "@entities/class";
 
 export type Slot = Pick<Tables<"timetable_slots">, "id" | "class_id" | "weekday" | "start_time" | "end_time" | "course_id" | "teacher_id" | "room_id"> & {
@@ -11,12 +11,15 @@ export type SlotForm = { class_id: string; weekday: number; start_time: string; 
 const SELECT = "id,class_id,weekday,start_time,end_time,course_id,teacher_id,room_id,courses(name)";
 export const slotKeys = { all: ["timetable_slots"] as const };
 
-/** 전체 시간표(수백 행). 화면마다 걸러 쓴다 */
-export const useSlots = () =>
-  useQuery({
-    queryKey: slotKeys.all,
-    queryFn: async () => must<Slot[]>(await supabase.from("timetable_slots").select(SELECT).order("weekday").order("start_time").order("id")),
+/** 한 학기(기본 오늘 학기)의 시간표(수백 행). 화면마다 걸러 쓴다 */
+export const useSlots = (term?: string) => {
+  const t = term ?? currentTermId();
+  return useQuery({
+    queryKey: [...slotKeys.all, t],
+    queryFn: async () => must<Slot[]>(await supabase.from("timetable_slots").select(`${SELECT},classes!inner(term_id)`)
+      .eq("classes.term_id", t).order("weekday").order("start_time").order("id")),
   });
+};
 
 export const formOf = (s: Slot): SlotForm => ({
   class_id: s.class_id, weekday: s.weekday, start_time: s.start_time.slice(0, 5), end_time: s.end_time.slice(0, 5),

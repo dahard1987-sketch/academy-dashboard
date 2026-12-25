@@ -11,15 +11,15 @@ import { formOf, useSlotActions, useSlots, type Slot, type SlotForm } from "./ap
 export type EditTarget = { slot: Slot } | { init: SlotForm };
 
 /** 수업 추가와 수정. 입력은 패널을 닫아도 남고, 실패하면 그대로 남는다. 같은 교실이 겹쳐도 저장한다 */
-export function SlotEditor({ target, onClose }: { target?: EditTarget; onClose: () => void }) {
+export function SlotEditor({ term, target, onClose }: { term?: string; target?: EditTarget; onClose: () => void }) {
   if (!target) return null;
   const slot = "slot" in target ? target.slot : undefined;
-  return <Editor key={slot?.id ?? "new"} slot={slot} init={slot ? formOf(slot) : (target as { init: SlotForm }).init} onClose={onClose} />;
+  return <Editor key={slot?.id ?? "new"} slot={slot} init={slot ? formOf(slot) : (target as { init: SlotForm }).init} term={term} onClose={onClose} />;
 }
 
-function Editor({ slot, init, onClose }: { slot?: Slot; init: SlotForm; onClose: () => void }) {
-  const base = useBase();
-  const all = useSlots().data ?? [];
+function Editor({ slot, init, term, onClose }: { slot?: Slot; init: SlotForm; term?: string; onClose: () => void }) {
+  const base = useBase(term);
+  const all = useSlots(term).data ?? [];
   const act = useSlotActions();
   const [del, setDel] = useState<{ busy?: boolean; error?: string }>({});
   // 수정 초안은 그 행의 지금 값에 묶는다. 그사이 다른 사람이 고쳤으면 새 값에서 다시 시작해 덮어쓰지 않는다

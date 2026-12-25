@@ -1,6 +1,6 @@
 // 종 화면 데이터. 설정은 bell_save(리비전 비교)로만 저장한다. 기기 통신은 Edge Function bell-sync가 따로 한다.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase, type Tables } from "@core";
+import { currentTermId, supabase, type Tables } from "@core";
 import type { BellConfig } from "./types.ts";
 import type { Slot } from "./timetable.ts";
 
@@ -34,7 +34,7 @@ async function fetchBase() {
   const [config, rooms, slots] = await Promise.all([
     fetchConfig(),
     supabase.from("rooms").select("id, name").order("id"),
-    supabase.from("timetable_slots").select("weekday, start_time, end_time, room_id").not("room_id", "is", null),
+    supabase.from("timetable_slots").select("weekday, start_time, end_time, room_id, classes!inner(term_id)").not("room_id", "is", null).eq("classes.term_id", currentTermId()),
   ]);
   return { ...config, rooms: ok(rooms) as Room[], slots: ok(slots) as Slot[] };
 }

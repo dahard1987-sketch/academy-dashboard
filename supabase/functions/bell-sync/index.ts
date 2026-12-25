@@ -6,6 +6,12 @@ import { handleFirmware, handleSound, handleSync, HttpError, type Command, type 
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const ms = (t: string | null) => (t ? Date.parse(t) : null);
+// 오늘(서울) 학기. src/core/term.ts의 termIdOf와 같은 규칙(봄 3-5, 여름 6-8, 가을 9-11, 겨울 12-2)
+const termNow = () => {
+  const d = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+  const y = Number(d.slice(0, 4)), m = Number(d.slice(5, 7));
+  return m <= 2 ? `${y - 1}-winter` : m === 12 ? `${y}-winter` : `${y}-${m <= 5 ? "spring" : m <= 8 ? "summer" : "fall"}`;
+};
 const must = <T>({ data, error }: { data: T; error: unknown }) => { if (error) throw error; return data; };
 
 const store: Store = {
@@ -28,7 +34,9 @@ const store: Store = {
     return must(await db.from("bell_config").select("data").eq("id", 1).maybeSingle())?.data ?? null;
   },
   async slots() {
-    return must(await db.from("timetable_slots").select("weekday, start_time, end_time, room_id").not("room_id", "is", null)) ?? [];
+    const rows = must(await db.from("timetable_slots").select("weekday, start_time, end_time, room_id, classes!inner(term_id)")
+      .not("room_id", "is", null).eq("classes.term_id", termNow())) ?? [];
+    return rows.map(({ classes: _c, ...s }) => s);
   },
   async sounds() {
     return must(await db.from("bell_sounds").select("id, audio_hash, audio_size")) ?? [];

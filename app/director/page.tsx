@@ -17,7 +17,7 @@ function Overview() {
   const t = today();
   const since = addDays(t, -13);
   const students = useQuery<Student[]>(() => supabase.from("students").select("*").returns<Student[]>(), []);
-  const enroll = useQuery<{ class_id: string; student_id: string }[]>(() => supabase.from("enrollments").select("class_id,student_id"), []);
+  const enroll = useQuery<{ class_id: string; student_id: string; is_homeroom: boolean }[]>(() => supabase.from("enrollments").select("class_id,student_id,is_homeroom"), []);
   const att = useQuery<Attendance[]>(() => supabase.from("attendance").select("*").gte("date", since).returns<Attendance[]>(), [since]);
   const ws = startOfWeek(t);
   const events = useQuery<CalEvent[]>(() => supabase.from("calendar_events").select("*").lte("start_date", addDays(ws, 13)).gte("end_date", t)
@@ -37,6 +37,8 @@ function Overview() {
   const leaving = (students.data ?? []).filter((s) => s.status === "leaving" || s.status === "moving");
   const teacherName = (id: string | null) => base?.teachers.find((x) => x.id === id)?.name ?? "-";
   const className = (id: string | null) => base?.classes.find((x) => x.id === id)?.name ?? "-";
+  // 지금 학기 담임반(없으면 지금 학기 아무 반)
+  const homeroomOf = (sid: string) => { const mine = (enroll.data ?? []).filter((e) => e.student_id === sid && base?.classes.some((c) => c.id === e.class_id)); return (mine.find((e) => e.is_homeroom) ?? mine[0])?.class_id ?? null; };
 
   return (
     <>
@@ -64,7 +66,7 @@ function Overview() {
               )}
               {leaving.length > 0 && (
                 <Admonition type="note" title={`퇴원 예정 · 반 이동 ${leaving.length}명`} actions={<Link href="/director/classes" className={buttonClass("default", "tiny")}>반 편성</Link>}>
-                  {leaving.map((s) => `${s.name_ko}(${STATUS_LABEL[s.status]}, ${className(s.homeroom_class_id)})`).join(", ")}
+                  {leaving.map((s) => `${s.name_ko}(${STATUS_LABEL[s.status]}, ${className(homeroomOf(s.id))})`).join(", ")}
                 </Admonition>
               )}
               {missingAtt.length === 0 && leaving.length === 0 && <p className="text-sm text-foreground-lighter">없음</p>}

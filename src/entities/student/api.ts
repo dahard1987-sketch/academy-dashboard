@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@core";
+import { currentTermId, supabase } from "@core";
 import type { Attendance, CreditEvent, ReadingLog, Student } from "@/lib/data";
 
 export type ClassRef = { id: string; name: string };
@@ -14,7 +14,7 @@ export const useStudent = (id: string) => useQuery({
   queryFn: async () => {
     const [s, e] = await Promise.all([
       supabase.from("students").select("*").eq("id", id).maybeSingle(),
-      supabase.from("enrollments").select("classes(id,name)").eq("student_id", id),
+      supabase.from("enrollments").select("classes!inner(id,name,term_id)").eq("student_id", id).eq("classes.term_id", currentTermId()),
     ]);
     const student = must(s) as Student | null;
     return student && { student, classes: (must(e) as { classes: ClassRef | null }[]).map((x) => x.classes).filter((c): c is ClassRef => !!c) };
@@ -42,4 +42,16 @@ export async function setStudentStatus(id: string, status: Student["status"]) {
 export const useReading = (id: string) => useQuery({
   queryKey: key(id, "reading"),
   queryFn: async () => must(await supabase.from("reading_logs").select("*").eq("student_id", id).order("recorded_on", { ascending: false }).order("created_at", { ascending: false }).order("id", { ascending: false })) as ReadingLog[],
+});
+
+/** 학기별 수강 반 이력(최근부터). 끝은 반 학기 끝을 넘지 않는다 */
+export type ClassStint = { id: number; class_id: string; name: string; term_id: string; started_at: string; ended_at: string | null };
+export const useClassHistory = (id: string) => useQuery({
+  queryKey: key(id, "class-history"),
+  queryFn: async () => {
+    const rows = must(await supabase.from("enrollment_history").select("id,class_id,started_at,ended_at,classes(name,term_id)")
+      .eq("student_id", id).order("started_at", { ascending: false }).order("id", { ascending: false })) as
+      { id: number; class_id: string; started_at: string; ended_at: string | null; classes: { name: string; term_id: string } | null }[];
+    return rows.map(({ classes, ...r }): ClassStint => ({ ...r, name: classes?.name ?? r.class_id, term_id: classes?.term_id ?? "" }));
+  },
 });

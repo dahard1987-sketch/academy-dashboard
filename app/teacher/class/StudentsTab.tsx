@@ -38,7 +38,7 @@ export function StudentsTab({ cls, students, reload }: TabProps & { reload: () =
           const d = draft<{ status?: StudentStatus }>(key(s.id));
           return (
           <tr key={s.id} className="group">
-            <Td className="text-foreground"><StudentLink s={s} />{s.homeroom_class_id && s.homeroom_class_id !== cls.id && <Badge className="ml-2">타 담임반</Badge>}</Td>
+            <Td className="text-foreground"><StudentLink s={s} />{s.homeroom_class_id !== cls.id && <Badge className="ml-2">타 담임반</Badge>}</Td>
             <Td>{s.name_en ?? "-"}</Td>
             <Td>{s.grade ?? "-"}</Td>
             <Td>{s.school ?? "-"}</Td>

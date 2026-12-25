@@ -2,9 +2,9 @@
 import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import clsx from "clsx";
-import { useNowMin } from "@core";
+import { currentTermId, useNowMin } from "@core";
 import { LoadError, WeekGrid, weekDays } from "@ui";
-import { ClassPeek } from "@entities/class";
+import { ClassPeek, TermPicker } from "@entities/class";
 import { Skeleton } from "@/components/common";
 import { Button, Card, PageContainer, PageHeader, PageSection, Select } from "@/components/ui";
 import { useBase } from "@/lib/data";
@@ -15,9 +15,10 @@ export type ScheduleFilter = { kind: "teacher" | "class" | "room"; id: string };
 
 /** 시간표: 선생님, 반, 교실로 걸러 보고 고친다 */
 export function ScheduleBoard({ initial, myTeacher }: { initial: ScheduleFilter; myTeacher: string }) {
-  const base = useBase();
+  const [term, setTerm] = useState(currentTermId);
+  const base = useBase(term);
   const nowMin = useNowMin();
-  const q = useSlots();
+  const q = useSlots(term);
   const [filter, setFilter] = useState(initial);
   const [edit, setEdit] = useState<EditTarget>();
   const [peek, setPeek] = useState<Slot>();
@@ -43,6 +44,7 @@ export function ScheduleBoard({ initial, myTeacher }: { initial: ScheduleFilter;
     <>
       <PageHeader title="시간표" actions={<Button variant="primary" onClick={create}><Plus />수업 추가</Button>}>
         <div className="-mb-px flex flex-wrap items-end gap-3 pb-4">
+          <TermPicker value={term} onChange={(t) => { setTerm(t); setFilter((f) => (f.kind === "class" ? { ...f, id: "" } : f)); }} />
           <div className="inline-flex overflow-hidden rounded-md border border-border-strong">
             {(["teacher", "class", "room"] as const).map((k) => (
               <button key={k} onClick={() => setFilter({ kind: k, id: k === "teacher" ? myTeacher : "" })}
@@ -65,14 +67,14 @@ export function ScheduleBoard({ initial, myTeacher }: { initial: ScheduleFilter;
             {q.error && !q.data ? <LoadError onRetry={() => void q.refetch()} />
               : q.isPending || !base ? <Skeleton rows={6} />
               : <WeekGrid slots={slots} days={weekDays(slots)} label={label} onSelect={setPeek} onEdit={(s) => setEdit({ slot: s })}
-                  selectedId={edit && "slot" in edit ? edit.slot.id : peek?.id} nowMin={nowMin} />}
+                  selectedId={edit && "slot" in edit ? edit.slot.id : peek?.id} nowMin={term === currentTermId() ? nowMin : undefined} />}
           </Card>
         </PageSection>
       </PageContainer>
 
       <ClassPeek classId={peek?.class_id} focusSlot={peek?.id} onClose={() => setPeek(undefined)}
         onEdit={(id) => { const s = q.data?.find((x) => x.id === id); if (s) setEdit({ slot: s }); }} />
-      <SlotEditor target={edit} onClose={() => setEdit(undefined)} />
+      <SlotEditor term={term} target={edit} onClose={() => setEdit(undefined)} />
     </>
   );
 }

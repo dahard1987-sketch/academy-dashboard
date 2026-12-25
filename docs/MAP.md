@@ -1,6 +1,6 @@
 # MAP — 모듈 · 파일 · 테이블 · 라우트
 
-현재 단계: **순서 4 완료, 배포** (시간표, 교실 `/r`, 선생님 `/t`, 같은 교실 동시 사용). 다음: 순서 5. 계획 `docs/PLAN-modular.md` §5.0.
+현재 단계: **학기와 교재 이력 완료(011)** (순서 4 다음에 먼저 함). 다음: 순서 5. 계획 `docs/PLAN-modular.md` §5.0.
 
 ## src/core (완료)
 | 파일 | 내용 |
@@ -8,7 +8,8 @@
 | `supabase.ts` | 클라이언트, `loginEmail` (env `NEXT_PUBLIC_SUPABASE_URL/KEY`로 로컬 DB 전환) |
 | `session.ts` | `useProfile`, `loadProfile`, `signOut`, `homeOf`, `Role` |
 | `date.ts` | `iso` `parseISO` `addDays` `today` `mdLabel` `startOfWeek` `hhmm` `toMin` `fmtMin` `useNowMin` `DAY_LABEL` |
-| `links.ts` | `to.student/class/teacher/room/course/term/day/bell`, `peekParam`, `parsePeek` |
+| `links.ts` | `to.student/class/teacher/room/course/term/day/bell/books`, `peekParam`, `parsePeek` |
+| `term.ts` | 학기(봄 3-5, 여름 6-8, 가을 9-11, 겨울 12-2, 서울 날짜) `termIdOf` `termRange`(끝 제외) `termName` `currentTermId` `termShift` `overlapsTerm`. DB `private.term_id_of`와 같은 규칙 |
 | `query.tsx` | `queryClient`, `QueryProvider`(ThemeProvider 안), 옛 `useQuery` 래퍼 |
 | `drafts.ts` | `saveDraft`(바로 보냄, 실패하면 남김) `holdDraft`(보관만) `getDraft` `draftKeys` `dropDraft` `dropDrafts` `useDrafts` |
 | `formDraft.ts` | `useFormDraft` 저장 버튼이 있는 추가 폼. 탭을 옮겨도 입력 유지, 보내는 동안 잠금 |
@@ -30,7 +31,9 @@
 | `src/features/notes` | 상담 기록, 연락처 | `/teacher/class?tab=notes`, `/s?tab=notes` |
 | `src/features/timetable` | 시간표 편집, 강의실 점유, 선생님이나 교실 하나의 주간 시간표 | `/teacher/schedule?teacher=&class=&room=`, `/director/rooms`, `/t`, `/r` |
 | `src/entities/teacher`, `src/entities/room` | `TeacherLink` `RoomLink`(바로 화면 이동), 기본 정보 | `/t?id=` (`app/t/page.tsx`), `/r?id=` (`app/r/page.tsx`) |
-| `src/entities/class` | `ClassPeek`, `ClassLink` | |
+| `src/entities/class` | `ClassPeek`, `ClassLink`, `TermPicker`, `ClassTermNav`(학기, 이전, 다음 반, 교재), `useTerms`, `createNextTerm` | |
+| `src/features/roster` | 반 명단 바꾸기, 새 학기 편성(`Placement`) | `/director/classes` |
+| `src/features/textbooks` | 교재 사용 이력(반, 옛 반 이름, 개인) | `/books?term=&class=&student=&teacher=` |
 | `src/ui` | `LoadError` `SaveFailed` `WeekGrid` `DayStrip` `pack` `tintOf` `dotOf` `weekDays` (새 공용 부품은 여기에) | |
 | `app/PeekHost.tsx` | 모든 화면 위의 옆 패널 | `&peek=student:ID` |
 
@@ -41,18 +44,25 @@
 | `…/class/StudentsTab.tsx` | students, credit_events | tab=students | `entities/class` 탭 |
 | `app/teacher/page.tsx` | 10개(오늘 수업 집계) | `/teacher` | 화면 껍데기 + 각 모듈 api |
 | `app/director/page.tsx` | attendance, calendar_events, enrollments, students | `/director` | 운영 개요 |
-| `app/director/classes/page.tsx` | enrollments, students | `/director/classes` | 반 편성 (P4 학기) |
+| `app/director/classes/page.tsx` | (`features/roster`) | `/director/classes` | 반 편성, 학기 선택, 다음 학기 만들기 |
 | `app/calendar/page.tsx` | calendar_events | `/calendar` | `features/calendar` |
 | `app/print/handout/page.tsx` + `lib/handout.ts`(374줄) + `components/print/*` | lesson_items, word_tests, timetable_slots, enrollments, calendar_events | `/print/handout?class=&month=&doc=` | `features/handout` (분할) |
 | `components/StudentHome.tsx` | 7개 | `/student`, `/parent` | `entities/student` |
 | `components/{AppShell,ui/*,common}` | — | — | `src/ui` |
-| `lib/data.ts` | classes, teachers, rooms (`useBase`) | — | 타입·라벨 → 각 entities, `useBase` → entities api |
+| `lib/data.ts` | classes, teachers, rooms (`useBase(term)` 그 학기 반만, `useBaseFor(classId)`) | — | 타입·라벨 → 각 entities, `useBase` → entities api |
 | `lib/{supabase,session,useNow}.ts` | — | — | `@core` 재노출(P1에서 삭제) |
 
 ## 새 모듈
 | 모듈 | 테이블 | 라우트 | 비고 |
 |---|---|---|---|
 | `features/bell` | bell_config, bell_config_history, bell_devices, bell_commands (읽기: rooms, timetable_slots) | `/bell` | 교실 종. 기기 통신 `supabase/functions/bell-sync`, 펌웨어 `firmware/SchoolBell`, 시험 `npm run test:bell` |
+
+## 학기 (011)
+- 반은 학기에 속한다(`classes.term_id`, `prev_class_id`). 현재 학기는 서울 날짜로 정한다. "지금 반" 조회(반 목록, 시간표, 종, 학생 홈, 학생 숙제, 단어, 선생님 홈)는 현재 학기 반만.
+- `enrollments`는 반 명단 그대로(+`is_homeroom`, 학생마다 학기별 하나). 이력은 트리거가 `enrollment_history`에 남긴다. 시작 전 학기 행을 지우면 이력도 지운다.
+- 학생, 학부모는 시작 전 학기 반 자료를 읽지 못한다(`my_class_ids`).
+- `term_next()`: 다음 학기 행, 지금 학기 반 복사(이전 반 연결), 시간표 칸 복사.
+- `bell-sync`도 현재 학기 시간표만 읽는다(함수 다시 배포 필요).
 
 ## 로컬 DB
 - `scripts/local-db.sh` · `scripts/local-db/` (bootstrap·gateway·seed·snapshot·fixture·gen-types)

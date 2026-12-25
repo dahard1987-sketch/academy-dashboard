@@ -1,39 +1,64 @@
 "use client";
 import { useState } from "react";
 import clsx from "clsx";
-import { UserPlus } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { CalendarPlus, UserPlus, X } from "lucide-react";
+import { currentTermId, termName, termRange, termShift, today } from "@core";
+import { createNextTerm, TermPicker, termKeys, useTerms } from "@entities/class";
+import { StudentLink } from "@entities/student";
+import { addStudent, Placement, useRoster, useRosterActions, type RosterRow } from "@features/roster";
+import { LoadError } from "@ui";
 import { AppShell } from "@/components/AppShell";
 import { Skeleton } from "@/components/common";
 import { Admonition, Badge, Button, Card, CardHeader, Field, Input, Select, SidePanel } from "@/components/ui";
-import { supabase } from "@/lib/supabase";
-import { STATUS_LABEL, Student, StudentStatus, useBase, useQuery } from "@/lib/data";
+import { STATUS_LABEL, StudentStatus, dropBase, useBase } from "@/lib/data";
 
 export default function ClassesPage() {
   return <AppShell roles={["director"]} page="반 편성">{() => <Composition />}</AppShell>;
 }
 
-type Row = Student & { class_id: string };
-
 function Composition() {
-  const base = useBase();
+  const qc = useQueryClient();
+  const [term, setTerm] = useState(currentTermId);
+  const future = termRange(term).start > today();
+  const prevTerm = termShift(term, -1);
+  const base = useBase(term);
+  const prevBase = useBase(prevTerm);
+  const terms = useTerms();
+  const ids = (base?.classes ?? []).map((c) => c.id);
+  const roster = useRoster(ids);
+  const prevRoster = useRoster(future ? (prevBase?.classes ?? []).map((c) => c.id) : []);
+  const act = useRosterActions();
   const [sel, setSel] = useState<string>();
   const [adding, setAdding] = useState(false);
   const [msg, setMsg] = useState<string>();
-  const rows = useQuery<Row[]>(() => supabase.from("enrollments").select("class_id, students(*)")
-    .then(({ data, error }) => ({ data: (data ?? []).map((r) => ({ ...(r as unknown as { students: Student }).students, class_id: (r as { class_id: string }).class_id })), error })), []);
-  if (!base || rows.loading) return <div className="p-6"><Skeleton rows={8} /></div>;
-  const cid = sel ?? base.classes[0]?.id;
-  const cls = base.classes.find((c) => c.id === cid)!;
-  const inClass = (rows.data ?? []).filter((r) => r.class_id === cid).sort((a, b) => a.name_ko.localeCompare(b.name_ko, "ko"));
-  const size = (id: string) => (rows.data ?? []).filter((r) => r.class_id === id).length;
+  const [making, setMaking] = useState(false);
 
-  const move = async (s: Row, to: string) => {
-    const a = await supabase.from("enrollments").update({ class_id: to }).eq("class_id", s.class_id).eq("student_id", s.id);
-    if (a.error) { setMsg(a.error.code === "23505" ? "이미 그 반에 있습니다" : a.error.message); return; }
-    if (s.homeroom_class_id === s.class_id) await supabase.from("students").update({ homeroom_class_id: to, status: s.status === "moving" ? "active" : s.status }).eq("id", s.id);
-    setMsg(`${s.name_ko}: ${cls.name} → ${base.classes.find((c) => c.id === to)?.name}`); rows.reload();
+  const next = termShift(currentTermId(), 1);
+  const hasNext = (terms.data ?? []).some((t) => t.id === next);
+  const makeNext = async () => {
+    if (!confirm(`${termName(next)} 만들기`)) return;
+    setMaking(true);
+    try {
+      const id = await createNextTerm();
+      dropBase();
+      await Promise.all([qc.invalidateQueries({ queryKey: ["base"] }), qc.invalidateQueries({ queryKey: termKeys.all })]);
+      setTerm(id); setSel(undefined); setMsg(undefined);
+    } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
+    setMaking(false);
   };
-  const setStatus = async (s: Row, status: StudentStatus) => { await supabase.from("students").update({ status }).eq("id", s.id); rows.reload(); };
+
+  if (!base || (ids.length > 0 && roster.isPending)) return <div className="p-6"><Skeleton rows={8} /></div>;
+  if (roster.error && !roster.data) return <LoadError onRetry={() => void roster.refetch()} />;
+  const rows = roster.data ?? [];
+  const cid = sel && ids.includes(sel) ? sel : ids[0];
+  const cls = base.classes.find((c) => c.id === cid);
+  const size = (id: string) => rows.filter((r) => r.class_id === id).length;
+  const inClass = rows.filter((r) => r.class_id === cid).sort((a, b) => a.students.name_ko.localeCompare(b.students.name_ko, "ko"));
+  const run = async (p: Promise<string | null>, ok: string) => { const e = await p; setMsg(e ?? ok); };
+  const move = (r: RosterRow, to: string) =>
+    run(act.move(r, to).then(async (e) => { if (!e && r.students.status === "moving") await act.setStatus(r.student_id, "active"); return e; }),
+      `${r.students.name_ko}: ${cls?.name} → ${base.classes.find((c) => c.id === to)?.name}`);
 
   return (
     <div className="flex h-full">
@@ -55,41 +80,55 @@ function Composition() {
       </aside>
       <div className="min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[1000px] space-y-5 px-4 py-6 sm:px-6 xl:px-10">
+          <div className="flex flex-wrap items-center gap-2">
+            <TermPicker value={term} onChange={(t) => { setTerm(t); setSel(undefined); setMsg(undefined); }} />
+            {terms.isSuccess && !hasNext && <Button onClick={makeNext} loading={making}><CalendarPlus />{termName(next)}</Button>}
+          </div>
           <div className="md:hidden">
             <Select aria-label="반 선택" value={cid} onChange={(e) => setSel(e.target.value)}>{base.classes.map((c) => <option key={c.id} value={c.id}>{c.name} ({size(c.id)})</option>)}</Select>
           </div>
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h1 className="heading-title">{cls.name}</h1>
-              <p className="mt-1 text-sm text-foreground-light">{cls.program === "middle" ? "중등" : "초등"} · {cls.days} · 담임 {base.teachers.find((t) => t.id === cls.homeroom_teacher_id)?.name ?? "-"} · {inClass.length}명</p>
-            </div>
-            <Button variant="primary" onClick={() => setAdding(true)}><UserPlus />학생 추가</Button>
-          </div>
           {msg && <Admonition type="success" title={msg} />}
-          <Card>
-            <CardHeader title={`학생 ${inClass.length}`} />
-            <ul className="divide-y">
-              {inClass.map((s) => (
-                <li key={s.id} className="flex flex-wrap items-center gap-3 px-5 py-2.5">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm text-foreground">{s.name_ko} <span className="text-foreground-lighter">{s.name_en}</span>{s.status !== "active" && <Badge tone={s.status === "leaving" ? "destructive" : s.status === "new" ? "success" : "warning"} className="ml-2">{STATUS_LABEL[s.status]}</Badge>}</p>
-                    <p className="text-xs text-foreground-lighter">{[s.grade, s.school].filter(Boolean).join(" · ")}</p>
-                  </div>
-                  <Select aria-label={`${s.name_ko} 상태`} value={s.status} onChange={(e) => setStatus(s, e.target.value as StudentStatus)} className="h-[26px] w-28 text-xs">
-                    {(Object.keys(STATUS_LABEL) as StudentStatus[]).map((k) => <option key={k} value={k}>{STATUS_LABEL[k]}</option>)}
-                  </Select>
-                  <Select aria-label={`${s.name_ko} 반 이동`} value="" onChange={(e) => e.target.value && move(s, e.target.value)} className="h-[26px] w-44 text-xs">
-                    <option value="">반 이동</option>
-                    {base.classes.filter((c) => c.id !== cid && c.program === cls.program).map((c) => <option key={c.id} value={c.id}>{c.name} ({size(c.id)})</option>)}
-                  </Select>
-                </li>
-              ))}
-              {inClass.length === 0 && <li className="px-5 py-6 text-center text-sm text-foreground-lighter">학생 없음</li>}
-            </ul>
-          </Card>
+          {future && prevRoster.data && prevBase && (
+            <Placement term={term} prevTerm={prevTerm} classes={base.classes} prevClasses={prevBase.classes} prev={prevRoster.data} cur={rows} onMsg={setMsg} />
+          )}
+          {cls ? (
+            <>
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h1 className="heading-title">{cls.name}</h1>
+                  <p className="mt-1 text-sm text-foreground-light">{cls.program === "middle" ? "중등" : "초등"} · {cls.days} · 담임 {base.teachers.find((t) => t.id === cls.homeroom_teacher_id)?.name ?? "-"} · {inClass.length}명</p>
+                </div>
+                <Button variant="primary" onClick={() => setAdding(true)}><UserPlus />학생 추가</Button>
+              </div>
+              <Card>
+                <CardHeader title={`학생 ${inClass.length}`} />
+                <ul className="divide-y">
+                  {inClass.map((r) => { const s = r.students; return (
+                    <li key={s.id} className="flex flex-wrap items-center gap-3 px-5 py-2.5">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm text-foreground"><StudentLink s={s} /> <span className="text-foreground-lighter">{s.name_en}</span>
+                          {!r.is_homeroom && <Badge className="ml-2">타 담임반</Badge>}
+                          {s.status !== "active" && <Badge tone={s.status === "leaving" ? "destructive" : s.status === "new" ? "success" : "warning"} className="ml-2">{STATUS_LABEL[s.status]}</Badge>}</p>
+                        <p className="text-xs text-foreground-lighter">{[s.grade, s.school].filter(Boolean).join(" · ")}</p>
+                      </div>
+                      <Select aria-label={`${s.name_ko} 상태`} value={s.status} onChange={(e) => run(act.setStatus(s.id, e.target.value as StudentStatus), `${s.name_ko}: ${STATUS_LABEL[e.target.value as StudentStatus]}`)} className="h-[26px] w-28 text-xs">
+                        {(Object.keys(STATUS_LABEL) as StudentStatus[]).map((k) => <option key={k} value={k}>{STATUS_LABEL[k]}</option>)}
+                      </Select>
+                      <Select aria-label={`${s.name_ko} 반 이동`} value="" onChange={(e) => e.target.value && move(r, e.target.value)} className="h-[26px] w-44 text-xs">
+                        <option value="">반 이동</option>
+                        {base.classes.filter((c) => c.id !== cid && (future || c.program === cls.program)).map((c) => <option key={c.id} value={c.id}>{c.name} ({size(c.id)})</option>)}
+                      </Select>
+                      {future && <Button size="tiny" aria-label={`${s.name_ko} 빼기`} onClick={() => run(act.remove(r), `${s.name_ko}: ${cls.name} 빠짐`)}><X /></Button>}
+                    </li>
+                  ); })}
+                  {inClass.length === 0 && <li className="px-5 py-6 text-center text-sm text-foreground-lighter">학생 없음</li>}
+                </ul>
+              </Card>
+              <AddStudent open={adding} classId={cls.id} onClose={(ok) => { setAdding(false); if (ok) void roster.refetch(); }} />
+            </>
+          ) : <p className="py-10 text-center text-sm text-foreground-lighter">반 없음</p>}
         </div>
       </div>
-      <AddStudent open={adding} classId={cid} onClose={(ok) => { setAdding(false); if (ok) rows.reload(); }} />
     </div>
   );
 }
@@ -98,12 +137,9 @@ function AddStudent({ open, classId, onClose }: { open: boolean; classId: string
   const [f, setF] = useState({ name_ko: "", name_en: "", grade: "", school: "" });
   const [err, setErr] = useState<string>();
   const save = async () => {
-    const { data: last } = await supabase.from("students").select("id").order("id", { ascending: false }).limit(1);
-    const next = `s${String(Number(last?.[0]?.id?.slice(1) ?? 0) + 1).padStart(3, "0")}`;
-    const a = await supabase.from("students").insert({ id: next, name_ko: f.name_ko.trim(), name_en: f.name_en.trim() || null, grade: f.grade || null, school: f.school || null, status: "new", homeroom_class_id: classId });
-    if (a.error) { setErr(a.error.message); return; }
-    await supabase.from("enrollments").insert({ class_id: classId, student_id: next });
-    setF({ name_ko: "", name_en: "", grade: "", school: "" }); onClose(true);
+    const e = await addStudent(classId, f);
+    if (e) { setErr(e); return; }
+    setF({ name_ko: "", name_en: "", grade: "", school: "" }); setErr(undefined); onClose(true);
   };
   return (
     <SidePanel open={open} onClose={() => onClose(false)} title="학생 추가"

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { mdLabel, supabase, to, today } from "@core";
+import { currentTermId, mdLabel, supabase, to, today } from "@core";
 import { LoadError } from "@ui";
 import { Skeleton } from "@/components/common";
 import { Badge, Table } from "@/components/ui";
@@ -15,7 +15,7 @@ const BADGE: Record<Exclude<WordState, null>, "success" | "warning" | "destructi
 /** 지금 반의 시험 + 예전 반에서 본 시험. 최근 것부터 */
 async function fetchStudentWords(sid: string) {
   const [enr, res] = await Promise.all([
-    supabase.from("enrollments").select("class_id").eq("student_id", sid),
+    supabase.from("enrollments").select("class_id,classes!inner(term_id)").eq("student_id", sid).eq("classes.term_id", currentTermId()),
     supabase.from("word_test_results").select("*, word_tests(*)").eq("student_id", sid),
   ]);
   if (enr.error ?? res.error) throw new Error((enr.error ?? res.error)!.message);

@@ -9,7 +9,8 @@ import { Skeleton } from "@/components/common";
 import { Input, Select, Tabs, buttonClass } from "@/components/ui";
 import { LoadError } from "@ui";
 import { supabase } from "@/lib/supabase";
-import { ClassRow, Student, today, useBase, useQuery } from "@/lib/data";
+import { ClassRow, Student, today, useBaseFor, useQuery } from "@/lib/data";
+import { ClassTermNav } from "@entities/class";
 import { useProfile, type Profile } from "@/lib/session";
 import { StudentsTab } from "./StudentsTab";
 import { AttendanceTab } from "./AttendanceTab";
@@ -40,8 +41,8 @@ export default function ClassPage() {
 
 function ClassPageInner() {
   const params = useSearchParams();
-  const base = useBase();
   const id = params.get("id");
+  const base = useBaseFor(id);
   const cls = base?.classes.find((c) => c.id === id);
   return (
     <AppShell roles={STAFF} page={cls?.name ?? "반"} productMenu={<ClassMenu current={id} />}>
@@ -51,7 +52,7 @@ function ClassPageInner() {
 }
 
 function ClassMenu({ current }: { current: string | null }) {
-  const base = useBase();
+  const base = useBaseFor(current);
   const [q, setQ] = useState("");
   const me = useProfile();
   if (!base) return <div className="p-4"><Skeleton /></div>;
@@ -90,14 +91,16 @@ function ClassMenu({ current }: { current: string | null }) {
 }
 
 function ClassWorkspace({ me, classId }: { me: Profile; classId: string | null }) {
-  const base = useBase();
+  const base = useBaseFor(classId);
   const router = useRouter();
   const params = useSearchParams();
   const tab = (params.get("tab") as Tab) || "students";
   const cls = base?.classes.find((c) => c.id === classId);
   const students = useQuery<Student[]>(
-    () => supabase.from("enrollments").select("students(*)").eq("class_id", classId ?? "")
-      .then(({ data, error }) => ({ data: (data ?? []).map((r) => (r as unknown as { students: Student }).students).filter(Boolean).sort((a, b) => a.name_ko.localeCompare(b.name_ko, "ko")), error })),
+    () => supabase.from("enrollments").select("is_homeroom, students(*)").eq("class_id", classId ?? "")
+      // 담임반 표시는 이 반 수강 행의 is_homeroom으로(학기마다 다르다). 아니면 다른 반이 담임반
+      .then(({ data, error }) => ({ data: (data ?? []).map((r) => { const x = r as unknown as { is_homeroom: boolean; students: Student | null };
+        return x.students && { ...x.students, homeroom_class_id: x.is_homeroom ? classId : null }; }).filter((s): s is Student => !!s).sort((a, b) => a.name_ko.localeCompare(b.name_ko, "ko")), error })),
     [classId]);
 
   const homeroom = useMemo(() => base?.classes.filter((c) => c.homeroom_teacher_id === me.teacher_id) ?? [], [base, me.teacher_id]);
@@ -118,6 +121,7 @@ function ClassWorkspace({ me, classId }: { me: Profile; classId: string | null }
           <span className="text-sm text-foreground-lighter">
             {cls.program === "middle" ? "중등" : "초등"} · {cls.days} · 담임 {teacher?.name ?? "-"}{cls.room_id ? ` · ${cls.room_id}` : ""}{cls.reading_platform ? ` · 독서 ${cls.reading_platform}` : ""}
           </span>
+          <ClassTermNav cls={cls} />
           <Link href={`/print/handout?class=${encodeURIComponent(cls.id)}&month=${today().slice(0, 7)}`} target="_blank" className={clsx(buttonClass("default", "tiny"), "ml-auto")}>유인물 생성</Link>
           <div className="lg:hidden">
             <Select aria-label="반 선택" value={cls.id} onChange={(e) => router.replace(`/teacher/class?id=${e.target.value}&tab=${tab}`)} className="h-[26px] w-48 text-xs">

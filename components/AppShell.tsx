@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  CalendarDays, Home, Users, LayoutGrid, DoorOpen, CalendarRange, FileText, Menu, X, PanelLeftDashed, LogOut, BellRing,
+  BookOpen, CalendarDays, Home, Users, LayoutGrid, DoorOpen, CalendarRange, FileText, Menu, X, PanelLeftDashed, LogOut, BellRing,
 } from "lucide-react";
 import { LogoMark } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
@@ -21,6 +21,7 @@ const TEACHER_NAV: NavItem[] = [
   { href: "/teacher/schedule", label: "시간표", icon: CalendarDays },
   { href: "/teacher/class", label: "반", icon: Users },
   { href: "/teacher/handouts", label: "유인물", icon: FileText },
+  { href: to.books(), label: "교재", icon: BookOpen },
   { href: "/calendar", label: "학원 일정", icon: CalendarRange },
 ];
 const NAV: Record<Role, NavItem[][]> = {

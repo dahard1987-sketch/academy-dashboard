@@ -1,6 +1,6 @@
 "use client";
 import { useQuery as useRQ } from "@tanstack/react-query";
-import { supabase, DAY_LABEL } from "@core";
+import { supabase, DAY_LABEL, currentTermId } from "@core";
 export { DAY_LABEL, iso, parseISO, addDays, today, weekdayOf, mdLabel, startOfWeek, hhmm, toMin, fmtMin, useQuery } from "@core";
 
 /* ───────── 타입 ───────── */
@@ -12,6 +12,7 @@ export const teacherLabel = (t: Pick<Teacher, "name" | "honorific">) => (t.honor
 export type ClassRow = {
   id: string; name: string; program: Program; days: "MWF" | "TTH" | "MF"; room_id: string | null;
   homeroom_teacher_id: string | null; reading_platform: "myON" | "Bookr" | null; sort: number;
+  term_id: string; prev_class_id: string | null;
 };
 export type Slot = {
   id: number; class_id: string; weekday: number; start_time: string; end_time: string;
@@ -54,21 +55,40 @@ export const passScore = (t: Pick<WordTest, "max_score" | "pass_score">) =>
   t.pass_score ?? (t.max_score != null ? t.max_score - Math.floor(t.max_score * 0.1) : null);
 
 /* ───────── 조회 훅 ───────── */
-/** 기준 정보(반·선생님·교실) — 화면 어디서나 쓰므로 한 번만 불러 캐시 */
-type Base = { classes: ClassRow[]; teachers: Teacher[]; rooms: Room[] };
-let baseCache: Promise<Base> | null = null;
-export function loadBase(): Promise<Base> {
-  if (!baseCache) {
-    baseCache = Promise.all([
-      supabase.from("classes").select("*").order("sort"),
+/** 기준 정보(반·선생님·교실) — 화면 어디서나 쓰므로 한 번만 불러 캐시. 반은 그 학기 반만(기본 오늘 학기) */
+type Base = { term: string; classes: ClassRow[]; teachers: Teacher[]; rooms: Room[] };
+const baseCache = new Map<string, Promise<Base>>();
+export function loadBase(term = currentTermId()): Promise<Base> {
+  let p = baseCache.get(term);
+  if (!p) {
+    p = Promise.all([
+      supabase.from("classes").select("*").eq("term_id", term).order("sort"),
       supabase.from("teachers").select("*").order("name"),
       supabase.from("rooms").select("*").order("id"),
-    ]).then(([c, t, r]) => ({ classes: (c.data ?? []) as ClassRow[], teachers: (t.data ?? []) as Teacher[], rooms: (r.data ?? []) as Room[] }));
+    ]).then(([c, t, r]) => {
+      if (c.error || t.error || r.error) baseCache.delete(term);  // 다음에 다시 읽는다
+      return { term, classes: (c.data ?? []) as ClassRow[], teachers: (t.data ?? []) as Teacher[], rooms: (r.data ?? []) as Room[] };
+    });
+    baseCache.set(term, p);
   }
-  return baseCache;
+  return p;
 }
-export function useBase() {
-  return useRQ({ queryKey: ["base"], queryFn: loadBase, staleTime: Infinity }).data ?? null;
+/** 반 목록이 바뀐 뒤(새 학기 만들기) 다시 읽게 한다 */
+export const dropBase = () => baseCache.clear();
+export function useBase(term?: string) {
+  const t = term ?? currentTermId();
+  return useRQ({ queryKey: ["base", t], queryFn: () => loadBase(t), staleTime: Infinity }).data ?? null;
+}
+/** 반 하나가 속한 학기의 기준 정보. 지난 학기나 다음 학기 반을 링크로 열 때 쓴다 */
+export function useBaseFor(classId?: string | null) {
+  const cur = useBase();
+  const known = !classId || !cur || cur.classes.some((c) => c.id === classId);
+  const term = useRQ({
+    queryKey: ["class-term", classId], enabled: !known, staleTime: Infinity,
+    queryFn: async () => (await supabase.from("classes").select("term_id").eq("id", classId!).maybeSingle()).data?.term_id ?? null,
+  }).data;
+  const other = useBase(term ?? undefined);
+  return known ? cur : term === undefined ? null : term === null ? cur : other;
 }
 
 export const SLOT_SELECT = "id,class_id,weekday,start_time,end_time,course_id,teacher_id,room_id,courses(name)";
