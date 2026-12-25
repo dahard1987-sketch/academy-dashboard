@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Shuffle, Star } from "lucide-react";
 import type { Dir, VocabCard } from "@features/vocab";
 import { shuffle } from "./engine";
 import { Speak } from "./Speak";
+import { displayMeaning } from "./senses";
 
 /** 세트 화면 미리보기 카드: 눌러서 뒤집기, 좌우로 넘기기, 섞기, 발음, 별표. 학습 기록은 남기지 않는다 */
 export function Preview({ cards, dir, starred, onStar }: {
@@ -28,7 +29,7 @@ export function Preview({ cards, dir, starred, onStar }: {
   const c = order[i];
   if (!c) return null;
   const show = flipped ? (dir === "en" ? "ko" : "en") : dir;
-  const text = show === "en" ? c.word : c.meaning;
+  const text = show === "en" ? c.word : displayMeaning(c.meaning);
   return (
     <div className="flex flex-col gap-3">
       <div role="button" tabIndex={0} onClick={() => setFlipped((f) => !f)} aria-label="뒤집기"

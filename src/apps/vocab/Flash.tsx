@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { Dir, VocabCard } from "@features/vocab";
 import { Speak } from "./Speak";
+import { displayMeaning } from "./senses";
 
 /** 낱말카드 한 장: 눌러서 위아래로 뒤집기, 왼쪽 몰라요, 오른쪽 알아요(버튼, 화살표 키, 끌기). Space 뒤집기 */
 export function Flash({ card, dir, onSort }: { card: VocabCard; dir: Dir; onSort: (know: boolean) => void }) {
@@ -30,8 +31,8 @@ export function Flash({ card, dir, onSort }: { card: VocabCard; dir: Dir; onSort
     return () => window.removeEventListener("keydown", on);
   });
 
-  const front = dir === "en" ? card.word : card.meaning;
-  const back = dir === "en" ? card.meaning : card.word;
+  const front = dir === "en" ? card.word : displayMeaning(card.meaning);
+  const back = dir === "en" ? displayMeaning(card.meaning) : card.word;
   const x = leaving ? leaving * 480 : dx;
   const hint = Math.min(1, Math.abs(dx) / 120);
 

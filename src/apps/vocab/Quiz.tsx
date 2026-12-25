@@ -6,7 +6,8 @@ import type { Dir, VocabCard } from "@features/vocab";
 import { answerOf, choicesFor, promptOf, typingOk } from "./engine";
 import { Speak } from "./Speak";
 
-type Props = { card: VocabCard; pool: VocabCard[]; dir: Dir; onAnswer: (ok: boolean) => void };
+/** clue: 뜻 하나만 줄 때 그 뜻(뜻 보고 영어 문제). 답한 뒤에는 전체 뜻도 보인다 */
+type Props = { card: VocabCard; pool: VocabCard[]; dir: Dir; onAnswer: (ok: boolean) => void; clue?: string };
 
 /** 맞으면 잠깐 뒤 다음, 틀리면 정답을 보이고 Enter나 계속 버튼으로 다음 */
 export function useFeedback(onAnswer: (ok: boolean) => void) {
@@ -36,7 +37,13 @@ export function QCard({ card, children, speak }: { card: VocabCard; children: Re
   );
 }
 
-function Prompt({ text, lang }: { text: string; lang: "en" | "ko" }) {
+function Prompt({ text, lang, full }: { text: string; lang: "en" | "ko"; full?: string }) {
+  if (full && full !== text) return (
+    <div className="flex flex-col gap-2 py-8">
+      <p lang={lang} className="text-3xl font-bold leading-snug text-foreground">{text}</p>
+      <p className="text-base text-foreground-light">{full}</p>
+    </div>
+  );
   return <p lang={lang} className={clsx("py-8 leading-snug text-foreground", lang === "en" ? "text-4xl font-bold" : text.length > 24 ? "text-xl font-semibold" : "text-3xl font-bold")}>{text}</p>;
 }
 
@@ -91,7 +98,7 @@ export function Fix({ mine, answer, lang = "en" }: { mine: string; answer: strin
 }
 
 /** 객관식: 보기 4개, 숫자 키 1에서 4 */
-export function Choice({ card, pool, dir, onAnswer }: Props) {
+export function Choice({ card, pool, dir, onAnswer, clue }: Props) {
   const options = useMemo(() => choicesFor(card, pool, dir), [card, pool, dir]);
   const { ok, setOk, next } = useFeedback(onAnswer);
   const [picked, setPicked] = useState<string | null>(null);
@@ -103,7 +110,7 @@ export function Choice({ card, pool, dir, onAnswer }: Props) {
   });
   return (
     <QCard card={card} speak={dir === "en"}>
-      <Prompt text={promptOf(card, dir)} lang={dir} />
+      <Prompt text={clue ?? promptOf(card, dir)} lang={dir} full={clue && ok !== null ? promptOf(card, dir) : undefined} />
       <div className="grid gap-3 sm:grid-cols-2">
         {options.map((o, i) => {
           const right = ok !== null && o.id === card.id, wrong = ok !== null && o.id === picked && !right;
@@ -124,7 +131,7 @@ export function Choice({ card, pool, dir, onAnswer }: Props) {
 }
 
 /** 쓰기: 뜻 보고 영어 쓰기. 오타는 오답 */
-export function Typing({ card, dir, onAnswer }: Omit<Props, "pool">) {
+export function Typing({ card, dir, onAnswer, clue }: Omit<Props, "pool">) {
   const { ok, setOk, next } = useFeedback(onAnswer);
   const [text, setText] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -132,7 +139,7 @@ export function Typing({ card, dir, onAnswer }: Omit<Props, "pool">) {
   const submit = () => { if (ok === null && text.trim()) setOk(typingOk(text, card.word)); };
   return (
     <QCard card={card}>
-      <Prompt text={promptOf(card, dir)} lang={dir} />
+      <Prompt text={clue ?? promptOf(card, dir)} lang={dir} full={clue && ok === false ? promptOf(card, dir) : undefined} />
       {ok === false ? <Fix mine={text.trim()} answer={card.word} /> : <AnswerInput value={text} onChange={setText} onSubmit={submit} ok={ok} inputRef={input} />}
       {ok === false && <Continue onNext={next} />}
     </QCard>

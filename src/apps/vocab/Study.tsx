@@ -1,17 +1,18 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { Square, X } from "lucide-react";
-import type { Mode, Result, Run, VocabCard } from "@features/vocab";
+import type { CardState, Mode, Result, Run, VocabCard } from "@features/vocab";
 import { examplesOf, flashSort, isDone, markMuted, quizAnswer } from "./engine";
 import { useRun } from "./useRun";
+import { pick, rangeIndex, soloCandidates } from "./senses";
 import { Flash } from "./Flash";
 import { Choice, Typing } from "./Quiz";
 import { ExampleQuiz } from "./ExampleQuiz";
 import { hasAudio, ListenQuiz, muted } from "./ListenQuiz";
 
 /** 한 회차 풀이. 다 하거나 그만두면 onDone(결과) */
-export function Study({ run, cards, user, onDone, onExit, onConflict }: {
-  run: Run; cards: VocabCard[]; user: string;
+export function Study({ run, cards, levels, user, onDone, onExit, onConflict }: {
+  run: Run; cards: VocabCard[]; levels: CardState[]; user: string;
   onDone: (r: Result[]) => void; onExit: () => void; onConflict: () => void;
 }) {
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
@@ -25,6 +26,15 @@ export function Study({ run, cards, user, onDone, onExit, onConflict }: {
   const total = run.cards.length;
   const done = state.known.length;
   const card = byId.get(state.queue[0]);
+  // 뜻 하나만 주기: 뜻 보고 영어 문제, 단계 2 이상이고 부채 0인 카드. 회차와 카드로 정해져 다시 나와도 같은 뜻
+  const ix = useMemo(() => rangeIndex(cards), [cards]);
+  const lv = useMemo(() => new Map(levels.map((s) => [s.card_id, s])), [levels]);
+  const clueOf = (c: VocabCard) => {
+    const s = lv.get(c.id);
+    if (!(mode === "typing" || (mode === "choice" && dir === "ko")) || (s?.level ?? 0) < 2 || (s?.debt ?? 0) > 0) return undefined;
+    const xs = soloCandidates(c, ix);
+    return xs.length ? pick(xs, run.id + c.id) : undefined;
+  };
 
   const end = async () => {
     if (ending) return;
@@ -63,8 +73,8 @@ export function Study({ run, cards, user, onDone, onExit, onConflict }: {
       {saveError && <button type="button" onClick={() => void retry()} className="self-start rounded-md border border-destructive/40 px-2 py-1 text-xs text-destructive">저장 안 됨</button>}
       <div className="flex flex-1 flex-col justify-center">
         {mode === "flash" && <Flash key={`${card.id}-${state.answered}`} card={card} dir={dir} onSort={(k) => update(flashSort(state, card.id, k))} />}
-        {mode === "choice" && <Choice key={`${card.id}-${state.answered}`} card={card} pool={pool} dir={dir} onAnswer={answered} />}
-        {mode === "typing" && <Typing key={`${card.id}-${state.answered}`} card={card} dir={dir} onAnswer={answered} />}
+        {mode === "choice" && <Choice key={`${card.id}-${state.answered}`} card={card} pool={pool} dir={dir} onAnswer={answered} clue={clueOf(card)} />}
+        {mode === "typing" && <Typing key={`${card.id}-${state.answered}`} card={card} dir={dir} onAnswer={answered} clue={clueOf(card)} />}
         {mode === "example" && (examplesOf(card).length ? <ExampleQuiz key={`${card.id}-${state.answered}`} card={card} onAnswer={answered} />
           : <Typing key={`${card.id}-${state.answered}`} card={card} dir="ko" onAnswer={answered} />)}
         {mode === "listen" && (listen ? <ListenQuiz key={`${card.id}-${state.answered}`} card={card} onAnswer={answered} onMute={() => setQuiet(true)} />

@@ -1,5 +1,6 @@
 // 단어 학습 진행 규칙(화면 없음). 상태는 그대로 서버(vocab_runs.state)와 localStorage에 저장한다.
 import type { Dir, Mode, Result, VocabCard } from "@features/vocab";
+import { displayMeaning } from "./senses";
 
 export type RunState = {
   queue: string[];   // 이번 라운드에 남은 카드(맨 앞이 지금)
@@ -64,8 +65,8 @@ export function typingOk(input: string, word: string) {
   return forms.has(a);
 }
 
-export const promptOf = (c: VocabCard, dir: Dir) => (dir === "en" ? c.word : c.meaning);
-export const answerOf = (c: VocabCard, dir: Dir) => (dir === "en" ? c.meaning : c.word);
+export const promptOf = (c: VocabCard, dir: Dir) => (dir === "en" ? c.word : displayMeaning(c.meaning));
+export const answerOf = (c: VocabCard, dir: Dir) => (dir === "en" ? displayMeaning(c.meaning) : c.word);
 
 /** 뜻을 낱낱이(1. 2. 번호, 쉼표, 세미콜론, 슬래시로 나눔). 겹치면 서로 정답이 될 수 있다 */
 const senses = (t: string) => new Set(norm(t).replace(/\d+\.\s*/g, ",").split(/[,;/]/).map((x) => x.replace(/\([^)]*\)/g, "").trim()).filter(Boolean));

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { audioUrl, randomVoice, voicesOf, type VocabCard } from "@features/vocab";
 import { typingOk } from "./engine";
+import { displayMeaning } from "./senses";
 import { AnswerInput, Continue, Fix, QCard, useFeedback } from "./Quiz";
 
 const MUTE_KEY = "vocab-mute-until";
@@ -41,7 +42,7 @@ export function ListenQuiz({ card, onAnswer, onMute }: { card: VocabCard; onAnsw
             <Volume2 size={34} />
             <span className="tabular absolute -right-1 -top-1 inline-flex size-6 items-center justify-center rounded-full border border-default bg-surface-100 text-xs font-bold text-foreground-light">{left}</span>
           </button>
-          {ok !== null && <span className="text-base text-foreground-light">{card.meaning}</span>}
+          {ok !== null && <span className="text-base text-foreground-light">{displayMeaning(card.meaning)}</span>}
         </div>
         {ok === false ? <Fix mine={text.trim()} answer={card.word} /> : <AnswerInput value={text} onChange={setText} onSubmit={submit} ok={ok} inputRef={input} />}
         {ok === false && <Continue onNext={next} />}

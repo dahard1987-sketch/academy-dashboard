@@ -9,6 +9,7 @@ import { Speak } from "./Speak";
 import { hasAudio } from "./ListenQuiz";
 import { ModeIcon } from "./ModeIcon";
 import { Preview } from "./Preview";
+import { displayMeaning } from "./senses";
 
 type Scope = "all" | "learning" | "star";
 const MODES: Mode[] = ["flash", "choice", "typing", "example", "listen"];
@@ -113,7 +114,7 @@ export function SetView({ set, cards, state, stars, open, onStart, onResume, onS
             {cards.map((c) => (
               <li key={c.id} className="flex items-center gap-3 px-3 py-2">
                 <span lang="en" className="w-40 shrink-0 font-semibold text-foreground">{c.word}</span>
-                <span className="min-w-0 flex-1 text-sm text-foreground-light">{c.meaning}</span>
+                <span className="min-w-0 flex-1 text-sm text-foreground-light">{displayMeaning(c.meaning)}</span>
                 <Speak card={c} />
                 <button type="button" onClick={() => void toggle(c.id)} aria-label="별표" aria-pressed={starred.has(c.id)}
                   className={clsx("inline-flex size-9 shrink-0 items-center justify-center rounded-full", starred.has(c.id) ? "text-warning" : "text-foreground-muted hover:text-foreground-light")}>
