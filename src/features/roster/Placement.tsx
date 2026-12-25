@@ -14,8 +14,11 @@ export function Placement({ term, prevTerm, classes, prevClasses, prev, cur, onM
   const act = useRosterActions();
   const [busy, setBusy] = useState<string>();
   const byId = new Map(classes.map((c) => [c.id, c]));
-  const placed = (r: RosterRow) => cur.some((x) => x.student_id === r.student_id &&
-    (r.is_homeroom ? x.is_homeroom : !x.is_homeroom && byId.get(x.class_id)?.prev_class_id === r.class_id));
+  // 담임 행은 새 학기 담임 행이 있으면, 아닌 행은 이어진 반에 있거나 새 학기 비담임 행 수가 지난 학기만큼이면 편성된 것으로 본다
+  const extra = (rows: RosterRow[], sid: string) => rows.filter((x) => x.student_id === sid && !x.is_homeroom).length;
+  const placed = (r: RosterRow) => r.is_homeroom ? cur.some((x) => x.student_id === r.student_id && x.is_homeroom)
+    : cur.some((x) => x.student_id === r.student_id && !x.is_homeroom && byId.get(x.class_id)?.prev_class_id === r.class_id)
+      || extra(cur, r.student_id) >= extra(prev, r.student_id);
   const left = prev.filter((r) => !placed(r));
   if (!prevClasses.length) return null;
 

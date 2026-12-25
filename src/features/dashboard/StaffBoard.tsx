@@ -11,7 +11,7 @@ type S = { teacher_id: string | null; room_id: string | null; class_id: string; 
 /** 오늘 요일 전체 강사 시간표 */
 function useTodaySlots(wd: number) {
   return useQuery({
-    queryKey: ["dashboard", "staff-slots", wd],
+    queryKey: ["dashboard", "staff-slots", wd, currentTermId()],
     queryFn: async () => {
       const { data, error } = await supabase.from("timetable_slots").select("teacher_id,room_id,class_id,start_time,end_time,classes!inner(term_id)").eq("weekday", wd).eq("classes.term_id", currentTermId());
       if (error) throw error;

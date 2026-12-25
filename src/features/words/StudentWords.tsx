@@ -31,7 +31,7 @@ async function fetchStudentWords(sid: string) {
 
 /** 학생 한 명의 단어시험. staff면 날짜를 눌러 반의 그 시험으로 간다 */
 export function StudentWords({ studentId, staff, since, limit }: { studentId: string; staff?: boolean; since?: string; limit?: number }) {
-  const q = useQuery({ queryKey: ["student", studentId, "words"], queryFn: () => fetchStudentWords(studentId) });
+  const q = useQuery({ queryKey: ["student", studentId, "words", currentTermId()], queryFn: () => fetchStudentWords(studentId) });
   if (q.isPending) return <div className="p-5"><Skeleton /></div>;
   if (!q.data) return <LoadError onRetry={() => void q.refetch()} />;
   const rows = q.data.filter((x) => !since || x.test.date >= since).slice(0, limit);

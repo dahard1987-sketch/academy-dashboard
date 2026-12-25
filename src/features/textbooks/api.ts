@@ -63,8 +63,12 @@ export async function listTextbookUses(filters: BookFilters): Promise<TextbookUs
     for (let from = 0; from < ids.length; from += 50) {
       const rows = await read(ids.slice(from, from + 50));
       for (const row of rows) {
-        if (row.class_id && periods.get(row.class_id)?.some(({ firstDay, end }) =>
-          midnight(row.start_date) < end && (!row.end_date || row.end_date >= firstDay))) matches.push(row);
+        // 교재 기간, 수강 기간, 고른 학기가 함께 겹쳐야 한다(끝일은 그날 하루 포함)
+        if (row.class_id && periods.get(row.class_id)?.some(({ firstDay, end }) => {
+          const from = Math.max(midnight(row.start_date), midnight(firstDay), term ? midnight(term.start) : -Infinity);
+          const until = Math.min(row.end_date ? midnight(row.end_date) + 864e5 : Infinity, end, term ? midnight(term.end) : Infinity);
+          return from < until;
+        })) matches.push(row);
       }
     }
     return matches;

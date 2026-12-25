@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { OxSheet } from "@features/homework";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/session";
-import { CalEvent, LessonItem, WordTest, addDays, today, useBase, useQuery } from "@/lib/data";
+import { CalEvent, LessonItem, WordTest, addDays, today, useBaseFor, useQuery } from "@/lib/data";
 import { HSlot, Handout, buildHandout, buildTracker, monthRange } from "@/lib/handout";
 import { HandoutDoc, monthText } from "@/components/print/HandoutDoc";
 import { TStudent, TrackerDoc } from "@/components/print/TrackerDoc";
@@ -31,8 +31,8 @@ const monthOf = (d: string) => d.slice(0, 7);
 function HandoutView() {
   const params = useSearchParams();
   const router = useRouter();
-  const base = useBase();
   const classId = params.get("class") ?? "";
+  const base = useBaseFor(classId);
   const month = params.get("month") ?? monthOf(today());
   const docParam = params.get("doc");
   const kind = docParam === "tracker" || docParam === "ox" ? docParam : "handout";

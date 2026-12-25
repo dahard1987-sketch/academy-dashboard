@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { addDays, fetchAll, must, supabase, today, weekdayOf, type Tables } from "@core";
+import { addDays, fetchAll, must, supabase, termIdOf, today, weekdayOf, type Tables } from "@core";
 import { fetchReading, fetchReadingStats } from "@features/reading";
 import { wordState } from "@features/words";
 import { passScore, type ClassRow, type WordResult, type WordTest } from "@/lib/data";
@@ -71,7 +71,7 @@ export const usePulse = (ids: string[], day = today()) =>
 
 /** 담임반 할 일을 고르는 데 쓰는 자료. 하나라도 읽지 못하면 실패로 본다(빈 목록과 구분) */
 export async function fetchTodoData(tid: string, day: string) {
-  const classes = must<ClassRow[]>(await supabase.from("classes").select("*").eq("homeroom_teacher_id", tid).order("sort"));
+  const classes = must<ClassRow[]>(await supabase.from("classes").select("*").eq("homeroom_teacher_id", tid).eq("term_id", termIdOf(day)).order("sort"));
   const ids = classes.map((c) => c.id);
   if (!ids.length) return null;
   const friday = weekdayOf(day) === 5;

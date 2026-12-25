@@ -54,7 +54,7 @@ export const online = (d: Device, now: number) => d.active && !!d.seen_at && now
 /** 설정, 교실, 시간표. 화면이 열려 있는 동안만 기기 상태를 3초(명령 직후 1초)마다 다시 읽는다. */
 export function useBell(fast: boolean) {
   const qc = useQueryClient();
-  const base = useQuery({ queryKey: bellKeys.all, queryFn: fetchBase });
+  const base = useQuery({ queryKey: [...bellKeys.all, currentTermId()], queryFn: fetchBase });
   const live = useQuery({ queryKey: bellKeys.live, queryFn: fetchLive, refetchInterval: fast ? 1000 : 3000 });
   return {
     base, live,

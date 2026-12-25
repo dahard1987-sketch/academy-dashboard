@@ -99,7 +99,8 @@ begin
   if exists (select 1 from public.terms where id = nxt) then return nxt; end if;
   insert into public.terms values (nxt,
     split_part(nxt, '-', 1) || ' ' || case split_part(nxt, '-', 2) when 'spring' then '봄' when 'summer' then '여름' when 'fall' then '가을' else '겨울' end,
-    s, (s + interval '3 month')::date);
+    s, (s + interval '3 month')::date) on conflict (id) do nothing;
+  if not found then return nxt; end if;  -- 동시에 누른 다른 요청이 만들었다
   create temp table _map on commit drop as
     select c.id as old_id, regexp_replace(c.id, '-[0-9]{4}-(spring|summer|fall|winter)$', '') || '-' || nxt as new_id
     from public.classes c where c.term_id = cur;

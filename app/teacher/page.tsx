@@ -28,7 +28,7 @@ function TeacherHome({ me }: { me: Profile }) {
   const tid = me.teacher_id;
   const [peek, setPeek] = useState<string>();
 
-  const slots = useQuery<Slot[]>(() => supabase.from("timetable_slots").select(`${SLOT_SELECT},classes!inner(term_id)`).eq("teacher_id", tid ?? "").eq("classes.term_id", currentTermId()).returns<Slot[]>(), [tid]);
+  const slots = useQuery<Slot[]>(() => supabase.from("timetable_slots").select(`${SLOT_SELECT},classes!inner(term_id)`).eq("teacher_id", tid ?? "").eq("classes.term_id", currentTermId()).returns<Slot[]>(), [tid, currentTermId()]);
   const weekStart = startOfWeek(day);
   const events = useQuery<CalEvent[]>(() => supabase.from("calendar_events").select("*")
     .lte("start_date", addDays(weekStart, 6)).gte("end_date", weekStart).not("kind", "in", "(lesson_no,weekly_focus)").order("start_date").returns<CalEvent[]>(), [weekStart]);

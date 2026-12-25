@@ -40,7 +40,7 @@ function Detail({ s }: { s: Student }) {
   const base = useBase();
   const nowMin = useNowMin();
   const t = today();
-  const enr = useQuery<{ class_id: string }[]>(() => supabase.from("enrollments").select("class_id,classes!inner(term_id)").eq("student_id", s.id).eq("classes.term_id", currentTermId()), [s.id]);
+  const enr = useQuery<{ class_id: string }[]>(() => supabase.from("enrollments").select("class_id,classes!inner(term_id)").eq("student_id", s.id).eq("classes.term_id", currentTermId()), [s.id, currentTermId()]);
   const cids = (enr.data ?? []).map((e) => e.class_id);
   const slots = useQuery<Slot[]>(() => supabase.from("timetable_slots").select(SLOT_SELECT).in("class_id", cids).returns<Slot[]>(), [cids.join()]);
   const credits = useCredits(s.id);
