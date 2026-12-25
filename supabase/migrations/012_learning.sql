@@ -65,11 +65,28 @@ end $$;
 create trigger learning_recipient_check before insert on public.learning_recipients
   for each row execute function private.learning_recipient_check();
 
--- 학생, 학부모가 볼 수 있는 과제: 대상이고, 열렸고, 반 학기가 시작됨
+-- 학생, 학부모가 볼 수 있는 과제: 대상이었고(전출해도 기록은 보인다), 열렸고, 반 학기가 시작됨
 create or replace function private.my_assignment_ids() returns setof bigint language sql stable security definer set search_path = '' as $$
   select r.assignment_id from public.learning_recipients r join public.learning_assignments a on a.id = r.assignment_id
   where r.student_id in (select private.my_student_ids()) and a.opens_on <= private.seoul_today()
-    and a.class_id in (select private.my_class_ids()) $$;
+    and private.class_start(a.class_id) <= now() $$;
+
+-- 수강이 바뀌면 대상도: 빠지면 그 반 과제 대상 취소(기록은 남김), 들어오면 아직 마감 안 된 과제 대상으로
+create or replace function private.learning_follow_enrollment() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'DELETE' then
+    update public.learning_recipients r set revoked_at = now()
+      from public.learning_assignments a
+      where a.id = r.assignment_id and a.class_id = old.class_id and r.student_id = old.student_id and r.revoked_at is null;
+    return old;
+  end if;
+  insert into public.learning_recipients (assignment_id, student_id)
+    select a.id, new.student_id from public.learning_assignments a where a.class_id = new.class_id and a.due_on >= private.seoul_today()
+  on conflict (assignment_id, student_id) do update set revoked_at = null;
+  return new;
+end $$;
+create trigger learning_follow after insert or delete on public.enrollments
+  for each row execute function private.learning_follow_enrollment();
 
 alter table public.learning_assignments enable row level security;
 alter table public.learning_recipients enable row level security;
@@ -100,9 +117,14 @@ begin
   select * into a from public.learning_assignments where id = p_assignment;
   select * into r from public.learning_recipients where assignment_id = p_assignment and student_id = me;
   if a.id is null or r.assignment_id is null or r.revoked_at is not null then raise exception 'not_assigned' using errcode = '42501'; end if;
-  if private.seoul_today() < a.opens_on or private.seoul_today() > a.due_on then raise exception 'closed' using errcode = '22023'; end if;
+  if not exists (select 1 from public.enrollments where class_id = a.class_id and student_id = me) then raise exception 'not_assigned' using errcode = '42501'; end if;
+  if private.seoul_today() < a.opens_on or private.seoul_today() > a.due_on or private.class_start(a.class_id) > now() then
+    raise exception 'closed' using errcode = '22023';
+  end if;
   if p_max <> (a.config->>'questionCount')::int or p_score < 0 or p_score > p_max or jsonb_typeof(coalesce(p_payload, '{}'::jsonb)) <> 'object'
-     or length(coalesce(p_payload, '{}'::jsonb)::text) > 8000 then
+     or length(coalesce(p_payload, '{}'::jsonb)::text) > 8000 or jsonb_typeof(p_payload->'wrong') is distinct from 'array'
+     or jsonb_array_length(p_payload->'wrong') <> p_max - p_score
+     or exists (select 1 from jsonb_array_elements(p_payload->'wrong') w where jsonb_typeof(w) <> 'string') then
     raise exception 'bad_result' using errcode = '22023';
   end if;
   begin

@@ -16,6 +16,8 @@ export type Activity<I extends { id: string } = { id: string }, A = string> = {
   key: string;
   label: string;
   contentVersion: number;
+  /** 한 번에 낼 수 있는 최대 문항 수(문항 풀 크기) */
+  maxQuestions: number;
   defaults: Config;
   prepare: (config: Config, seed: number) => I[];
   grade: (item: I, answer: A) => boolean;

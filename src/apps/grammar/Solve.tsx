@@ -42,7 +42,7 @@ function Attempt({ A, config, store, assignment, home }: { A: AnyActivity; confi
     setBusy(true); setErr(undefined);
     try {
       const row = await submitAttempt(s.id, assignment, r.score, r.maxScore, r.payload);
-      localStorage.removeItem(store);
+      try { localStorage.removeItem(store); } catch { /* 지우지 못해도 제출은 됐다 */ }
       setSent({ passed: row.passed });
       void qc.invalidateQueries({ queryKey: ["student"] });
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }

@@ -10,7 +10,7 @@ import { Admonition, Badge, Button, Card, CardHeader, Input, Select } from "@/co
 import type { Student } from "@/lib/data";
 import { bestOf, progressOf, useAssignmentActions, useClassAssignments, type ClassAssignment } from "./api";
 
-export type ActivityOption = { key: string; label: string; contentVersion: number; defaults: { version: 1; questionCount: number; passCorrect: number; params?: Record<string, unknown> } };
+export type ActivityOption = { key: string; label: string; contentVersion: number; maxQuestions: number; defaults: { version: 1; questionCount: number; passCorrect: number; params?: Record<string, unknown> } };
 
 /** 반 숙제 탭의 온라인 과제: 배정 목록과 진행, 새 과제 */
 export function AssignPanel({ classId, students, activities }: { classId: string; students: Student[]; activities: ActivityOption[] }) {
@@ -99,7 +99,7 @@ function NewForm({ classId, activities, onDone }: { classId: string; activities:
       <Input aria-label="제목" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className="w-48" />
       <Input aria-label="여는 날" type="date" value={f.opens} onChange={(e) => setF({ ...f, opens: e.target.value })} className="w-36" />
       <Input aria-label="마감" type="date" value={f.due} min={f.opens} onChange={(e) => setF({ ...f, due: e.target.value })} className="w-36" />
-      <Input aria-label="문항 수" type="number" min={1} max={50} value={f.count} onChange={(e) => setF({ ...f, count: Number(e.target.value) })} className="w-16" />
+      <Input aria-label="문항 수" type="number" min={1} max={A?.maxQuestions} value={f.count} onChange={(e) => setF({ ...f, count: Math.max(1, Math.min(A?.maxQuestions ?? 1, Number(e.target.value))) })} className="w-16" />
       <Input aria-label="통과" type="number" min={0} max={f.count} value={f.pass} onChange={(e) => setF({ ...f, pass: Number(e.target.value) })} className="w-16" />
       <Button variant="primary" loading={busy} disabled={!f.title.trim() || f.due < f.opens || busy} onClick={() => void save()}>저장</Button>
       {err && <span className="text-xs text-destructive-600">{err}</span>}

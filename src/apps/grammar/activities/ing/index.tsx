@@ -54,13 +54,17 @@ export const ing: Activity<IngItem, IngAnswer> = {
   key: "ing",
   label: "동명사 / 현재분사",
   contentVersion: 1,
+  maxQuestions: ING_ITEMS.length,
   defaults: { version: 1, questionCount: 10, passCorrect: 8, params: { gerundCount: 5 } },
   prepare: (config, seed) => {
     const next = rng(seed);
     const n = config.questionCount;
     const g = Math.min(n, Number(config.params?.gerundCount ?? Math.ceil(n / 2)));
-    const pick = (a: IngAnswer, k: number) => shuffle(ING_ITEMS.filter((x) => x.answer === a), next).slice(0, k);
-    return shuffle([...pick("gerund", g), ...pick("participle", n - g)], next);
+    const pool = (a: IngAnswer) => shuffle(ING_ITEMS.filter((x) => x.answer === a), next);
+    const [gs, ps] = [pool("gerund"), pool("participle")];
+    // 한쪽 문항이 모자라면 다른 쪽으로 채운다(문항 수는 늘 n, 전체 문항 수까지)
+    const gk = Math.min(gs.length, Math.max(g, n - ps.length));
+    return shuffle([...gs.slice(0, gk), ...ps.slice(0, n - gk)], next);
   },
   grade: (item, a) => item.answer === a,
   Question,
