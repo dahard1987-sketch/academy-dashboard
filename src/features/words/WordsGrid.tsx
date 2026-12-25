@@ -7,6 +7,7 @@ import { StudentLink } from "@entities/student";
 import { LoadError, SaveFailed } from "@ui";
 import { passScore, type WordResult, type WordTest } from "@/lib/data";
 import { StatusChip, wordState } from "./Status";
+import { useClassProgress, VocabBar, type Progress } from "@features/vocab";
 import { useWords } from "./api";
 import { TestPanel } from "./TestPanel";
 
@@ -16,6 +17,7 @@ type Student = { id: string; name_ko: string; name_en: string | null };
 /** 반의 모든 단어시험을 학생 × 시험 표 한 장에서 입력. focusTest는 링크로 들어온 시험 */
 export function WordsGrid({ classId, students, focusTest }: { classId: string; students: Student[]; focusTest?: number }) {
   const w = useWords(classId);
+  const vp = useClassProgress(classId).data;
   const [edit, setEdit] = useState<WordTest | "new">();
   const scroller = useRef<HTMLDivElement>(null);
   const tests = w.data?.tests ?? [];
@@ -56,7 +58,7 @@ export function WordsGrid({ classId, students, focusTest }: { classId: string; s
               <td className="sticky left-0 z-[1] border-b bg-background px-4 py-1.5 text-foreground group-hover:bg-surface-75">
                 <StudentLink s={s}>{s.name_ko}{s.name_en && <span className="ml-1 text-xs text-foreground-lighter">{s.name_en}</span>}</StudentLink>
               </td>
-              {tests.map((x) => <Cell key={x.id} test={x} {...w.cell(x.id, s.id)} name={s.name_ko} save={(p) => w.saveResult(x.id, s.id, p)} />)}
+              {tests.map((x) => <Cell key={x.id} test={x} {...w.cell(x.id, s.id)} name={s.name_ko} vocab={vp?.get(`${x.id}:${s.id}`)} save={(p) => w.saveResult(x.id, s.id, p)} />)}
               <td className="border-b border-l" />
             </tr>
           ))}
@@ -72,12 +74,12 @@ export function WordsGrid({ classId, students, focusTest }: { classId: string; s
         </tbody>
       </table>
       {tests.length === 0 && <p className="px-4 py-8 text-center text-sm text-foreground-lighter">시험 없음</p>}
-      <TestPanel test={edit} onClose={() => setEdit(undefined)} w={w} />
+      <TestPanel test={edit} onClose={() => setEdit(undefined)} w={w} classId={classId} />
     </div>
   );
 }
 
-function Cell({ test, r, error, name, save }: { test: WordTest; r?: WordResult; error?: string; name: string; save: (p: Partial<WordResult>) => void }) {
+function Cell({ test, r, error, name, vocab, save }: { test: WordTest; r?: WordResult; error?: string; name: string; vocab?: Progress; save: (p: Partial<WordResult>) => void }) {
   const cut = passScore(test);
   const st = wordState(r, cut);
   return (
@@ -91,6 +93,7 @@ function Cell({ test, r, error, name, save }: { test: WordTest; r?: WordResult; 
         className={clsx(BOX, "h-6 w-full px-1.5 text-right text-xs", error && "!border-destructive-500")} />
       {error && <SaveFailed error={error} onRetry={() => save({})} label={`${name} ${mdLabel(test.date)}`} />}
       <StatusChip r={r} cut={cut} save={save} />
+      <VocabBar p={vocab} />
     </td>
   );
 }

@@ -4,10 +4,11 @@ import { Trash2 } from "lucide-react";
 import { mdLabel, today } from "@core";
 import { Button, Field, Input, SidePanel } from "@/components/ui";
 import { passScore, type WordTest } from "@/lib/data";
+import { DaysPicker } from "@features/vocab";
 import type { useWords } from "./api";
 
 /** 시험 추가·수정 (날짜·범위·만점·통과 기준) */
-export function TestPanel({ test, onClose, w }: { test?: WordTest | "new"; onClose: () => void; w: ReturnType<typeof useWords> }) {
+export function TestPanel({ test, onClose, w, classId }: { test?: WordTest | "new"; onClose: () => void; w: ReturnType<typeof useWords>; classId: string }) {
   const isNew = test === "new";
   const [f, setF] = useState({ date: today(), range: "", max: "", pass: "" });
   const [err, setErr] = useState<string>();
@@ -42,6 +43,7 @@ export function TestPanel({ test, onClose, w }: { test?: WordTest | "new"; onClo
         <Field label="범위"><Input value={f.range} onChange={(e) => setF({ ...f, range: e.target.value })} /></Field>
         <Field label="만점"><Input type="number" value={f.max} onChange={(e) => setF({ ...f, max: e.target.value })} /></Field>
         {!isNew && <Field label="통과 기준"><Input type="number" value={f.pass} placeholder={auto != null ? String(auto) : ""} onChange={(e) => setF({ ...f, pass: e.target.value })} /></Field>}
+        {!isNew && test && <Field label="학습 Day"><DaysPicker classId={classId} test={test.id} /></Field>}
         {err && <p className="text-sm text-destructive-600">{err}</p>}
       </div>
     </SidePanel>

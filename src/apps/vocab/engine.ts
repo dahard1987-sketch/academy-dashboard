@@ -1,0 +1,85 @@
+// 단어 학습 진행 규칙(화면 없음). 상태는 그대로 서버(vocab_runs.state)와 localStorage에 저장한다.
+import type { Dir, Mode, Result, VocabCard } from "@features/vocab";
+
+export type RunState = {
+  queue: string[];   // 이번 라운드에 남은 카드(맨 앞이 지금)
+  later: string[];   // 낱말카드: 몰라요 무더기(다음 라운드)
+  known: string[];   // 끝난 카드(낱말카드 알아요, 문제는 맞힘)
+  misses: Record<string, number>; // 몰라요나 틀린 횟수(한 번이라도면 어려움)
+  answered: number;  // 저장 간격 세기
+  round: number;
+};
+
+export const shuffle = <T,>(xs: T[], rand = Math.random) => {
+  const a = [...xs];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
+
+export const initState = (cards: string[]): RunState => ({ queue: [...cards], later: [], known: [], misses: {}, answered: 0, round: 1 });
+
+/** 낱말카드 분류. 라운드가 끝나면 몰라요 무더기로 다음 라운드 */
+export function flashSort(s: RunState, id: string, know: boolean): RunState {
+  const queue = s.queue.filter((x) => x !== id);
+  const later = know ? s.later : [...s.later, id];
+  const misses = know ? s.misses : { ...s.misses, [id]: (s.misses[id] ?? 0) + 1 };
+  const known = know ? [...s.known, id] : s.known;
+  const next = { ...s, queue, later, known, misses, answered: s.answered + 1 };
+  return queue.length ? next : { ...next, queue: later, later: [], round: later.length ? s.round + 1 : s.round };
+}
+
+/** 문제(객관식, 쓰기) 채점 반영. 틀리면 몇 장 뒤에 다시 */
+export function quizAnswer(s: RunState, id: string, ok: boolean): RunState {
+  const rest = s.queue.filter((x) => x !== id);
+  if (ok) return { ...s, queue: rest, known: [...s.known, id], answered: s.answered + 1 };
+  const at = Math.min(rest.length, 3);
+  return { ...s, queue: [...rest.slice(0, at), id, ...rest.slice(at)], misses: { ...s.misses, [id]: (s.misses[id] ?? 0) + 1 }, answered: s.answered + 1 };
+}
+
+/** 셔플: 남은 카드만 섞는다(기록 유지) */
+export const shuffleQueue = (s: RunState): RunState => ({ ...s, queue: shuffle(s.queue) });
+
+export const isDone = (s: RunState) => s.queue.length === 0 && s.later.length === 0;
+
+/** 완료 결과: 본 카드만. 어려움은 한 번이라도 몰라요/틀림 */
+export function resultsOf(s: RunState, all: string[]): Result[] {
+  const known = new Set(s.known);
+  return all.filter((id) => known.has(id) || s.misses[id])
+    .map((id) => ({ card: id, known: known.has(id), hard: (s.misses[id] ?? 0) > 0 }));
+}
+
+// --- 문제 만들기 ---
+const norm = (t: string) => t.normalize("NFKC").replace(/[’‘`]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
+
+/** 쓰기 정답 판정: 공백, 대소문자, 따옴표 모양만 무시. ~와 괄호 부분은 있어도 없어도 된다. 오타는 오답 */
+export function typingOk(input: string, word: string) {
+  const a = norm(input);
+  if (!a) return false;
+  const base = word.replace(/~/g, " ");
+  const forms = new Set([base, base.replace(/\([^)]*\)/g, " "), base.replace(/[()]/g, "")].flatMap((f) => f.split("/")).map(norm));
+  return forms.has(a);
+}
+
+export const promptOf = (c: VocabCard, dir: Dir) => (dir === "en" ? c.word : c.meaning);
+export const answerOf = (c: VocabCard, dir: Dir) => (dir === "en" ? c.meaning : c.word);
+
+/** 뜻을 낱낱이(1. 2. 번호, 쉼표, 세미콜론, 슬래시로 나눔). 겹치면 서로 정답이 될 수 있다 */
+const senses = (t: string) => new Set(norm(t).replace(/\d+\.\s*/g, ",").split(/[,;/]/).map((x) => x.replace(/\([^)]*\)/g, "").trim()).filter(Boolean));
+const overlaps = (a: Set<string>, b: Set<string>) => [...a].some((x) => b.has(x));
+
+/** 객관식 보기 4개(정답 포함). 정답이 될 수 있는 카드(같은 단어, 뜻이 하나라도 겹침)는 빼고, 부족하면 있는 만큼 */
+export function choicesFor(c: VocabCard, pool: VocabCard[], dir: Dir, rand = Math.random) {
+  const mine = senses(c.meaning);
+  const words = new Set([norm(c.word)]);
+  const taken: Set<string>[] = [mine];
+  const others = shuffle(pool, rand).filter((x) => {
+    const m = senses(x.meaning);
+    if (x.id === c.id || words.has(norm(x.word)) || taken.some((t) => overlaps(t, m))) return false;
+    words.add(norm(x.word));
+    taken.push(m);
+    return true;
+  }).slice(0, 3);
+  return shuffle([c, ...others], rand);
+}
+
+export const modeLabel: Record<Mode, string> = { flash: "낱말카드", choice: "객관식", typing: "쓰기" };

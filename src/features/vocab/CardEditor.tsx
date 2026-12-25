@@ -1,0 +1,83 @@
+"use client";
+import { useState } from "react";
+import clsx from "clsx";
+import { Eye, EyeOff } from "lucide-react";
+import { LoadError, SaveFailed } from "@ui";
+import { useBooks, useCardSave, useDayCards, type EditCard as Card } from "./api";
+const BOX = "h-8 w-full rounded border border-transparent bg-transparent px-2 text-sm text-foreground outline-none hover:border-border-control focus:border-foreground-muted focus:bg-control";
+
+/** 직원 단어장: 교재와 Day를 골라 카드의 단어, 뜻, 발음(IPA)을 고치고 숨긴다. 칸을 벗어나면 저장 */
+export function CardEditor() {
+  const books = useBooks();
+  const [bookId, setBookId] = useState<number>();
+  const [dayId, setDayId] = useState<number>();
+  const list = books.data ?? [];
+  const book = list.find((b) => b.id === bookId) ?? list.find((b) => !b.hidden) ?? list[0];
+  const day = book?.vocab_days.find((d) => d.id === dayId) ?? book?.vocab_days[0];
+  if (books.isError) return <LoadError onRetry={() => void books.refetch()} />;
+  if (!book || !day) return null;
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <select value={book.id} onChange={(e) => { setBookId(Number(e.target.value)); setDayId(undefined); }} aria-label="교재"
+          className="h-8 rounded-md border border-border-control bg-control px-2 text-sm text-foreground">
+          {list.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
+        </select>
+        <div className="flex flex-wrap gap-1">
+          {book.vocab_days.map((d) => (
+            <button key={d.id} type="button" onClick={() => setDayId(d.id)} aria-pressed={d.id === day.id}
+              className={clsx("tabular h-8 min-w-8 rounded-md border px-1.5 text-xs", d.id === day.id ? "border-brand bg-brand text-white" : "border-default bg-surface-100 text-foreground-light hover:border-brand")}>
+              {d.n}
+            </button>
+          ))}
+        </div>
+      </div>
+      <DayCards key={day.id} dayId={day.id} />
+    </div>
+  );
+}
+
+function DayCards({ dayId }: { dayId: number }) {
+  const q = useDayCards(dayId);
+  const put = useCardSave(dayId);
+  const [errors, setErrors] = useState<Record<string, { msg: string; patch: Partial<Card> }>>({});
+  if (q.isError) return <LoadError onRetry={() => void q.refetch()} />;
+  if (!q.data) return <div className="h-40 animate-pulse rounded-xl bg-surface-200" />;
+
+  const save = async (c: Card, patch: Partial<Card>) => {
+    const error = await put(c.id, patch);
+    setErrors((e) => { const n = { ...e }; if (error) n[c.id] = { msg: error, patch: { ...e[c.id]?.patch, ...patch } }; else delete n[c.id]; return n; });
+  };
+  const field = (c: Card, k: "word" | "meaning", label: string) => (
+    <input key={`${k}${c[k]}`} defaultValue={c[k]} aria-label={label} lang={k === "word" ? "en" : "ko"} className={clsx(BOX, k === "word" && "font-medium")}
+      onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== c[k]) void save(c, { [k]: v }); else e.target.value = c[k]; }}
+      onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
+  );
+  const ipaOf = (c: Card) => (c.pron as { ipa?: string } | null)?.ipa ?? "";
+
+  return (
+    <table className="w-full text-sm">
+      <tbody className="divide-y divide-border">
+        {q.data.map((c, i) => (
+          <tr key={c.id} className={clsx(!c.active && "opacity-40")}>
+            <td className="tabular w-10 py-1 text-right text-xs text-foreground-lighter">{i + 1}</td>
+            <td className="w-56 py-1">{field(c, "word", "단어")}</td>
+            <td className="py-1">{field(c, "meaning", "뜻")}</td>
+            <td className="w-40 py-1">
+              <input key={ipaOf(c)} defaultValue={ipaOf(c)} aria-label="발음" placeholder="IPA" className={clsx(BOX, "font-mono text-xs")}
+                onBlur={(e) => { const v = e.target.value.trim(); if (v !== ipaOf(c)) void save(c, { pron: v ? { ipa: v } : null }); }}
+                onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
+            </td>
+            <td className="w-10 py-1">
+              <button type="button" onClick={() => void save(c, { active: !c.active })} aria-label={c.active ? "숨기기" : "보이기"}
+                className="inline-flex size-8 items-center justify-center rounded text-foreground-lighter hover:bg-surface-200 hover:text-foreground">
+                {c.active ? <Eye size={15} /> : <EyeOff size={15} />}
+              </button>
+              {errors[c.id] && <SaveFailed error={errors[c.id].msg} onRetry={() => void save(c, errors[c.id].patch)} label={c.word} />}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}

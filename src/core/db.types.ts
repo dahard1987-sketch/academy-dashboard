@@ -1171,6 +1171,183 @@ export type Database = {
         }
         Relationships: []
       }
+      vocab_books: {
+        Row: {
+          id: number
+          title: string
+          hidden: boolean
+          sort: number
+        }
+        Insert: {
+          id?: number
+          title: string
+          hidden?: boolean
+          sort?: number
+        }
+        Update: {
+          id?: number
+          title?: string
+          hidden?: boolean
+          sort?: number
+        }
+        Relationships: []
+      }
+      vocab_cards: {
+        Row: {
+          id: string
+          day_id: number
+          word: string
+          meaning: string
+          pron: Json | null
+          audio: Json | null
+          sort: number
+          active: boolean
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          day_id: number
+          word: string
+          meaning: string
+          pron?: Json | null
+          audio?: Json | null
+          sort?: number
+          active?: boolean
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          day_id?: number
+          word?: string
+          meaning?: string
+          pron?: Json | null
+          audio?: Json | null
+          sort?: number
+          active?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      vocab_days: {
+        Row: {
+          id: number
+          book_id: number
+          n: number
+          title: string
+        }
+        Insert: {
+          id?: number
+          book_id: number
+          n: number
+          title: string
+        }
+        Update: {
+          id?: number
+          book_id?: number
+          n?: number
+          title?: string
+        }
+        Relationships: []
+      }
+      vocab_runs: {
+        Row: {
+          id: string
+          student_id: string
+          test_id: number
+          mode: string
+          dir: string
+          cards: string[]
+          state: Json
+          version: number
+          started_at: string
+          finished_at: string | null
+          summary: Json | null
+        }
+        Insert: {
+          id: string
+          student_id: string
+          test_id: number
+          mode: string
+          dir: string
+          cards: string[]
+          state?: Json
+          version?: number
+          started_at?: string
+          finished_at?: string | null
+          summary?: Json | null
+        }
+        Update: {
+          id?: string
+          student_id?: string
+          test_id?: number
+          mode?: string
+          dir?: string
+          cards?: string[]
+          state?: Json
+          version?: number
+          started_at?: string
+          finished_at?: string | null
+          summary?: Json | null
+        }
+        Relationships: []
+      }
+      vocab_stars: {
+        Row: {
+          student_id: string
+          card_id: string
+        }
+        Insert: {
+          student_id: string
+          card_id: string
+        }
+        Update: {
+          student_id?: string
+          card_id?: string
+        }
+        Relationships: []
+      }
+      vocab_state: {
+        Row: {
+          student_id: string
+          card_id: string
+          status: string
+          hard: boolean
+          seen: number
+          last_at: string
+        }
+        Insert: {
+          student_id: string
+          card_id: string
+          status: string
+          hard?: boolean
+          seen?: number
+          last_at?: string
+        }
+        Update: {
+          student_id?: string
+          card_id?: string
+          status?: string
+          hard?: boolean
+          seen?: number
+          last_at?: string
+        }
+        Relationships: []
+      }
+      word_test_days: {
+        Row: {
+          test_id: number
+          day_id: number
+        }
+        Insert: {
+          test_id: number
+          day_id: number
+        }
+        Update: {
+          test_id?: number
+          day_id?: number
+        }
+        Relationships: []
+      }
       word_test_results: {
         Row: {
           test_id: number

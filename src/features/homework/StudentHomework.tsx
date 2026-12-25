@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/common";
 import { Badge } from "@/components/ui";
 import { HW_LABEL } from "@/lib/data";
 import { StudentAssignments } from "@features/learning";
+import { StudentVocab } from "@features/vocab";
 import { fetchStudentHomework, type StudentHw } from "./api";
 
 const TONE = { done: "success", partial: "warning", none: "destructive" } as const;
@@ -17,7 +18,7 @@ const link = (h: StudentHw) => h.class_id && to.class(h.class_id,
 
 /** 학생 한 명의 교재, 반, 개별 숙제를 날짜순 한 목록으로. 보기만 한다. staff면 누르면 반의 그 숙제로 간다 */
 export function StudentHomework({ id, staff, limit, solve }: { id: string; staff?: boolean; limit?: number; solve?: boolean }) {
-  return <><StudentAssignments id={id} solve={solve} /><HomeworkList id={id} staff={staff} limit={limit} /></>;
+  return <><StudentVocab id={id} learn={solve} /><StudentAssignments id={id} solve={solve} /><HomeworkList id={id} staff={staff} limit={limit} /></>;
 }
 
 function HomeworkList({ id, staff, limit }: { id: string; staff?: boolean; limit?: number }) {
