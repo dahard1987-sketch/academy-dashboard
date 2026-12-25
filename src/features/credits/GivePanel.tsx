@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { BookOpen, BookX, Clock, EyeOff, Gift, Hand, Heart, Plus, RotateCw, Sparkles, Star, ThumbsUp, VolumeX } from "lucide-react";
 import { LoadError } from "@ui";
 import { Skeleton } from "@/components/common";
-import { Badge, Button, Field, Input, SidePanel, Tabs } from "@/components/ui";
+import { Button, Field, Input, SidePanel, Tabs } from "@/components/ui";
 import type { CreditReason } from "@/lib/data";
 import { SAME_REASON, type Grant, type GrantResult, type useReasons } from "./api";
 
@@ -67,7 +67,6 @@ export function GivePanel({ ids, title, reasons, give, onGiven, onClose }: {
           <Field label="사용할 포인트"><Input type="number" min={1} value={use.points} onChange={(e) => setUse({ ...use, points: e.target.value })} /></Field>
           <Field label="사용처"><Input value={use.note} placeholder="예: 간식 교환" onChange={(e) => setUse({ ...use, note: e.target.value })} /></Field>
           <Button variant="primary" block loading={busy} disabled={off || !int(use.points)} onClick={() => start(-int(use.points), null, `사용: ${use.note.trim() || "포인트 사용"}`)}><Gift />차감</Button>
-          <Badge>잔액은 모든 내역의 합계</Badge>
         </div>
       ) : reasons.isPending ? <div className="mt-4"><Skeleton rows={4} /></div> : !reasons.data ? <LoadError onRetry={() => void reasons.refetch()} /> : (
         <>

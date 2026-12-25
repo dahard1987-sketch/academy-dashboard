@@ -7,6 +7,7 @@ import { AppShell } from "@/components/AppShell";
 import { EVENT_LABEL, EventBadge, Skeleton } from "@/components/common";
 import { Button, Card, Chip, PageContainer, PageHeader, PageSection } from "@/components/ui";
 import { CalEvent, DAY_LABEL, addDays, iso, mdLabel, today, useQuery } from "@/lib/data";
+import { isDate } from "@core";
 import { DOT, MonthGrid, eventTitle, fetchMonthEvents, fetchWeeklyFocus, focusLines } from "@features/calendar";
 
 export default function CalendarPage() {
@@ -16,7 +17,7 @@ export default function CalendarPage() {
 function Calendar({ staff }: { staff: boolean }) {
   const t = today();
   const asked = useSearchParams().get("date");
-  const start = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : t;
+  const start = isDate(asked) ? asked : t;
   const [ym, setYm] = useState(start.slice(0, 7));
   const [y, m] = ym.split("-").map(Number);
   // 앞뒤 달의 보이는 칸까지

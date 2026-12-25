@@ -23,7 +23,7 @@ export function StaffBoard({ teachers, rooms, classes, me }: { teachers: T[]; ro
       : next ? `다음 ${hhmm(next.start_time)} ${next.room_id ? roomName.get(next.room_id) ?? next.room_id : ""}`
       : mine.length ? "오늘 수업 끝" : "오늘 수업 없음";
     return { t, live, idle: !mine.length, place, sub };
-  }).sort((a, b) => Number(b.live) - Number(a.live) || Number(a.idle) - Number(b.idle) || a.t.name.localeCompare(b.t.name));
+  }).sort((a, b) => Number(!!b.live) - Number(!!a.live) || Number(a.idle) - Number(b.idle) || a.t.name.localeCompare(b.t.name));
 
   if (slots.isError) return <LoadError onRetry={() => void slots.refetch()} />;
   if (slots.isPending) return <div className="h-16 animate-pulse rounded-md bg-surface-200" />;

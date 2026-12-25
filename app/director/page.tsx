@@ -2,6 +2,7 @@
 import { Fragment } from "react";
 import { to } from "@core";
 import { ClassLink } from "@entities/class";
+import { LoadError } from "@ui";
 import { StudentLink } from "@entities/student";
 import { TeacherLink } from "@entities/teacher";
 import Link from "next/link";
@@ -30,7 +31,10 @@ function Overview() {
   const ws = startOfWeek(t);
   const events = useQuery<CalEvent[]>(() => listDirectorEvents(t, addDays(ws, 13)), [t]);
 
-  const loading = !base || students.loading || enroll.loading || att.loading;
+  // 조회 실패를 0명, 없음으로 보이지 않게: 실패하면 숫자와 할 일을 비우고 다시 시도를 띄운다
+  const failed = !!(students.error || enroll.error || att.error);
+  const retry = () => { void students.reload(); void enroll.reload(); void att.reload(); };
+  const loading = !base || students.loading || enroll.loading || att.loading || failed;
   const count = (s: StudentStatus) => (students.data ?? []).filter((x) => x.status === s).length;
   // 집계는 지금 반 명단에 있는 학생만(전출생 기록은 빼고)
   const members = (cid: string) => new Set((enroll.data ?? []).filter((e) => e.class_id === cid).map((e) => e.student_id));
@@ -54,6 +58,7 @@ function Overview() {
       <PageHeader title="운영 개요" description={mdLabel(t)}
         actions={<><Link href={to.rooms()} className={buttonClass("default", "tiny")}>강의실 점유</Link><Link href={to.placement()} className={buttonClass("primary", "tiny")}>반 편성</Link></>} />
       <PageContainer>
+        {failed && <LoadError onRetry={retry} />}
         <PageSection>
           <Card>
             <div className="grid grid-cols-2 divide-x divide-y sm:grid-cols-5 sm:divide-y-0">
@@ -87,11 +92,11 @@ function Overview() {
           )}
         </PageSection>
 
-        <PageSection title="반별 현황" description="출석률은 최근 2주">
+        <PageSection title="반별 현황">
           <Card>
             {loading ? <div className="p-5"><Skeleton rows={6} /></div> : (
               <Table>
-                <thead><tr><th>반</th><th>과정</th><th>요일</th><th>담임</th><th className="!text-right">학생</th><th className="w-48">출석률</th></tr></thead>
+                <thead><tr><th>반</th><th>과정</th><th>요일</th><th>담임</th><th className="!text-right">학생</th><th className="w-48">출석률 2주</th></tr></thead>
                 <tbody>
                   {base!.classes.map((c) => {
                     const r = rate(c.id);
