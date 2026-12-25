@@ -31,12 +31,12 @@ export function StudentHome({ me }: { me: Profile }) {
           <div className="flex gap-1.5 pb-4">{kids.data.map((k) => <Chip key={k.id} selected={k.id === s.id} onClick={() => setSid(k.id)}>{k.name_ko}{/* link-ok */}</Chip>)}</div>
         )}
       </PageHeader>
-      <Detail key={s.id} s={s} />
+      <Detail key={s.id} s={s} solve={me.role === "student"} />
     </>
   );
 }
 
-function Detail({ s }: { s: Student }) {
+function Detail({ s, solve }: { s: Student; solve: boolean }) {
   const base = useBase();
   const nowMin = useNowMin();
   const t = today();
@@ -74,7 +74,7 @@ function Detail({ s }: { s: Student }) {
       </PageSection>
 
       <PageSection title="숙제">
-        <Card><StudentHomework id={s.id} /></Card>
+        <Card><StudentHomework id={s.id} solve={solve} /></Card>
       </PageSection>
 
       <PageSection title="단어시험">

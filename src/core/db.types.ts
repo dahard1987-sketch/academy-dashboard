@@ -697,6 +697,99 @@ export type Database = {
         }
         Relationships: []
       }
+      learning_assignments: {
+        Row: {
+          id: number
+          class_id: string
+          title: string
+          app: string
+          activity: string
+          content_version: number
+          config: Json
+          opens_on: string
+          due_on: string
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: number
+          class_id: string
+          title: string
+          app?: string
+          activity: string
+          content_version?: number
+          config: Json
+          opens_on: string
+          due_on: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: number
+          class_id?: string
+          title?: string
+          app?: string
+          activity?: string
+          content_version?: number
+          config?: Json
+          opens_on?: string
+          due_on?: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      learning_attempts: {
+        Row: {
+          id: string
+          assignment_id: number
+          student_id: string
+          score: number
+          max_score: number
+          passed: boolean
+          payload: Json
+          submitted_at: string
+        }
+        Insert: {
+          id: string
+          assignment_id: number
+          student_id: string
+          score: number
+          max_score: number
+          passed: boolean
+          payload?: Json
+          submitted_at?: string
+        }
+        Update: {
+          id?: string
+          assignment_id?: number
+          student_id?: string
+          score?: number
+          max_score?: number
+          passed?: boolean
+          payload?: Json
+          submitted_at?: string
+        }
+        Relationships: []
+      }
+      learning_recipients: {
+        Row: {
+          assignment_id: number
+          student_id: string
+          revoked_at: string | null
+        }
+        Insert: {
+          assignment_id: number
+          student_id: string
+          revoked_at?: string | null
+        }
+        Update: {
+          assignment_id?: number
+          student_id?: string
+          revoked_at?: string | null
+        }
+        Relationships: []
+      }
       lesson_items: {
         Row: {
           id: number

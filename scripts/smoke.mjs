@@ -27,7 +27,7 @@ const ROOM = sql("select id from rooms order by id limit 1");
 const TABS = ["students", "attendance", "lessons", "extra", "personal", "homework", "words", "credits", "notes"];
 const cls = (tab) => `/teacher/class/?id=${CLS}&tab=${tab}`;
 const ROUTES = {
-  director: ["/director/", "/director/classes/", "/director/rooms/", "/bell/", "/calendar/", ...TABS.map(cls), "/teacher/schedule/", `/t/?id=${TCH}`, `/r/?id=${ROOM}`, "/teacher/handouts/", ...["overview", "words", "notes"].map((t) => `/s/?id=${STU}&tab=${t}`), `/print/handout/?class=${CLS}`],
+  director: ["/director/", "/director/classes/", "/director/rooms/", "/bell/", "/calendar/", ...TABS.map(cls), "/teacher/schedule/", `/t/?id=${TCH}`, `/r/?id=${ROOM}`, "/teacher/handouts/", ...["overview", "words", "notes"].map((t) => `/s/?id=${STU}&tab=${t}`), `/print/handout/?class=${CLS}`, "/books/", "/learn/?activity=ing"],
   teacher: ["/teacher/", cls("students"), "/teacher/schedule/", "/teacher/handouts/", "/calendar/"],
   student: ["/student/", "/calendar/"],
   parent: ["/parent/", "/calendar/"],
