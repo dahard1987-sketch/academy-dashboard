@@ -39,7 +39,7 @@ export function StudentsTab({ cls, students, reload }: TabProps & { reload: () =
           return (
           <tr key={s.id} className="group">
             <Td className="text-foreground"><StudentLink s={s} />{s.homeroom_class_id !== cls.id && <Badge className="ml-2">타 담임반</Badge>}</Td>
-            <Td>{s.name_en ?? "-"}</Td>
+            <Td>{s.name_en ?? "-"}{/* link-ok */}</Td>
             <Td>{s.grade ?? "-"}</Td>
             <Td>{s.school ?? "-"}</Td>
             <Td>

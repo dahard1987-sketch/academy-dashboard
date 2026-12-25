@@ -62,7 +62,7 @@ export function CreditsBoard({ classId, students, me }: { classId: string; stude
           return (
             <div key={s.id} className={clsx("relative flex flex-col items-center gap-2 rounded-xl border bg-surface-100 px-3 pb-3 pt-4 transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-xs", picked.includes(s.id) && "border-brand ring-2 ring-brand")}>
               <button onClick={() => onCard(s.id)} aria-label={multi ? `${s.name_ko} 선택` : `${s.name_ko} 크레딧 주기`} aria-pressed={multi ? picked.includes(s.id) : undefined} className="absolute inset-0 rounded-xl" />
-              <span className={clsx("flex h-14 w-14 items-center justify-center rounded-full text-lg", AVATAR[i % AVATAR.length])}>{s.name_ko.slice(-2)}</span>
+              <span className={clsx("flex h-14 w-14 items-center justify-center rounded-full text-lg", AVATAR[i % AVATAR.length])}>{s.name_ko.slice(-2)}{/* link-ok */}</span>
               <span className="max-w-full truncate text-sm text-foreground"><StudentLink s={s} className="relative" /></span>
               <span className={clsx("tabular rounded-full px-2.5 py-0.5 text-sm", total < 0 ? "bg-destructive/10 text-destructive-600" : "bg-success/15 text-success-600")}>{total}</span>
             </div>

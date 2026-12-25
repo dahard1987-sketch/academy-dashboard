@@ -49,7 +49,7 @@ export function DeviceRow({ id, ...p }: Props & { id: string }) {
       </span>
       {moving && (
         <span className="flex w-full flex-wrap gap-1 pl-5">
-          {p.rooms.map((r) => <Chip key={r.id} selected={set?.roomId === r.id} onClick={() => move(r.id)}>{r.name}</Chip>)}
+          {p.rooms.map((r) => <Chip key={r.id} selected={set?.roomId === r.id} onClick={() => move(r.id)}>{r.name}{/* link-ok */}</Chip>)}
           <Chip selected={!set?.roomId} onClick={() => move(null)}>미배정</Chip>
         </span>
       )}

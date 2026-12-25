@@ -5,3 +5,4 @@ export { useClassPeek, classKeys, type ClassPeekData } from "./api";
 export { TermPicker } from "./TermPicker";
 export { useTerms, termKeys, pickableTerms, createNextTerm, type Term } from "./api";
 export { ClassTermNav } from "./TermNav";
+export { fetchClassStudents } from "./api";

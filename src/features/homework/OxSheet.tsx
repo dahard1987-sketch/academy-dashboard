@@ -43,7 +43,7 @@ export function OxSheet({ title, month, items, students }: { title: string; mont
             <tbody>
               {students.map((s) => (
                 <tr key={s.id}>
-                  <td className="nm">{s.name_en || s.name_ko}{s.name_en && <small>{s.name_ko}</small>}</td>
+                  <td className="nm">{s.name_en || s.name_ko}{s.name_en && <small>{s.name_ko}{/* link-ok */}</small>}</td>
                   {Array.from({ length: PER_PAGE + 1 }, (_, i) => <td key={i} />)}
                 </tr>
               ))}

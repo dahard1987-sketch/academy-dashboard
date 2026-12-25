@@ -26,7 +26,7 @@ export function RoomsTab(p: Props) {
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
               <RoomLink r={room} className="min-w-[72px] text-sm font-medium text-foreground" />
               {!r ? (
-                <Button onClick={() => update((c) => { c.rooms[room.id] = { ...NEW, name: room.name }; })}>종 사용</Button>
+                <Button onClick={() => update((c) => { c.rooms[room.id] = { ...NEW, name: room.name }; })}>종 사용{/* link-ok */}</Button>
               ) : (
                 <>
                   <label className="flex items-center gap-2 text-xs text-foreground-light"><Toggle on={r.enabled} label="자동 타종" onChange={(v) => setRoom(room.id, (x) => { x.enabled = v; })} />자동 타종</label>

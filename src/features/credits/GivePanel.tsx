@@ -80,7 +80,7 @@ export function GivePanel({ ids, title, reasons, give, onGiven, onClose }: {
                     className={clsx("flex w-full flex-col items-center gap-1.5 rounded-xl border px-2 py-3 transition-transform active:scale-95 disabled:opacity-50",
                       r.points > 0 ? "bg-success-200 hover:border-success-500" : "bg-destructive-200 hover:border-destructive-500")}>
                     <span className={clsx("flex h-10 w-10 items-center justify-center rounded-full", r.points > 0 ? "bg-success/20 text-success-600" : "bg-destructive/15 text-destructive-600")}><I size={20} strokeWidth={1.75} /></span>
-                    <span className="text-center text-xs text-foreground">{r.name}</span>
+                    <span className="text-center text-xs text-foreground">{r.name}{/* link-ok */}</span>
                     <span className={clsx("tabular text-xs", r.points > 0 ? "text-success-600" : "text-destructive-600")}>{r.points > 0 ? "+" : ""}{r.points}</span>
                     {hideErr[r.id] && <span role="alert" title={hideErr[r.id]} className="text-[11px] text-destructive-600">숨기지 못함</span>}
                   </button>

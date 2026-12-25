@@ -79,7 +79,7 @@ function AddForm({ classId, students, add, onClose }: {
   return (
     <fieldset disabled={d.saving} className="space-y-3 border-b bg-surface-75 px-4 py-4 sm:px-6">
       <div role="group" aria-label="학생" className="flex flex-wrap gap-1.5">
-        {students.map((s) => <Chip key={s.id} selected={f.ids.includes(s.id)} onClick={() => set({ ids: f.ids.includes(s.id) ? f.ids.filter((y) => y !== s.id) : [...f.ids, s.id] })}>{s.name_ko}</Chip>)}
+        {students.map((s) => <Chip key={s.id} selected={f.ids.includes(s.id)} onClick={() => set({ ids: f.ids.includes(s.id) ? f.ids.filter((y) => y !== s.id) : [...f.ids, s.id] })}>{s.name_ko}{/* link-ok */}</Chip>)}
       </div>
       <div className="flex flex-wrap gap-2">
         <div className="min-w-[220px] flex-1"><Field label="숙제"><Input value={f.title} onChange={(e) => set({ title: e.target.value })} className="h-[30px] text-sm" /></Field></div>

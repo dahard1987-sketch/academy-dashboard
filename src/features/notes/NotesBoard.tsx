@@ -67,7 +67,7 @@ export function NotesBoard({ students, me, single }: { students: Student[]; me: 
             return (
               <li key={s.id}>
                 <button onClick={() => setSid(s.id)} className={clsx("flex w-full items-center gap-2 px-4 py-2 text-left text-sm", s.id === sid ? "bg-surface-300 text-foreground" : "text-foreground-light hover:bg-surface-200")}>
-                  <span className="min-w-0 flex-1 truncate">{s.name_ko}</span>
+                  <span className="min-w-0 flex-1 truncate">{s.name_ko}{/* link-ok */}</span>
                   {writing(s.id) && <span className="text-[11px] text-warning-600">작성 중</span>}
                   {pri && <span className="text-[11px] text-foreground-muted">{contactName(pri)}</span>}
                   {cnt > 0 && <span className="tabular text-xs text-foreground-muted">{cnt}</span>}

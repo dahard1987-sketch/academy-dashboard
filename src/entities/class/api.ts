@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { Student } from "@/lib/data";
 import { currentTermId, must as mustRows, supabase, termRange, today, type Tables } from "@core";
 
 export type PeekSlot = Pick<Tables<"timetable_slots">, "id" | "weekday" | "start_time" | "end_time" | "teacher_id" | "room_id"> & {
@@ -67,3 +68,10 @@ export async function fetchTermLinks(id: string, prevId: string | null) {
   ]);
   return { prev: mustRows<ClassRef | null>(prev), next: mustRows<ClassRef[]>(next) ?? [] };
 }
+
+/** 반 명단(이름순). 담임반 표시는 이 반 수강 행의 is_homeroom으로(학기마다 다르다). 아니면 다른 반이 담임반 */
+export const fetchClassStudents = (classId: string) =>
+  supabase.from("enrollments").select("is_homeroom, students(*)").eq("class_id", classId)
+    .then(({ data, error }) => ({ data: (data ?? []).map((r) => { const x = r as unknown as { is_homeroom: boolean; students: Student | null };
+      return x.students && { ...x.students, homeroom_class_id: x.is_homeroom ? classId : null }; })
+      .filter((s): s is Student => !!s).sort((a, b) => a.name_ko.localeCompare(b.name_ko, "ko")), error }));

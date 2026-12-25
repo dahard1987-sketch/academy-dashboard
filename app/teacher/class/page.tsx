@@ -8,10 +8,9 @@ import { AppShell, ProductMenuGroup, ProductMenuItem, STAFF } from "@/components
 import { Skeleton } from "@/components/common";
 import { Input, Select, Tabs, buttonClass } from "@/components/ui";
 import { LoadError } from "@ui";
-import { supabase } from "@/lib/supabase";
 import { to } from "@core";
 import { ClassRow, Student, today, useBaseFor, useQuery } from "@/lib/data";
-import { ClassTermNav } from "@entities/class";
+import { ClassTermNav, fetchClassStudents } from "@entities/class";
 import { RoomLink } from "@entities/room";
 import { TeacherLink } from "@entities/teacher";
 import { useProfile, type Profile } from "@/lib/session";
@@ -103,10 +102,7 @@ function ClassWorkspace({ me, classId }: { me: Profile; classId: string | null }
   const tab = (params.get("tab") as Tab) || "students";
   const cls = base?.classes.find((c) => c.id === classId);
   const students = useQuery<Student[]>(
-    () => supabase.from("enrollments").select("is_homeroom, students(*)").eq("class_id", classId ?? "")
-      // 담임반 표시는 이 반 수강 행의 is_homeroom으로(학기마다 다르다). 아니면 다른 반이 담임반
-      .then(({ data, error }) => ({ data: (data ?? []).map((r) => { const x = r as unknown as { is_homeroom: boolean; students: Student | null };
-        return x.students && { ...x.students, homeroom_class_id: x.is_homeroom ? classId : null }; }).filter((s): s is Student => !!s).sort((a, b) => a.name_ko.localeCompare(b.name_ko, "ko")), error })),
+    () => fetchClassStudents(classId ?? ""),
     [classId]);
 
   const homeroom = useMemo(() => base?.classes.filter((c) => c.homeroom_teacher_id === me.teacher_id) ?? [], [base, me.teacher_id]);
