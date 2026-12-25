@@ -19,6 +19,7 @@ function Inner() {
     class: query.get("class") || undefined,
     student: query.get("student") || undefined,
     teacher: query.get("teacher") || undefined,
+    title: query.get("title") || undefined,
   };
   return <AppShell roles={STAFF} page="교재 사용 이력">{(me) => <Body key={me.user_id} filters={filters} me={me.user_id} />}</AppShell>;
 }

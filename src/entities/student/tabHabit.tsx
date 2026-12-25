@@ -15,13 +15,19 @@ export const preferredTab = (): StudentTab | undefined => (typeof window === "un
 
 /**
  * opened: 주소에 탭 없이 열었고 자동으로 탭을 바꾸지 않았을 때 true.
- * pick(tab)은 사용자가 탭을 누를 때 부른다. 처음 누른 것만, 5초 안일 때만 센다.
+ * pick(tab)은 사용자가 다른 탭으로 옮길 때 부른다. 처음 옮긴 것만, 5초 안일 때만 센다.
  */
 export function useTabHabit(opened: boolean) {
   const start = useRef(Date.now());
   const counted = useRef(false);
   const [habit, setHabit] = useState<Habit>({ streak: 0, declined: [] });
   useEffect(() => setHabit(read()), []);
+  // 5초 안에 탭을 옮기지 않은 방문은 연속을 끊는다
+  useEffect(() => {
+    if (!opened) return;
+    const t = setTimeout(() => { if (!counted.current) { counted.current = true; const h = read(); if (h.streak) save({ ...h, streak: 0 }); } }, 5000);
+    return () => clearTimeout(t);
+  }, [opened]);
   const save = (h: Habit) => { write(h); setHabit(h); };
   const pick = (t: StudentTab) => {
     if (!opened || counted.current || Date.now() - start.current > 5000) return;

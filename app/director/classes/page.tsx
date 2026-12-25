@@ -148,14 +148,14 @@ function Composition() {
 function AddStudent({ open, classId, onClose }: { open: boolean; classId: string; onClose: (ok: boolean) => void }) {
   const [f, setF] = useState({ name_ko: "", name_en: "", grade: "", school: "" });
   const [err, setErr] = useState<string>();
-  const [made, setMade] = useState<{ id: string; classId: string }>();  // 만들었지만 반에 못 넣은 학생
+  const [made, setMade] = useState<string>();  // 만들었지만 반에 못 넣은 학생(다시 누르면 이 학생을 넣는다)
   const [saving, setSaving] = useState(false);
   const save = async () => {
     if (saving) return;
     setSaving(true);
-    const r = await addStudent(classId, f, made?.classId === classId ? made.id : undefined);
+    const r = await addStudent(classId, f, made);
     setSaving(false);
-    if (r.error) { setErr(r.error); if (r.made) setMade({ id: r.made, classId }); return; }
+    if (r.error) { setErr(r.error); if (r.made) setMade(r.made); return; }
     setF({ name_ko: "", name_en: "", grade: "", school: "" }); setErr(undefined); setMade(undefined); onClose(true);
   };
   return (

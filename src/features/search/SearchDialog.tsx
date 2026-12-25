@@ -2,15 +2,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
-import { DoorOpen, GraduationCap, Search, Table2, User } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { BookOpen, DoorOpen, GraduationCap, Search, Table2, User } from "lucide-react";
 import { to } from "@core";
 import { useStudentIndex } from "@entities/student";
 import { useBase } from "@/lib/data";
+import { listBookTitles } from "@features/textbooks";
 
 type Hit = { key: string; label: string; sub?: string; href: string; icon: typeof User };
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, "");
 
-/** Ctrl(⌘)+K 검색: 학생(한글, 영어 이름), 지금 학기 반, 선생님, 교실 */
+/** Ctrl(⌘)+K 검색: 학생(한글, 영어 이름), 지금 학기 반, 선생님, 교실, 교재 제목 */
 export function SearchButton() {
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -32,6 +34,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const base = useBase();
   const students = useStudentIndex();
+  const books = useQuery({ queryKey: ["textbooks", "titles"], queryFn: listBookTitles, staleTime: 5 * 60_000 });
   const [q, setQ] = useState("");
   const [at, setAt] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -46,8 +49,9 @@ function Dialog({ onClose }: { onClose: () => void }) {
       ...(base?.classes ?? []).filter((c) => has(c.name)).map((c) => ({ key: `c${c.id}`, label: c.name, href: to.class(c.id), icon: Table2 })),
       ...(base?.teachers ?? []).filter((t) => has(t.name)).map((t) => ({ key: `t${t.id}`, label: t.name, sub: t.kind, href: to.teacher(t.id), icon: GraduationCap })),
       ...(base?.rooms ?? []).filter((r) => has(r.name, r.id)).map((r) => ({ key: `r${r.id}`, label: r.name, href: to.room(r.id), icon: DoorOpen })),
+      ...(books.data ?? []).filter((b) => has(b)).map((b) => ({ key: `b${b}`, label: b, href: to.books({ term: "all", title: b }), icon: BookOpen })),
     ].slice(0, 30);
-  }, [q, students.data, base]);
+  }, [q, students.data, base, books.data]);
 
   const go = (h?: Hit) => { if (!h) return; onClose(); router.push(h.href); };
   const key = (e: React.KeyboardEvent) => {

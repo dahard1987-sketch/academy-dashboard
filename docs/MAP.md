@@ -1,6 +1,6 @@
 # MAP — 모듈 · 파일 · 테이블 · 라우트
 
-현재 단계: **학기와 교재 이력 완료(011)** (순서 4 다음에 먼저 함). 다음: 순서 5. 계획 `docs/PLAN-modular.md` §5.0.
+현재 단계: **순서 5 완료**(학기와 교재 이력 011 포함). 다음: 순서 6(학습 앱 통합). 검색은 `src/features/search`, 이동 습관은 `entities/student/tabHabit.tsx`. `supabase.from()`은 모듈 `api.ts`와 `lib/data.ts`, `core/session.ts`에만. 평문 이름 예외 줄은 `{/* link-ok */}`. 계획 `docs/PLAN-modular.md` §5.0.
 
 ## src/core (완료)
 | 파일 | 내용 |

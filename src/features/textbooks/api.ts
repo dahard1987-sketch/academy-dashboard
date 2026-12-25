@@ -6,7 +6,7 @@ import {
 type Use = Tables<"textbook_uses">;
 export type TextbookUse = Use & { kind: "개인" | "반" };
 export type TextbookInput = Pick<Use, "title" | "class_id" | "historical_class_name" | "student_id" | "teacher_id" | "start_date" | "end_date" | "note">;
-export type BookFilters = { term: string; class?: string; student?: string; teacher?: string };
+export type BookFilters = { term: string; class?: string; student?: string; teacher?: string; title?: string };
 export type BookClass = Pick<Tables<"classes">, "id" | "name" | "term_id">;
 export type BookStudent = Pick<Tables<"students">, "id" | "name_ko" | "name_en">;
 export type BookTeacher = Pick<Tables<"teachers">, "id" | "name">;
@@ -50,6 +50,7 @@ export async function listTextbookUses(filters: BookFilters): Promise<TextbookUs
     if (term) q.lt("start_date", term.end).or(`end_date.is.null,end_date.gte.${term.start}`);
     if (filters.class) q.eq("class_id", filters.class);
     if (filters.teacher) q.eq("teacher_id", filters.teacher);
+    if (filters.title) q.eq("title", filters.title);
     if (classIds) q.is("student_id", null).in("class_id", classIds);
     else if (filters.student) q.eq("student_id", filters.student);
     return q.order("start_date", { ascending: false }).order("id", { ascending: false }).range(from, to);
