@@ -1,11 +1,23 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import clsx from "clsx";
 import { ArrowRight, Check, X } from "lucide-react";
-import { Button, Card, Meter } from "@/components/ui";
 import type { AnyActivity, Result } from "./types";
 
+/** 문항별 칸: 맞음, 틀림, 지금, 아직 */
+export function Steps({ marks, at }: { marks: (boolean | undefined)[]; at?: number }) {
+  return (
+    <div className="flex gap-1">
+      {marks.map((m, i) => (
+        <span key={i} className={clsx("h-1.5 flex-1 rounded-full",
+          m === true ? "bg-success" : m === false ? "bg-destructive" : i === at ? "bg-brand" : "bg-surface-300")} />
+      ))}
+    </div>
+  );
+}
+
 /**
- * 공통 풀이 화면: 한 문항씩, 답하면 정오와 해설, 다음. 끝나면 onFinish(결과).
+ * 공통 풀이 화면: 한 문항씩, 답하면 정오와 해설, 다음(Enter). 끝나면 onFinish(결과).
  * answers는 지금까지 고른 답(문항 순서대로). 새로고침 복구는 부르는 쪽이 answers를 저장해 다시 넘긴다.
  */
 export function Runner({ activity, items, answers, onAnswer, onFinish }: {
@@ -17,8 +29,7 @@ export function Runner({ activity, items, answers, onAnswer, onFinish }: {
   const [at, setAt] = useState(() => Math.min(answers.length, items.length - 1));
   const item = items[at];
   const answered = answers[at];
-  const done = answers.length;
-  const right = items.slice(0, done).filter((x, i) => A.grade(x, answers[i])).length;
+  const marks = items.map((x, i) => (answers[i] === undefined ? undefined : A.grade(x, answers[i])));
 
   const answer = (a: string) => { if (answered === undefined) onAnswer([...answers, a]); };
   const next = () => {
@@ -26,29 +37,41 @@ export function Runner({ activity, items, answers, onAnswer, onFinish }: {
     const wrong = items.filter((x, i) => !A.grade(x, answers[i])).map((x) => x.id);
     onFinish({ score: items.length - wrong.length, maxScore: items.length, payload: { wrong } });
   };
-  const ok = answered !== undefined && A.grade(item, answered);
+  const ok = marks[at];
+
+  useEffect(() => {
+    if (answered === undefined) return;
+    const on = (e: KeyboardEvent) => { if (e.key === "Enter") { e.preventDefault(); next(); } };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  });
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
-      <div className="flex items-center gap-3">
-        <Meter value={(done / items.length) * 100} className="flex-1" />
-        <span className="tabular text-xs text-foreground-light">{done}/{items.length}</span>
-        <span className="tabular inline-flex items-center gap-1 text-xs text-success-600"><Check size={13} />{right}</span>
+    <div className="mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-3xl flex-col gap-8 py-2">
+      <div className="flex items-center gap-4">
+        <div className="flex-1"><Steps marks={marks} at={at} /></div>
+        <span className="tabular text-sm text-foreground-light">{at + 1}<span className="text-foreground-lighter">/{items.length}</span></span>
       </div>
-      <Card className="p-5 sm:p-8">
+      <div className="flex flex-1 flex-col justify-center gap-8">
         <A.Question key={item.id} item={item} answered={answered} onAnswer={answer} />
-      </Card>
-      {answered !== undefined && (
-        <Card className="flex flex-col gap-4 p-5">
-          <span className={ok ? "inline-flex items-center gap-1.5 text-success-600" : "inline-flex items-center gap-1.5 text-destructive-600"}>
-            {ok ? <Check size={18} /> : <X size={18} />}
-          </span>
-          {!ok && <A.Explain item={item} />}
-          <Button variant="primary" size="medium" onClick={next} autoFocus className="self-end">
-            <ArrowRight size={16} />
-          </Button>
-        </Card>
-      )}
+        <div className={clsx("min-h-[9rem]")}>
+          {answered !== undefined && (
+            <div className={clsx("flex flex-col gap-4 rounded-xl border-l-4 bg-surface-100 p-5 sm:flex-row sm:items-end",
+              ok ? "border-success" : "border-destructive")}>
+              <div className="flex min-w-0 flex-1 flex-col gap-3">
+                <span className={clsx("inline-flex size-8 items-center justify-center rounded-full text-white", ok ? "bg-success" : "bg-destructive")}>
+                  {ok ? <Check size={18} strokeWidth={3} /> : <X size={18} strokeWidth={3} />}
+                </span>
+                <A.Explain item={item} />
+              </div>
+              <button type="button" onClick={next} autoFocus aria-label="다음"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-brand px-6 text-white transition-colors hover:bg-brand-hover">
+                <ArrowRight size={18} /><kbd className="rounded border border-white/40 px-1.5 text-[11px] font-normal text-white/80">Enter</kbd>
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
