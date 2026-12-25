@@ -6,7 +6,7 @@ import clsx from "clsx";
 import { Search, Table2 } from "lucide-react";
 import { AppShell, ProductMenuGroup, ProductMenuItem, STAFF } from "@/components/AppShell";
 import { Skeleton } from "@/components/common";
-import { Input, Select, Tabs, buttonClass } from "@/components/ui";
+import { EmptyState, Input, Select, Tabs, buttonClass } from "@/components/ui";
 import { LoadError } from "@ui";
 import { to } from "@core";
 import { ClassRow, Student, today, useBaseFor, useQuery } from "@/lib/data";
@@ -106,9 +106,10 @@ function ClassWorkspace({ me, classId }: { me: Profile; classId: string | null }
   const homeroom = useMemo(() => base?.classes.filter((c) => c.homeroom_teacher_id === me.teacher_id) ?? [], [base, me.teacher_id]);
   if (!base) return <div className="p-6"><Skeleton rows={6} /></div>;
   if (!cls) {
+    // 반을 고르지 않고 들어왔을 때만 기본 반으로. 없는 반 주소는 그대로 알린다
     const first = homeroom[0] ?? base.classes[0];
-    if (first) router.replace(to.class(first.id, { tab: validTab(tab) }));
-    return null;
+    if (!classId && first) { router.replace(to.class(first.id, { tab: validTab(tab) })); return null; }
+    return <div className="p-6"><EmptyState title={classId ? "없는 반" : "반 없음"} /></div>;
   }
   const go = (t: Tab) => router.replace(to.class(cls.id, { tab: t }));
   const teacher = base.teachers.find((t) => t.id === cls.homeroom_teacher_id);

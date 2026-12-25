@@ -23,22 +23,27 @@ function Overview() {
   const t = today();
   const since = addDays(t, -13);
   const students = useQuery<Student[]>(() => listDirectorStudents(), []);
-  const enroll = useQuery<{ class_id: string; student_id: string; is_homeroom: boolean }[]>(() => listDirectorEnrollments(), []);
-  const att = useQuery<Attendance[]>(() => listAttendanceSince(since), [since]);
+  const classIds = (base?.classes ?? []).map((c) => c.id);
+  const enroll = useQuery<{ class_id: string; student_id: string; is_homeroom: boolean }[]>(
+    async () => (base ? listDirectorEnrollments(classIds) : { data: null, error: null }), [classIds.join()]);
+  const att = useQuery<Attendance[]>(() => listAttendanceSince(since, t), [since, t]);
   const ws = startOfWeek(t);
   const events = useQuery<CalEvent[]>(() => listDirectorEvents(t, addDays(ws, 13)), [t]);
 
   const loading = !base || students.loading || enroll.loading || att.loading;
   const count = (s: StudentStatus) => (students.data ?? []).filter((x) => x.status === s).length;
-  const size = (cid: string) => (enroll.data ?? []).filter((e) => e.class_id === cid).length;
+  // 집계는 지금 반 명단에 있는 학생만(전출생 기록은 빼고)
+  const members = (cid: string) => new Set((enroll.data ?? []).filter((e) => e.class_id === cid).map((e) => e.student_id));
+  const size = (cid: string) => members(cid).size;
+  const attOf = (cid: string) => { const m = members(cid); return (att.data ?? []).filter((a) => a.class_id === cid && m.has(a.student_id)); };
   const rate = (cid: string) => {
-    const rows = (att.data ?? []).filter((a) => a.class_id === cid);
+    const rows = attOf(cid);
     if (!rows.length) return null;
     return Math.round((rows.filter((a) => a.status === "present" || a.status === "late").length / rows.length) * 100);
   };
   const wd = weekdayOf(t);
   const todayClasses = (base?.classes ?? []).filter((c) => DAYS_OF[c.days].includes(wd));
-  const missingAtt = todayClasses.filter((c) => (att.data ?? []).filter((a) => a.class_id === c.id && a.date === t).length < size(c.id));
+  const missingAtt = todayClasses.filter((c) => attOf(c.id).filter((a) => a.date === t).length < size(c.id));
   const leaving = (students.data ?? []).filter((s) => s.status === "leaving" || s.status === "moving");
   const teacherOf = (id: string | null) => base?.teachers.find((x) => x.id === id);
   // 지금 학기 담임반(없으면 지금 학기 아무 반)
@@ -52,7 +57,7 @@ function Overview() {
         <PageSection>
           <Card>
             <div className="grid grid-cols-2 divide-x divide-y sm:grid-cols-5 sm:divide-y-0">
-              {[["재원생", (students.data ?? []).length], ["신규", count("new")], ["반 이동", count("moving")], ["퇴원 예정", count("leaving")], ["휴원", count("on_leave")]].map(([l, v]) => (
+              {[["재원생", (students.data ?? []).filter((x) => x.status !== "on_leave").length], ["신규", count("new")], ["반 이동", count("moving")], ["퇴원 예정", count("leaving")], ["휴원", count("on_leave")]].map(([l, v]) => (
                 <div key={l as string} className="px-5 py-4">
                   <p className="text-xs text-foreground-lighter">{l}</p>
                   <p className="tabular mt-1.5 text-2xl text-foreground">{loading ? "…" : v}</p>

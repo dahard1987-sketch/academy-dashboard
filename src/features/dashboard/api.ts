@@ -88,11 +88,16 @@ export async function fetchTodoData(tid: string, day: string) {
 }
 export type TodoData = NonNullable<Awaited<ReturnType<typeof fetchTodoData>>>;
 
+const rowsOf = async <T,>(run: () => Promise<T[]>): Promise<{ data: T[] | null; error: { message: string } | null }> => {
+  try { return { data: await run(), error: null }; } catch (e) { return { data: null, error: { message: (e as Error).message } }; }
+};
 export const listDirectorStudents = () =>
-  supabase.from("students").select("*").returns<Student[]>();
+  rowsOf(() => fetchAll<Student>((a, b) => supabase.from("students").select("*").order("id").range(a, b)));
 
-export const listDirectorEnrollments = () =>
-  supabase.from("enrollments").select("class_id,student_id,is_homeroom");
+/** 지금 학기 반(classIds)의 명단만 */
+export const listDirectorEnrollments = (classIds: string[]) =>
+  rowsOf(() => fetchAll<{ class_id: string; student_id: string; is_homeroom: boolean }>((a, b) =>
+    supabase.from("enrollments").select("class_id,student_id,is_homeroom").in("class_id", classIds).order("class_id").order("student_id").range(a, b)));
 
 export const listDirectorEvents = (from: string, through: string) =>
   supabase.from("calendar_events").select("*").lte("start_date", through).gte("end_date", from)

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { draftKeys, dropDraft, getDraft, holdDraft, supabase, useDrafts } from "@core";
+import { draftKeys, dropDraft, fetchAll, getDraft, holdDraft, supabase, useDrafts } from "@core";
 import type { Attendance } from "@/lib/data";
 
 type Named = { id: string; name_ko: string; name_en: string | null };
@@ -86,5 +86,10 @@ export function useAttendanceDay(classId: string, date: string, me: string) {
   return { ...q, cell, edit, save, saving, unsaved: [...new Set(unsaved)], dirty: unsaved.filter((d) => d === date).length };
 }
 
-export const listAttendanceSince = (since: string) =>
-  supabase.from("attendance").select("*").gte("date", since).returns<Attendance[]>();
+/** since부터 until까지(1000행 넘어도 전부) */
+export const listAttendanceSince = async (since: string, until: string): Promise<{ data: Attendance[] | null; error: { message: string } | null }> => {
+  try {
+    return { data: await fetchAll<Attendance>((a, b) => supabase.from("attendance").select("*").gte("date", since).lte("date", until)
+      .order("date").order("class_id").order("student_id").range(a, b)), error: null };
+  } catch (e) { return { data: null, error: { message: (e as Error).message } }; }
+};

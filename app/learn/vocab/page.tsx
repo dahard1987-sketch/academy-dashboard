@@ -14,7 +14,7 @@ function Inner() {
   const test = Number(useSearchParams().get("test"));
   return (
     <AppShell roles={["student", "director", "teacher"]} page="단어 학습">
-      {(me) => <PageContainer size="small" className="py-4">{test && learner(me) ? <Learn key={test} test={test} student={learner(me)!} staff={me.role !== "student"} /> : null}</PageContainer>}
+      {(me) => <PageContainer size="small" className="py-4">{learner(me) ? <Learn key={test} test={test || 0} student={learner(me)!} staff={me.role !== "student"} /> : null}</PageContainer>}
     </AppShell>
   );
 }

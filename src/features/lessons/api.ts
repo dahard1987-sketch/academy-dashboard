@@ -52,8 +52,9 @@ export function useExamPeriods(classId: string) {
   const d = useDrafts()<Dates>(key);
   const save = (dates: Partial<Dates>) => void saveDraft<Partial<Dates>>(key, dates, async (x) => {
     const { start, end, id } = x as Dates;
-    const row = { start_date: start, end_date: end, note: null };
+    const row = { start_date: start, end_date: end };
     if (id) {
+      // 날짜만 고친다(메모는 그대로)
       const { data, error } = await supabase.from("class_exam_periods").update(row).eq("id", id).select("id");
       if (!error) await q.refetch();
       return error?.message ?? (data?.length ? undefined : "고치던 기간이 삭제됨");

@@ -16,7 +16,9 @@ export function useFormDraft<F extends object>(key: string, empty: F, send: (f: 
     if (cur?.saving) return false;
     const held = cur?.patch ?? { f: empty };
     holdDraft(key, held, { saving: true });
-    const r = await send(held.f, held.sent);
+    let r: InsertResult;
+    try { r = await send(held.f, held.sent); }
+    catch (e) { r = { error: (e as Error).message || "저장 실패", sent: held.sent } as InsertResult; } // 던져도 잠금이 풀리게
     if (getDraft(key)?.patch !== held) return false; // 그 사이 계정이 바뀌었으면 새 초안을 건드리지 않는다
     if (r.error) { holdDraft(key, { f: held.f, sent: r.sent }, { saving: false, error: r.error }); return false; }
     dropDraft(key);

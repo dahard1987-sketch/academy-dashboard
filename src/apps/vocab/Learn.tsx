@@ -1,5 +1,7 @@
 "use client";
 import { useCallback, useState } from "react";
+import Link from "next/link";
+import { to } from "@core";
 import { LoadError } from "@ui";
 import { staffProgress, startRun, useInvalidateVocab, useSet, type Dir, type Mode, type Result, type Run } from "@features/vocab";
 import { shuffle } from "./engine";
@@ -20,7 +22,14 @@ export function Learn({ test, student, staff }: { test: number; student: string;
   const conflict = useCallback(() => { void refresh(); setView({ kind: "set" }); }, [refresh]);
 
   if (q.isError) return <LoadError onRetry={() => void q.refetch()} />;
-  if (!q.data) return q.isLoading ? <div className="h-40 animate-pulse rounded-xl bg-surface-200" /> : null;
+  if (q.isLoading) return <div className="h-40 animate-pulse rounded-xl bg-surface-200" />;
+  // 없거나 볼 수 없는 단어시험: 막다른 화면 대신 첫 화면으로 가는 길
+  if (!q.data) return (
+    <div className="flex flex-col items-center gap-3 py-16 text-foreground-light">
+      <span>없는 단어시험</span>
+      <Link href={staff ? to.wordbook() : to.studentHome()} className="text-sm font-semibold text-brand hover:underline">{staff ? "단어장" : "홈"}</Link>
+    </div>
+  );
   const { set, cards, state, stars, open } = q.data;
 
   const start = async (mode: Mode, dir: Dir, all: string[]) => {
