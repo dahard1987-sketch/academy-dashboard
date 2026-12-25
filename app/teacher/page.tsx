@@ -9,14 +9,14 @@ import { Card, PageContainer, PageHeader, PageSection, buttonClass } from "@/com
 import { listTeacherSlots } from "@features/timetable";
 import { listTeacherEvents } from "@features/dashboard";
 import {
-  CalEvent, Slot, addDays, hhmm, mdLabel, startOfWeek, toMin, today, useBase, useQuery, weekdayOf,
+  CalEvent, Slot, addDays, hhmm, mdLabel, toMin, today, useBase, useQuery, weekdayOf,
 } from "@/lib/data";
 import { useNowMin } from "@/lib/useNow";
 import type { Profile } from "@/lib/session";
 import { Skeleton } from "@/components/common";
 import { useState } from "react";
 import { ClassPeek } from "@entities/class";
-import { ClassCards, StaffBoard, TodoList, WeekStrip } from "@features/dashboard";
+import { ClassCards, StaffBoard, TodoList, WeekStrip, weekSunday } from "@features/dashboard";
 import { currentTermId, to } from "@core";
 
 export default function TeacherHomePage() {
@@ -32,7 +32,7 @@ function TeacherHome({ me }: { me: Profile }) {
   const [peek, setPeek] = useState<string>();
 
   const slots = useQuery<Slot[]>(() => listTeacherSlots(tid, currentTermId()), [tid, currentTermId()]);
-  const weekStart = startOfWeek(day);
+  const weekStart = weekSunday(day);
   const events = useQuery<CalEvent[]>(() => listTeacherEvents(weekStart, addDays(weekStart, 6)), [weekStart]);
 
   const classById = new Map(base?.classes.map((c) => [c.id, c]) ?? []);
@@ -88,7 +88,7 @@ function TeacherHome({ me }: { me: Profile }) {
             : <ClassCards onOpen={setPeek} items={homeroom.map((c) => ({ classId: c.id, name: c.name, sub: `${c.days} · ${c.program === "middle" ? "중등" : "초등"}` }))} />}
         </PageSection>
 
-        <PageSection title="이번 주 학원 일정" actions={<Link href="/calendar" className={buttonClass("default", "tiny")}>달력</Link>}>
+        <PageSection title="이번 주 학원 일정" actions={<Link href={to.calendar()} className={buttonClass("default", "tiny")}>달력</Link>}>
           <Card>{events.loading ? <div className="p-5"><Skeleton /></div> : <WeekStrip events={events.data ?? []} />}</Card>
         </PageSection>
       </PageContainer>

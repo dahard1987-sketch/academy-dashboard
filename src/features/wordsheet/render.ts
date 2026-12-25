@@ -5,8 +5,9 @@ const WEEK = "일월화수목금토";
 const STRETCH = 2.2;
 const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 export const dateLabel = (iso: string) => { const d = new Date(iso + "T00:00:00"); return `${d.getMonth() + 1}/${d.getDate()}(${WEEK[d.getDay()]})`; };
-export const dayRange = (e: { from: number; to: number }) =>
-  e.from === e.to ? `Day ${String(e.from).padStart(2, "0")}` : `Day ${String(e.from).padStart(2, "0")}-${String(e.to).padStart(2, "0")}`;
+const dd = (n: number) => String(Math.trunc(Number(n)) || 0).padStart(2, "0");
+export const dayRange = (e: { from: number; to: number; only?: number[] }) =>
+  e.only?.length ? `Day ${e.only.map(dd).join(", ")}` : e.from === e.to ? `Day ${dd(e.from)}` : `Day ${dd(e.from)}-${dd(e.to)}`;
 
 function sentenceHtml(en: Seg[]) {
   const segs: Seg[] = [];

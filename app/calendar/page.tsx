@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import clsx from "clsx";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -9,12 +10,14 @@ import { CalEvent, DAY_LABEL, addDays, iso, mdLabel, today, useQuery } from "@/l
 import { DOT, MonthGrid, eventTitle, fetchMonthEvents, fetchWeeklyFocus, focusLines } from "@features/calendar";
 
 export default function CalendarPage() {
-  return <AppShell roles={["teacher", "director", "student", "parent"]} page="학원 일정">{(me) => <Calendar staff={me.role === "teacher" || me.role === "director"} />}</AppShell>;
+  return <AppShell roles={["teacher", "director", "student", "parent"]} page="학원 일정">{(me) => <Suspense><Calendar staff={me.role === "teacher" || me.role === "director"} /></Suspense>}</AppShell>;
 }
 
 function Calendar({ staff }: { staff: boolean }) {
   const t = today();
-  const [ym, setYm] = useState(t.slice(0, 7));
+  const asked = useSearchParams().get("date");
+  const start = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : t;
+  const [ym, setYm] = useState(start.slice(0, 7));
   const [y, m] = ym.split("-").map(Number);
   // 앞뒤 달의 보이는 칸까지
   const first = addDays(iso(new Date(y, m - 1, 1)), -7), last = addDays(iso(new Date(y, m, 0)), 7);
@@ -22,11 +25,12 @@ function Calendar({ staff }: { staff: boolean }) {
   // 주간 집중업무는 달력과 따로, 고른 날짜가 속한 주의 것을 늘 보여준다
   const kinds = useMemo(() => [...new Set((events.data ?? []).map((e) => e.kind))].filter((k) => k !== "weekly_focus"), [events.data]);
   const [hidden, setHidden] = useState<string[]>(["lesson_no"]);
-  const [sel, setSel] = useState<string>(t);
+  const [sel, setSel] = useState<string>(start);
   const visible = (events.data ?? []).filter((e) => e.kind !== "weekly_focus" && !hidden.includes(e.kind));
 
   const on = (d: string) => visible.filter((e) => e.start_date <= d && d <= e.end_date);
-  const move = (n: number) => { const d = new Date(y, m - 1 + n, 1); setYm(iso(d).slice(0, 7)); };
+  // 달을 옮기면 고른 날짜도 그 달 1일(이번 달이면 오늘)로
+  const move = (n: number) => { const d = iso(new Date(y, m - 1 + n, 1)); setYm(d.slice(0, 7)); setSel(d.slice(0, 7) === t.slice(0, 7) ? t : d); };
 
   return (
     <>

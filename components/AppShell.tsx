@@ -21,22 +21,22 @@ export const ROLE_LABEL: Record<Role, string> = { teacher: "선생님", student:
 type Icon = React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
 type NavItem = { href: string; label: string; icon: Icon };
 const TEACHER_NAV: NavItem[] = [
-  { href: "/teacher/schedule", label: "시간표", icon: CalendarDays },
-  { href: "/teacher/class", label: "반", icon: Users },
-  { href: "/teacher/handouts", label: "유인물", icon: FileText },
+  { href: to.schedule(), label: "시간표", icon: CalendarDays },
+  { href: to.classList(), label: "반", icon: Users },
+  { href: to.handouts(), label: "유인물", icon: FileText },
   { href: to.books(), label: "교재", icon: BookOpen },
   { href: to.wordbook(), label: "단어장", icon: Layers },
-  { href: "/calendar", label: "학원 일정", icon: CalendarRange },
+  { href: to.calendar(), label: "학원 일정", icon: CalendarRange },
 ];
 const NAV: Record<Role, NavItem[][]> = {
-  teacher: [[{ href: "/teacher", label: "홈", icon: Home }], TEACHER_NAV],
+  teacher: [[{ href: to.teacherHome(), label: "홈", icon: Home }], TEACHER_NAV],
   director: [
-    [{ href: "/director", label: "운영 개요", icon: Home }],
-    [{ href: "/director/rooms", label: "강의실 점유", icon: DoorOpen }, { href: "/director/classes", label: "반 편성", icon: LayoutGrid }, { href: to.bell(), label: "종", icon: BellRing }, { href: to.accounts(), label: "계정", icon: UserCog }],
+    [{ href: to.director(), label: "운영 개요", icon: Home }],
+    [{ href: to.rooms(), label: "강의실 점유", icon: DoorOpen }, { href: to.placement(), label: "반 편성", icon: LayoutGrid }, { href: to.bell(), label: "종", icon: BellRing }, { href: to.accounts(), label: "계정", icon: UserCog }],
     TEACHER_NAV,
   ],
-  student: [[{ href: "/student", label: "홈", icon: Home }], [{ href: "/calendar", label: "학원 일정", icon: CalendarRange }]],
-  parent: [[{ href: "/parent", label: "홈", icon: Home }], [{ href: "/calendar", label: "학원 일정", icon: CalendarRange }]],
+  student: [[{ href: to.studentHome(), label: "홈", icon: Home }], [{ href: to.calendar(), label: "학원 일정", icon: CalendarRange }]],
+  parent: [[{ href: to.parentHome(), label: "홈", icon: Home }], [{ href: to.calendar(), label: "학원 일정", icon: CalendarRange }]],
 };
 const ICON = 18;
 const STROKE = 1.5;
@@ -62,7 +62,7 @@ export function AppShell({
   const ok = !!profile && roles.includes(profile.role);
 
   useEffect(() => {
-    if (profile === null) router.replace("/login");
+    if (profile === null) router.replace(to.login());
     else if (profile && !roles.includes(profile.role)) router.replace(homeOf(profile.role));
   }, [profile, roles, router]);
 
@@ -70,7 +70,7 @@ export function AppShell({
 
   const groups = NAV[profile.role];
   const active = activeHref(pathname, groups);
-  const logout = async () => { await signOut(); router.replace("/login"); };
+  const logout = async () => { await signOut(); router.replace(to.login()); };
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background">

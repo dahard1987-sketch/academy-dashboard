@@ -2,7 +2,7 @@
 import "./words.css";
 import { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useProfile } from "@core";
+import { to, useProfile } from "@core";
 import { SheetMaker } from "@features/wordsheet";
 
 export default function WordSheetPage() {
@@ -15,7 +15,7 @@ function Gate() {
   const test = Number(useSearchParams().get("test"));
   const staff = !!profile && (profile.role === "teacher" || profile.role === "director");
   useEffect(() => {
-    if (profile === null) router.replace("/login");
+    if (profile === null) router.replace(to.login());
     else if (profile && !staff) router.replace("/");
   }, [profile, staff, router]);
   return staff && test > 0 ? <SheetMaker testId={test} /> : <div className="min-h-dvh bg-background" />;

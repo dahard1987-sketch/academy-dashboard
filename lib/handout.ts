@@ -295,7 +295,7 @@ export function buildHandout(input: {
     rows.push({ date, newWeek, notes, test, cells });
   }
 
-  // 숙제 마감 = 같은 과목의 다음 수업일 (이번 달에 없으면 시간표로 찾는다)
+  // 숙제 마감 = 수업에 적은 마감일(있으면 그대로, 학생 화면과 OX표와 같게). 없으면 같은 과목의 다음 수업일(이번 달에 없으면 시간표로 찾는다)
   const lessonsOn = rows.map((r) => ({ date: r.date, subj: new Set(r.cells.flat().filter((l) => l.id >= 0).map((l) => l.subj)) }));
   const nextClass = (date: string, subj: Subj): string | null => {
     const hit = lessonsOn.find((r) => r.date > date && r.subj.has(subj));
@@ -310,7 +310,7 @@ export function buildHandout(input: {
   for (const r of rows) {
     r.cells.forEach((cell) => cell.forEach((l) => {
       if (l.id < 0 || !l.homework) return;
-      if (l.subj !== "x") l.due = nextClass(r.date, l.subj) ?? l.due;
+      if (!l.due && l.subj !== "x") l.due = nextClass(r.date, l.subj);
       homework.push({ due: l.due ?? r.date, from: r.date, subj: l.subj, label: l.label || "기타", teacher: l.teacher, teacherIdx: l.teacherIdx, text: l.homework, unit: trackerUnit(l) });
     }));
   }

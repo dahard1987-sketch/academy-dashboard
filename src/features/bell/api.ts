@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { currentTermId, supabase, type Tables } from "@core";
 import type { BellConfig } from "./types.ts";
 import type { Slot } from "./timetable.ts";
+import { STATE_EVERY } from "./sync.ts";
 
 export type Device = Pick<Tables<"bell_devices">, "id" | "created_at" | "seen_at"> & { state: DeviceState | null; active: boolean };
 export type DeviceState = { boot: string; fw: string; muted: boolean; playing: boolean; enabled: boolean; volume: number; crc: string; rssi: number };
@@ -14,7 +15,8 @@ export const EMPTY: BellConfig = {
   Settings: { DefaultPreMinutes: 2, DefaultPreSound: "PREVOICE", DefaultPreVolume: 60 },
   enabled: false, volume: 64, deviceSettings: {}, rooms: {},
 };
-export const ONLINE_MS = 45_000;
+// 기기가 바뀐 게 없어도 STATE_EVERY(60초)마다 상태를 쓰므로, 그 두 배 반이 지나도 소식이 없을 때만 끊김으로 본다
+export const ONLINE_MS = STATE_EVERY * 2.5;
 export const bellKeys = { all: ["bell"] as const, live: ["bell", "live"] as const };
 
 const ok = <T>(r: { data: T; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data; };

@@ -1,5 +1,5 @@
 "use client";
-import { ClassLink } from "@entities/class";
+import { ClassLink, groupClasses } from "@entities/class";
 import { RoomLink } from "@entities/room";
 import { to } from "@core";
 import { useState } from "react";
@@ -51,11 +51,7 @@ function Handouts({ me }: { me: Profile }) {
   // 담임 반이 없으면(원장 등) 전체를 펼쳐 둔다
   const othersOpen = showOthers || mine.length === 0;
   const others = base?.classes.filter((c) => !mine.includes(c)) ?? [];
-  const groups = [
-    { title: "초등 월수금", list: others.filter((c) => c.program === "elementary" && c.days === "MWF") },
-    { title: "초등 화목", list: others.filter((c) => c.program === "elementary" && c.days !== "MWF") },
-    { title: "중등", list: others.filter((c) => c.program === "middle") },
-  ].filter((g) => g.list.length);
+  const groups = groupClasses(others);
   return (
     <>
       <PageHeader title="유인물" actions={

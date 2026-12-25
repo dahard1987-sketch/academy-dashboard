@@ -10,7 +10,7 @@ import { Input, Select, Tabs, buttonClass } from "@/components/ui";
 import { LoadError } from "@ui";
 import { to } from "@core";
 import { ClassRow, Student, today, useBaseFor, useQuery } from "@/lib/data";
-import { ClassTermNav, fetchClassStudents } from "@entities/class";
+import { ClassTermNav, fetchClassStudents, groupClasses } from "@entities/class";
 import { RoomLink } from "@entities/room";
 import { TeacherLink } from "@entities/teacher";
 import { useProfile, type Profile } from "@/lib/session";
@@ -67,9 +67,7 @@ function ClassMenu({ current }: { current: string | null }) {
   const rest = base.classes.filter((c) => !mine.includes(c));
   const groups = [
     { title: "담임 반", list: mine },
-    { title: "초등 월수금", list: rest.filter((c) => c.program === "elementary" && c.days === "MWF") },
-    { title: "초등 화목", list: rest.filter((c) => c.program === "elementary" && c.days === "TTH") },
-    { title: "중등", list: rest.filter((c) => c.program === "middle") },
+    ...groupClasses(rest),
   ];
   return (
     <>

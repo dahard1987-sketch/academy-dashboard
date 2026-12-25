@@ -1,12 +1,15 @@
 "use client";
 import clsx from "clsx";
-import { DAY_LABEL, addDays, today, weekdayOf } from "@core";
+import { useRouter } from "next/navigation";
+import { DAY_LABEL, addDays, to, today, weekdayOf } from "@core";
 import { DOT, eventTitle, weekBars, type CalItem } from "@features/calendar";
 
-/** 이번 주(일~토) 일정 띠 */
-export function WeekStrip({ events, onPick }: { events: CalItem[]; onPick?: (date: string) => void }) {
+/** 이번 주(일요일부터 토요일) 일정 띠. 날짜를 누르면 그 날 학원 일정으로 */
+export const weekSunday = (d: string) => addDays(d, -weekdayOf(d));
+export function WeekStrip({ events }: { events: CalItem[] }) {
+  const router = useRouter();
   const t = today();
-  const sun = addDays(t, -weekdayOf(t));
+  const sun = weekSunday(t);
   const bars = weekBars(sun, events);
   const lanes = Math.max(1, ...bars.map((b) => b.lane + 1));
   return (
@@ -15,7 +18,7 @@ export function WeekStrip({ events, onPick }: { events: CalItem[]; onPick?: (dat
         {Array.from({ length: 7 }, (_, i) => {
           const d = addDays(sun, i);
           return (
-            <button key={d} onClick={() => onPick?.(d)} className={clsx("flex flex-col items-start justify-start border-r px-2 pt-1.5 text-left last:border-r-0", d === t && "bg-brand-200")}>
+            <button key={d} onClick={() => router.push(to.calendar(d))} className={clsx("flex flex-col items-start justify-start border-r px-2 pt-1.5 text-left last:border-r-0", d === t && "bg-brand-200")}>
               <span className={clsx("tabular text-xs", d === t ? "text-brand-600" : i === 0 ? "text-destructive-600" : "text-foreground-light")}>{DAY_LABEL[i]} {Number(d.slice(8))}</span>
             </button>
           );

@@ -24,7 +24,7 @@ function HandoutGate() {
   const router = useRouter();
   const staff = !!profile && (profile.role === "teacher" || profile.role === "director");
   useEffect(() => {
-    if (profile === null) router.replace("/login");
+    if (profile === null) router.replace(to.login());
     else if (profile && !staff) router.replace("/");
   }, [profile, staff, router]);
   return staff ? <HandoutView /> : <div className="ho-root" />;
@@ -87,7 +87,7 @@ function HandoutView() {
   return (
     <div className="ho-root">
       <div className="ho-bar">
-        <Link href={cls ? to.class(cls.id) : "/teacher/handouts"}>←</Link>
+        <Link href={cls ? to.class(cls.id) : to.handouts()}>←</Link>
         <select aria-label="반" value={classId} onChange={(e) => go(e.target.value, month)}>
           {!cls && <option value="">반 선택</option>}
           {base?.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

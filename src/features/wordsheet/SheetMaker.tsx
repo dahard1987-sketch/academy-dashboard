@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { to } from "@core";
 import { Button, Chip, Field, Input, Select } from "@/components/ui";
 import { LoadError } from "@ui";
-import { createEngine, newCode, type Sheet } from "./engine";
+import { N_EX, N_WORDS, createEngine, newCode, type Sheet } from "./engine";
 import { renderSheets, dateLabel, dayRange } from "./render";
 import { useBookWords, useSaveSheet, useSheetContext, type SheetRow } from "./api";
 
@@ -18,6 +18,8 @@ export function SheetMaker({ testId }: { testId: number }) {
   const [bookId, setBookId] = useState<number | null>(null);
   const [from, setFrom] = useState(0);
   const [toDay, setToDay] = useState(0);
+  const [only, setOnly] = useState<number[] | undefined>(undefined);
+  const [short, setShort] = useState<number | null>(null);
   const [kind, setKind] = useState<Kind>("class");
   const [shown, setShown] = useState<Sheet | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -31,12 +33,19 @@ export function SheetMaker({ testId }: { testId: number }) {
     if (!c || bookId !== null) return;
     setBookId(c.bookId);
     const ns = c.days.filter((d) => d.book_id === c.bookId).map((d) => d.n);
-    if (ns.length) { setFrom(Math.min(...ns)); setToDay(Math.max(...ns)); }
+    if (ns.length) {
+      const lo = Math.min(...ns), hi = Math.max(...ns);
+      setFrom(lo); setToDay(hi);
+      // 띄엄띄엄 고른 시험(Day 1, 3)은 고른 Day만 낸다
+      if (new Set(ns).size < hi - lo + 1) setOnly([...new Set(ns)].sort((a, b) => a - b));
+    }
     if (c.sheets[0]) setShown(c.sheets[0].sheet);
   }, [ctx.data, bookId]);
 
   const words = useBookWords(bookId);
   const engine = useMemo(() => (words.data?.length ? createEngine(words.data) : null), [words.data]);
+  // 예문이 없는 교재는 단어 문항만 채우면 된다
+  const FULL = N_WORDS + ((words.data ?? []).some((w) => w.ex.length) ? N_EX : 0);
   const maxDay = useMemo(() => Math.max(0, ...(words.data ?? []).map((w) => w.d)), [words.data]);
   useEffect(() => { if (root.current && shown) renderSheets(root.current, shown, LOGO); }, [shown]);
 
@@ -49,12 +58,14 @@ export function SheetMaker({ testId }: { testId: number }) {
   const make = async () => {
     if (!engine || !book) return;
     setBusy(true); setErr(null);
-    const exam = { date: c.test.date, from, to: toDay };
+    const exam = { date: c.test.date, from, to: toDay, ...(only ? { only } : {}) };
     const s: Sheet = { ...engine.make(exam, newCode()), className: c.className, book: book.title };
-    setShown(s);
+    const n = s.words.length + s.examples.length;
+    setShort(n < FULL ? n : null);
     const e = await save(kind, book.id, s);
     setBusy(false);
-    if (e) setErr(e);
+    // 저장된 시험지만 보여 주고 인쇄한다(같은 코드로 다시 인쇄할 수 있어야 하므로)
+    if (e) setErr(e); else setShown(s);
   };
 
   return (
@@ -72,9 +83,9 @@ export function SheetMaker({ testId }: { testId: number }) {
         </Field>
         <Field label="Day" error={maxDay && toDay > maxDay ? `Day ${maxDay}까지` : undefined}>
           <span className="flex items-center gap-2">
-            <Input type="number" min={1} value={from || ""} onChange={(e) => setFrom(Number(e.target.value))} className="w-20 tabular" />
+            <Input type="number" min={1} value={from || ""} onChange={(e) => { setFrom(Number(e.target.value)); setOnly(undefined); }} className="w-20 tabular" />
             <span className="text-foreground-lighter">-</span>
-            <Input type="number" min={1} value={toDay || ""} onChange={(e) => setToDay(Number(e.target.value))} className="w-20 tabular" />
+            <Input type="number" min={1} value={toDay || ""} onChange={(e) => { setToDay(Number(e.target.value)); setOnly(undefined); }} className="w-20 tabular" />
           </span>
         </Field>
         <div className="flex gap-2">
@@ -85,6 +96,8 @@ export function SheetMaker({ testId }: { testId: number }) {
           <Button variant="primary" size="small" onClick={make} disabled={!ready} loading={busy || words.isLoading}><Plus />새로 만들기</Button>
           <Button size="small" onClick={() => window.print()} disabled={!shown} aria-label="인쇄"><Printer /></Button>
         </div>
+        {only && <p className="tabular text-xs text-foreground-light">{dayRange({ from, to: toDay, only })}</p>}
+        {short !== null && <p role="alert" className="tabular text-xs text-warning-600">{short}/{FULL}</p>}
         {err && <p role="alert" className="text-xs text-destructive-600">{err}</p>}
         {words.isError && <LoadError onRetry={() => void words.refetch()} />}
         <SheetList sheets={c.sheets} shown={shown} onPick={setShown} />

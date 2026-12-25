@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { dropDrafts } from "./drafts";
 import { queryClient } from "./query";
+import { to } from "./links";
 
 export type Role = "teacher" | "student" | "parent" | "director";
 export type Profile = {
@@ -38,7 +39,7 @@ export async function signOut() {
 }
 
 /** 역할별 첫 화면 */
-export const homeOf = (role: Role) => (role === "director" ? "/director" : `/${role}`);
+export const homeOf = (role: Role) => ({ director: to.director(), teacher: to.teacherHome(), student: to.studentHome(), parent: to.parentHome() })[role];
 
 /** 현재 로그인 프로필. undefined = 확인 중, null = 로그인 안 됨 */
 export function useProfile() {

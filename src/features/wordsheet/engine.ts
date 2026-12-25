@@ -3,7 +3,8 @@
 
 export type Seg = [number, string];
 export type Word = { n: string; d: number; w: string; s: { p: string; items: string[] }[]; ex: { en: Seg[]; ko: Seg[] }[]; rel: { w: string; m: string[] }[] };
-export type Exam = { date: string; from: number; to: number };
+/** only: 시험에 고른 Day가 띄엄띄엄일 때 그 Day만(없으면 from에서 to까지 전부) */
+export type Exam = { date: string; from: number; to: number; only?: number[] };
 type Q = { kind: "meaning" | "spell" | "example"; idx: number; ex?: number; shown?: { p: string; t: string }[] };
 export type SheetWordQ = { k: "m"; n: string; w: string; a: string[] } | { k: "s"; n: string; w: string; shown: string[] };
 export type SheetExQ = { n: string; w: string; en: Seg[]; ko: Seg[] };
@@ -103,7 +104,7 @@ export function createEngine(WORDS: Word[]) {
   function generateOnce(exam: Exam, seed: string) {
     const rng = makeRng(seed);
     const pool: number[] = [];
-    WORDS.forEach((w, i) => { if (w.d >= exam.from && w.d <= exam.to) pool.push(i); });
+    WORDS.forEach((w, i) => { if (w.d >= exam.from && w.d <= exam.to && (!exam.only || exam.only.includes(w.d))) pool.push(i); });
     const profiles: Profile[] = [];
     const fits = (q: Q) => { const p = profile(q); if (profiles.some((o) => conflict(o, p))) return false; profiles.push(p); return true; };
     const used = new Set<number>();

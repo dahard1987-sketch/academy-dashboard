@@ -1,5 +1,6 @@
 "use client";
 import { Fragment } from "react";
+import { to } from "@core";
 import { ClassLink } from "@entities/class";
 import { StudentLink } from "@entities/student";
 import { TeacherLink } from "@entities/teacher";
@@ -46,7 +47,7 @@ function Overview() {
   return (
     <>
       <PageHeader title="운영 개요" description={mdLabel(t)}
-        actions={<><Link href="/director/rooms" className={buttonClass("default", "tiny")}>강의실 점유</Link><Link href="/director/classes" className={buttonClass("primary", "tiny")}>반 편성</Link></>} />
+        actions={<><Link href={to.rooms()} className={buttonClass("default", "tiny")}>강의실 점유</Link><Link href={to.placement()} className={buttonClass("primary", "tiny")}>반 편성</Link></>} />
       <PageContainer>
         <PageSection>
           <Card>
@@ -68,7 +69,7 @@ function Overview() {
                 <Admonition type="warning" title={`오늘 출결 미완료 ${missingAtt.length}개 반`}>{missingAtt.map((c, i) => <Fragment key={c.id}>{i > 0 && ", "}<ClassLink c={c} /></Fragment>)}</Admonition>
               )}
               {leaving.length > 0 && (
-                <Admonition type="note" title={`퇴원 예정 · 반 이동 ${leaving.length}명`} actions={<Link href="/director/classes" className={buttonClass("default", "tiny")}>반 편성</Link>}>
+                <Admonition type="note" title={`퇴원 예정 · 반 이동 ${leaving.length}명`} actions={<Link href={to.placement()} className={buttonClass("default", "tiny")}>반 편성</Link>}>
                   {leaving.map((s, i) => {
                     const cid = homeroomOf(s.id);
                     const c = base?.classes.find((c) => c.id === cid);
