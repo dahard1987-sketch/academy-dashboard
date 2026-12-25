@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import clsx from "clsx";
-import { ArrowLeftRight, ChevronDown, SlidersHorizontal, Star } from "lucide-react";
+import { ArrowLeftRight, CheckCheck, ChevronDown, RotateCcw, SlidersHorizontal, Star } from "lucide-react";
 import { today } from "@core";
 import { setStar, type CardState, type Dir, type Mode, type Run, type VocabCard, type VocabSet } from "@features/vocab";
 import { examplesOf, modeLabel } from "./engine";
@@ -17,8 +17,8 @@ const dLeft = (date: string) => Math.round((Date.parse(date) - Date.parse(today(
 const runDone = (r: Run) => (r.state as { known?: string[] } | null)?.known?.length ?? 0;
 
 /** 세트 화면: 제목과 D-n, 학습 방식, 미리보기 카드, 복습과 외움, 접힌 단어 목록 */
-export function SetView({ set, cards, state, stars, open, trial, onStart, onResume, onStarred }: {
-  set: VocabSet; cards: VocabCard[]; state: CardState[]; stars: string[]; open: Run[]; trial?: boolean;
+export function SetView({ set, cards, state, stars, open, onStaff, onStart, onResume, onStarred }: {
+  set: VocabSet; cards: VocabCard[]; state: CardState[]; stars: string[]; open: Run[]; onStaff?: (kind: "reset" | "pass") => void;
   onStart: (mode: Mode, dir: Dir, ids: string[]) => void; onResume: (r: Run) => void; onStarred: () => void;
 }) {
   const [dir, setDir] = useState<Dir>("en");
@@ -36,7 +36,6 @@ export function SetView({ set, cards, state, stars, open, trial, onStart, onResu
   const toggle = async (id: string) => {
     const on = !starred.has(id);
     setStarred((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n; });
-    if (trial) return;
     try { await setStar(id, on); onStarred(); } catch { setStarred((s) => { const n = new Set(s); if (on) n.delete(id); else n.add(id); return n; }); }
   };
   const go = (mode: Mode) => {
@@ -73,6 +72,18 @@ export function SetView({ set, cards, state, stars, open, trial, onStart, onResu
             className="inline-flex h-9 items-center gap-2 rounded-lg border border-default bg-surface-100 px-3 text-foreground">
             {dir === "en" ? "영어" : "한국어"}<ArrowLeftRight size={14} className="text-foreground-lighter" />{dir === "en" ? "한국어" : "영어"}
           </button>
+          {onStaff && (
+            <span className="ml-auto inline-flex gap-2">
+              <button type="button" onClick={() => onStaff("reset")}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-default bg-surface-100 px-3 text-foreground-light hover:text-foreground">
+                <RotateCcw size={14} />리셋
+              </button>
+              <button type="button" onClick={() => onStaff("pass")}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-default bg-surface-100 px-3 text-foreground-light hover:text-foreground">
+                <CheckCheck size={14} />통과
+              </button>
+            </span>
+          )}
         </div>
       )}
 

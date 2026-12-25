@@ -14,7 +14,7 @@ export type Result = { card: string; known: boolean; hard: boolean; heard?: bool
 
 export const vocabKeys = {
   sets: (student: string) => ["student", student, "vocab", "sets"] as const,
-  set: (test: number, student: string | null) => ["student", student ?? "trial", "vocab", "set", test] as const,
+  set: (test: number, student: string) => ["student", student, "vocab", "set", test] as const,
   books: ["vocab", "books"] as const,
   day: (id: number) => ["vocab", "day", id] as const,
   testDays: (classId: string) => ["vocab", "testDays", classId] as const,
@@ -46,8 +46,8 @@ export const useMySets = (student: string) => useQuery({
   },
 });
 
-/** 세트 하나: 카드, 내 상태, 별표, 끝나지 않은 회차. student가 null이면(교직원 체험) 카드만 */
-export const useSet = (test: number, student: string | null) => useQuery({
+/** 세트 하나: 카드, 내 상태, 별표, 끝나지 않은 회차 */
+export const useSet = (test: number, student: string) => useQuery({
   queryKey: vocabKeys.set(test, student),
   queryFn: async () => {
     const t = must<(Pick<Tables<"word_tests">, "id" | "class_id" | "date" | "range"> & { word_test_days: { vocab_days: VocabDay | null }[] }) | null>(
@@ -60,7 +60,6 @@ export const useSet = (test: number, student: string | null) => useQuery({
       .in("day_id", days.map((d) => d.id)).eq("active", true).order("id").range(a, b)))
       .sort((a, b) => order.get(a.day_id)! - order.get(b.day_id)! || a.sort - b.sort);
     const ids = new Set(cards.map((c) => c.id));
-    if (!student) return { set: { ...rest, days } as VocabSet, cards, state: [] as CardState[], stars: [] as string[], open: [] as Run[] };
     const state = (await fetchAll<CardState>((a, b) => supabase.from("vocab_state").select("card_id,status,hard,level,debt").eq("student_id", student).order("card_id").range(a, b))).filter((s) => ids.has(s.card_id));
     const stars = must<{ card_id: string }[]>(await supabase.from("vocab_stars").select("card_id").eq("student_id", student)).map((s) => s.card_id).filter((id) => ids.has(id));
     const open = must<Run[]>(await supabase.from("vocab_runs").select("*").eq("student_id", student).eq("test_id", test).is("finished_at", null).order("started_at", { ascending: false }).limit(3));
@@ -80,6 +79,10 @@ export const saveRun = (run: string, version: number, state: object) => rpc<numb
 export const finishRun = (run: string, version: number, results: Result[], summary: object) =>
   rpc<Run>("vocab_finish", { p_run: run, p_version: version, p_results: results, p_summary: summary });
 export const setStar = (card: string, on: boolean) => rpc<null>("vocab_star", { p_card: card, p_on: on });
+/** 교직원 학습자 키(학생 진도와 따로 쌓인다) */
+export const staffLearner = (userId: string) => `staff:${userId}`;
+/** 교직원만: 시험 범위의 내 진도를 지우거나(reset) 모두 외움으로(pass) */
+export const staffProgress = (test: number, kind: "reset" | "pass") => rpc<null>(`vocab_staff_${kind}`, { p_test: test });
 
 /** 음성 파일 주소(비공개 버킷, 1시간). 파일이 없으면 null */
 /** 카드에 있는 음성(미국 남녀, 영국 남녀) 중 하나 */

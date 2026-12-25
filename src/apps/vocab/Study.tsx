@@ -12,7 +12,7 @@ import { hasAudio, ListenQuiz, muted } from "./ListenQuiz";
 
 /** 한 회차 풀이. 다 하거나 그만두면 onDone(결과) */
 export function Study({ run, cards, levels, user, onDone, onExit, onConflict }: {
-  run: Run; cards: VocabCard[]; levels: CardState[]; user: string | null;
+  run: Run; cards: VocabCard[]; levels: CardState[]; user: string;
   onDone: (r: Result[]) => void; onExit: () => void; onConflict: () => void;
 }) {
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);

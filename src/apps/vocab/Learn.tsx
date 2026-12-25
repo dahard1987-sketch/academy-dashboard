@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useState } from "react";
 import { LoadError } from "@ui";
-import { startRun, useInvalidateVocab, useSet, type Dir, type Mode, type Result, type Run } from "@features/vocab";
+import { staffProgress, startRun, useInvalidateVocab, useSet, type Dir, type Mode, type Result, type Run } from "@features/vocab";
 import { shuffle } from "./engine";
 import { fullUnique, rangeIndex } from "./senses";
 import { SetView } from "./SetView";
@@ -10,8 +10,8 @@ import { Done } from "./Done";
 
 type View = { kind: "set" } | { kind: "study"; run: Run } | { kind: "done"; results: Result[]; run: Run };
 
-/** 학생 단어 학습: 세트 화면 → 풀이 → 완료. student가 null이면 교직원 체험(학생 화면 그대로, 아무것도 저장하지 않음) */
-export function Learn({ test, student }: { test: number; student: string | null }) {
+/** 단어 학습: 세트 화면 → 풀이 → 완료. 교직원(staff)도 학생처럼 진도가 쌓이고, 리셋과 통과를 쓸 수 있다 */
+export function Learn({ test, student, staff }: { test: number; student: string; staff?: boolean }) {
   const q = useSet(test, student);
   const refresh = useInvalidateVocab();
   const [view, setView] = useState<View>({ kind: "set" });
@@ -31,8 +31,7 @@ export function Learn({ test, student }: { test: number; student: string | null 
     if (!ids.length) return;
     try {
       const cardsOrder = mode === "flash" ? ids : shuffle(ids);
-      const run: Run = student ? await startRun(crypto.randomUUID(), test, mode, dir, cardsOrder)
-        : { id: crypto.randomUUID(), test_id: test, student_id: "", mode, dir, cards: cardsOrder, state: {}, version: 0, summary: null, started_at: new Date().toISOString(), finished_at: null };
+      const run = await startRun(crypto.randomUUID(), test, mode, dir, cardsOrder);
       setView({ kind: "study", run });
     } catch (e) { setError((e as Error).message); }
   };
@@ -48,7 +47,7 @@ export function Learn({ test, student }: { test: number; student: string | null 
   return (
     <>
       {error && <p className="mb-2 text-sm text-destructive">{error}</p>}
-      <SetView set={set} cards={cards} state={state} stars={stars} open={open} trial={!student}
+      <SetView set={set} cards={cards} state={state} stars={stars} open={open} onStaff={staff ? (kind) => { setError(null); void staffProgress(test, kind).then(refresh, (e: Error) => setError(e.message)); } : undefined}
         onStart={(m, d, ids) => void start(m, d, ids)} onResume={(run) => setView({ kind: "study", run })} onStarred={() => undefined} />
     </>
   );
