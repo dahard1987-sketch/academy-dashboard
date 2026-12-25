@@ -202,6 +202,33 @@ export type Database = {
         }
         Relationships: []
       }
+      bell_firmware: {
+        Row: {
+          version: string
+          url: string
+          md5: string
+          size: number
+          active: boolean
+          created_at: string
+        }
+        Insert: {
+          version: string
+          url: string
+          md5: string
+          size: number
+          active?: boolean
+          created_at?: string
+        }
+        Update: {
+          version?: string
+          url?: string
+          md5?: string
+          size?: number
+          active?: boolean
+          created_at?: string
+        }
+        Relationships: []
+      }
       bell_sounds: {
         Row: {
           id: string
@@ -458,6 +485,8 @@ export type Database = {
           homeroom_teacher_id: string | null
           reading_platform: string | null
           sort: number
+          term_id: string
+          prev_class_id: string | null
         }
         Insert: {
           id: string
@@ -468,6 +497,8 @@ export type Database = {
           homeroom_teacher_id?: string | null
           reading_platform?: string | null
           sort?: number
+          term_id?: string
+          prev_class_id?: string | null
         }
         Update: {
           id?: string
@@ -478,6 +509,8 @@ export type Database = {
           homeroom_teacher_id?: string | null
           reading_platform?: string | null
           sort?: number
+          term_id?: string
+          prev_class_id?: string | null
         }
         Relationships: []
       }
@@ -598,18 +631,45 @@ export type Database = {
         }
         Relationships: []
       }
+      enrollment_history: {
+        Row: {
+          id: number
+          class_id: string
+          student_id: string
+          started_at: string
+          ended_at: string | null
+        }
+        Insert: {
+          id?: number
+          class_id: string
+          student_id: string
+          started_at: string
+          ended_at?: string | null
+        }
+        Update: {
+          id?: number
+          class_id?: string
+          student_id?: string
+          started_at?: string
+          ended_at?: string | null
+        }
+        Relationships: []
+      }
       enrollments: {
         Row: {
           class_id: string
           student_id: string
+          is_homeroom: boolean
         }
         Insert: {
           class_id: string
           student_id: string
+          is_homeroom?: boolean
         }
         Update: {
           class_id?: string
           student_id?: string
+          is_homeroom?: boolean
         }
         Relationships: []
       }
@@ -916,6 +976,69 @@ export type Database = {
           kind?: string
           room_id?: string | null
           honorific?: string | null
+        }
+        Relationships: []
+      }
+      terms: {
+        Row: {
+          id: string
+          name: string
+          start_date: string
+          end_date: string
+        }
+        Insert: {
+          id: string
+          name: string
+          start_date: string
+          end_date: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          start_date?: string
+          end_date?: string
+        }
+        Relationships: []
+      }
+      textbook_uses: {
+        Row: {
+          id: number
+          title: string
+          class_id: string | null
+          historical_class_name: string | null
+          student_id: string | null
+          teacher_id: string | null
+          start_date: string
+          end_date: string | null
+          note: string | null
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: number
+          title: string
+          class_id?: string | null
+          historical_class_name?: string | null
+          student_id?: string | null
+          teacher_id?: string | null
+          start_date: string
+          end_date?: string | null
+          note?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: number
+          title?: string
+          class_id?: string | null
+          historical_class_name?: string | null
+          student_id?: string | null
+          teacher_id?: string | null
+          start_date?: string
+          end_date?: string | null
+          note?: string | null
+          created_by?: string | null
+          created_at?: string
         }
         Relationships: []
       }
