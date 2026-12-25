@@ -24,6 +24,7 @@ export const to = {
   course: (id: number) => q("/course", { id }),
   term: (id: string) => q("/term", { id }),
   day: (date: string) => q("/d", { date }),
+  books: (o: { term?: string; class?: string; student?: string; teacher?: string } = {}) => q("/books", o),
   bell: () => "/bell",
 };
 
