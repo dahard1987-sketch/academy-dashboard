@@ -13,7 +13,7 @@ import { RoomsTab } from "./RoomsTab.tsx";
 import { PresetsTab } from "./PresetsTab.tsx";
 import { OverridesTab } from "./OverridesTab.tsx";
 import { SoundsTab } from "./SoundsTab.tsx";
-import { useSounds } from "./sounds.ts";
+import { useSounds } from "./api.ts";
 
 type Tab = "rooms" | "presets" | "overrides" | "sounds";
 const SAVE: Record<string, string> = { saving: "저장 중", offline: "연결 끊김, 다시 시도 중" };

@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 import { DayStrip, WeekGrid } from "@ui";
 import { EventBadge, Skeleton } from "./common";
 import { Card, CardHeader, Chip, PageContainer, PageHeader, PageSection } from "./ui";
-import { supabase } from "@/lib/supabase";
+import { listHomeStudents, listHomeEnrollments, listHomeEvents } from "@features/dashboard";
+import { listClassSlots } from "@features/timetable";
 import {
-  CalEvent, ClassRow, 
-  SLOT_SELECT, Slot, Student, addDays, mdLabel, today, useBase, useQuery, weekdayOf,
+  CalEvent, ClassRow, Slot, Student, addDays, mdLabel, today, useBase, useQuery, weekdayOf,
 } from "@/lib/data";
 import { AttendanceList, CreditList, useCredits, useReading } from "@entities/student";
 import { StudentHomework } from "@features/homework";
@@ -18,7 +18,7 @@ import type { Profile } from "@/lib/session";
 import { currentTermId } from "@core";
 
 export function StudentHome({ me }: { me: Profile }) {
-  const kids = useQuery<Student[]>(() => supabase.from("students").select("*").order("id").returns<Student[]>(), [me.user_id]);
+  const kids = useQuery<Student[]>(() => listHomeStudents(), [me.user_id]);
   const [sid, setSid] = useState<string>();
   useEffect(() => { if (kids.data?.length && !sid) setSid(kids.data[0].id); }, [kids.data, sid]);
   if (kids.loading) return <div className="p-6"><Skeleton rows={6} /></div>;
@@ -28,7 +28,7 @@ export function StudentHome({ me }: { me: Profile }) {
     <>
       <PageHeader title={s.name_ko} description={[s.name_en, s.grade, s.school].filter(Boolean).join(" · ")}>
         {kids.data.length > 1 && (
-          <div className="flex gap-1.5 pb-4">{kids.data.map((k) => <Chip key={k.id} selected={k.id === s.id} onClick={() => setSid(k.id)}>{k.name_ko}</Chip>)}</div>
+          <div className="flex gap-1.5 pb-4">{kids.data.map((k) => <Chip key={k.id} selected={k.id === s.id} onClick={() => setSid(k.id)}>{k.name_ko}{/* link-ok */}</Chip>)}</div>
         )}
       </PageHeader>
       <Detail key={s.id} s={s} />
@@ -40,13 +40,13 @@ function Detail({ s }: { s: Student }) {
   const base = useBase();
   const nowMin = useNowMin();
   const t = today();
-  const enr = useQuery<{ class_id: string }[]>(() => supabase.from("enrollments").select("class_id,classes!inner(term_id)").eq("student_id", s.id).eq("classes.term_id", currentTermId()), [s.id, currentTermId()]);
+  const enr = useQuery<{ class_id: string }[]>(() => listHomeEnrollments(s.id, currentTermId()), [s.id, currentTermId()]);
   const cids = (enr.data ?? []).map((e) => e.class_id);
-  const slots = useQuery<Slot[]>(() => supabase.from("timetable_slots").select(SLOT_SELECT).in("class_id", cids).returns<Slot[]>(), [cids.join()]);
+  const slots = useQuery<Slot[]>(() => listClassSlots(cids), [cids.join()]);
   const credits = useCredits(s.id);
   const reading = useReading(s.id);
   const onehour = useOnehourRate(s.id, t);
-  const events = useQuery<CalEvent[]>(() => supabase.from("calendar_events").select("*").gte("end_date", t).lte("start_date", addDays(t, 21)).order("start_date").returns<CalEvent[]>(), [t]);
+  const events = useQuery<CalEvent[]>(() => listHomeEvents(t, addDays(t, 21)), [t]);
 
   const classById = new Map((base?.classes ?? []).map((c) => [c.id, c] as [string, ClassRow]));
   const label = (x: Slot) => ({ title: x.courses?.name ?? classById.get(x.class_id)?.name ?? "", sub: [classById.get(x.class_id)?.name, x.room_id].filter(Boolean).join(" · "), colorKey: x.courses?.name ?? x.class_id });

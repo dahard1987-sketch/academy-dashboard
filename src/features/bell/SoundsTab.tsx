@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Bell, Loader2, Play, Square, Upload, X } from "lucide-react";
 import { Button, Card } from "@/components/ui";
 import type { BellConfig } from "./types.ts";
-import { online, sendCommand, type Device } from "./api.ts";
-import { preview, stopPreview, useSounds, type Sound } from "./sounds.ts";
+import { online, sendCommand, useSounds, type Device, type Sound } from "./api.ts";
+import { preview, stopPreview } from "./sounds.ts";
 import { CAPACITY, KBPS, compressMp3 } from "./encode.ts";
 import { TextBox } from "./bits.tsx";
 

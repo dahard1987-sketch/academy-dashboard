@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { dropDrafts, saveDraft, supabase, useDrafts } from "@core";
+import { currentTermId, today, dropDrafts, saveDraft, supabase, useDrafts } from "@core";
 import type { WordResult, WordTest } from "@/lib/data";
 
 export const wordKeys = { class: (id: string) => ["class", id, "words"] as const };
@@ -58,4 +58,24 @@ export function useWords(classId: string) {
     await q.refetch();
   };
   return { ...q, cell, saveResult, saveTest, addTest, removeTest };
+}
+
+export const listWordTestsInRange = (classId: string, from: string, through: string) =>
+  supabase.from("word_tests").select("*").eq("class_id", classId).gte("date", from).lte("date", through).order("date").returns<WordTest[]>();
+
+/** 지금 반의 시험 + 예전 반에서 본 시험. 최근 것부터 */
+export async function fetchStudentWords(sid: string) {
+  const [enr, res] = await Promise.all([
+    supabase.from("enrollments").select("class_id,classes!inner(term_id)").eq("student_id", sid).eq("classes.term_id", currentTermId()),
+    supabase.from("word_test_results").select("*, word_tests(*)").eq("student_id", sid),
+  ]);
+  if (enr.error ?? res.error) throw new Error((enr.error ?? res.error)!.message);
+  const ids = enr.data!.map((e) => e.class_id);
+  const cur = ids.length ? await supabase.from("word_tests").select("*").in("class_id", ids).lte("date", today()).order("date", { ascending: false }).limit(60) : { data: [], error: null };
+  if (cur.error) throw new Error(cur.error.message);
+  const results = res.data as unknown as (WordResult & { word_tests: WordTest | null })[];
+  const tests = new Map<number, WordTest>();
+  for (const t of [...results.map((r) => r.word_tests), ...(cur.data as WordTest[])]) if (t) tests.set(t.id, t);
+  const byTest = new Map(results.map((r) => [r.test_id, r]));
+  return [...tests.values()].sort((a, b) => b.date.localeCompare(a.date)).map((test) => ({ test, r: byTest.get(test.id) as WordResult | undefined }));
 }

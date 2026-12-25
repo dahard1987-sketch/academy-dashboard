@@ -1,45 +1,5 @@
 // 종 소리: 이름과 MP3(bell_sounds), PC 미리듣기. MP3가 없으면 악보를 Web Audio로 기기와 같은 음량 균형으로 연주한다.
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@core";
-
-export type Sound = { id: string; name: string; notes: [number, number][][] | null; audio_hash: string | null; audio_size: number | null };
-export const soundKeys = { all: ["bell", "sounds"] as const };
-
-async function fetchSounds() {
-  const { data, error } = await supabase.from("bell_sounds").select("id, name, notes, audio_hash, audio_size");
-  if (error) throw new Error(error.message);
-  const order = (id: string) => (id === "PREVOICE" ? 99 : Number(id.slice(5)));
-  return ((data ?? []) as unknown as Sound[]).sort((a, b) => order(a.id) - order(b.id));
-}
-
-const audioCache = new Map<string, string>();
-async function loadAudio(s: Sound) {
-  const key = `${s.id}:${s.audio_hash}`;
-  if (!audioCache.has(key)) {
-    const { data, error } = await supabase.from("bell_sounds").select("audio").eq("id", s.id).single();
-    if (error || !data?.audio) throw new Error(error?.message ?? "no audio");
-    audioCache.set(key, data.audio);
-  }
-  return audioCache.get(key)!;
-}
-
-export function useSounds() {
-  const qc = useQueryClient();
-  const q = useQuery({ queryKey: soundKeys.all, queryFn: fetchSounds, staleTime: Infinity });
-  return {
-    ...q,
-    rename: async (id: string, name: string) => {
-      const { error } = await supabase.from("bell_sounds").update({ name, updated_at: new Date().toISOString() }).eq("id", id);
-      await qc.invalidateQueries({ queryKey: soundKeys.all });
-      return error?.message;
-    },
-    setAudio: async (id: string, audio: string | null) => {
-      const { error } = await supabase.from("bell_sounds").update({ audio, updated_at: new Date().toISOString() }).eq("id", id);
-      await qc.invalidateQueries({ queryKey: soundKeys.all });
-      return error?.message;
-    },
-  };
-}
+import { loadAudio, type Sound } from "./api.ts";
 
 /**
  * 음높이별 음량(0~1). 작은 스피커는 낮은 음이 약하고 높은 음이 거칠게 들려서 낮은 음은 그대로, 높은 음은 줄인다.

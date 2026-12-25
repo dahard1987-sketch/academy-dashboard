@@ -1,25 +1,11 @@
 "use client";
 import Link from "next/link";
 import clsx from "clsx";
-import { useQuery } from "@tanstack/react-query";
-import { currentTermId, hhmm, supabase, to, toMin, today, useNowMin, weekdayOf } from "@core";
+import { useTodaySlots } from "./api";
+import { hhmm, to, toMin, today, useNowMin, weekdayOf } from "@core";
 
 type T = { id: string; name: string; honorific?: string | null };
 type R = { id: string; name: string };
-type S = { teacher_id: string | null; room_id: string | null; class_id: string; start_time: string; end_time: string };
-
-/** 오늘 요일 전체 강사 시간표 */
-function useTodaySlots(wd: number) {
-  return useQuery({
-    queryKey: ["dashboard", "staff-slots", wd, currentTermId()],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("timetable_slots").select("teacher_id,room_id,class_id,start_time,end_time,classes!inner(term_id)").eq("weekday", wd).eq("classes.term_id", currentTermId());
-      if (error) throw error;
-      return (data ?? []) as S[];
-    },
-  });
-}
-
 /** 강사 위치: 수업 중이면 그 교실, 아니면 교무실 */
 export function StaffBoard({ teachers, rooms, classes, me }: { teachers: T[]; rooms: R[]; classes: { id: string; name: string }[]; me?: string | null }) {
   const nowMin = useNowMin();

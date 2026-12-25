@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { addDays, fetchAll, must, supabase, termIdOf, today, weekdayOf, type Tables } from "@core";
+import { addDays, currentTermId, fetchAll, must, supabase, termIdOf, today, weekdayOf, type Tables } from "@core";
 import { fetchReading, fetchReadingStats } from "@features/reading";
 import { wordState } from "@features/words";
-import { passScore, type ClassRow, type WordResult, type WordTest } from "@/lib/data";
+import { passScore, type CalEvent, type ClassRow, type Student, type WordResult, type WordTest } from "@/lib/data";
 
 /** 반별 오늘 현황: 인원, 출결, 오늘 마감 숙제, 최근 단어시험, 이번 주 독서 증가, 재시험 대기 */
 export type ClassPulse = {
@@ -87,3 +87,46 @@ export async function fetchTodoData(tid: string, day: string) {
   };
 }
 export type TodoData = NonNullable<Awaited<ReturnType<typeof fetchTodoData>>>;
+
+export const listDirectorStudents = () =>
+  supabase.from("students").select("*").returns<Student[]>();
+
+export const listDirectorEnrollments = () =>
+  supabase.from("enrollments").select("class_id,student_id,is_homeroom");
+
+export const listDirectorEvents = (from: string, through: string) =>
+  supabase.from("calendar_events").select("*").lte("start_date", through).gte("end_date", from)
+    .in("kind", ["holiday", "exam", "event", "session", "consultation"]).order("start_date").returns<CalEvent[]>();
+
+export const listTeacherEvents = (from: string, through: string) =>
+  supabase.from("calendar_events").select("*")
+    .lte("start_date", through).gte("end_date", from).not("kind", "in", "(lesson_no,weekly_focus)").order("start_date").returns<CalEvent[]>();
+
+export const listHomeStudents = () =>
+  supabase.from("students").select("*").order("id").returns<Student[]>();
+
+export const listHomeEnrollments = (studentId: string, term: string) =>
+  supabase.from("enrollments").select("class_id,classes!inner(term_id)").eq("student_id", studentId).eq("classes.term_id", term);
+
+export const listHomeEvents = (from: string, through: string) =>
+  supabase.from("calendar_events").select("*").gte("end_date", from).lte("start_date", through).order("start_date").returns<CalEvent[]>();
+
+export const listHandoutEvents = (from: string, through: string) =>
+  supabase.from("calendar_events").select("*").or("audience.eq.all,kind.eq.holiday").lte("start_date", through).gte("end_date", from).returns<CalEvent[]>();
+
+export const listHandoutEnrollments = (classId: string) =>
+  supabase.from("enrollments").select("students(id,name_ko,name_en,status)").eq("class_id", classId);
+
+type S = { teacher_id: string | null; room_id: string | null; class_id: string; start_time: string; end_time: string };
+
+/** 오늘 요일 전체 강사 시간표 */
+export function useTodaySlots(wd: number) {
+  return useQuery({
+    queryKey: ["dashboard", "staff-slots", wd, currentTermId()],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("timetable_slots").select("teacher_id,room_id,class_id,start_time,end_time,classes!inner(term_id)").eq("weekday", wd).eq("classes.term_id", currentTermId());
+      if (error) throw error;
+      return (data ?? []) as S[];
+    },
+  });
+}

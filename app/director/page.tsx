@@ -1,9 +1,14 @@
 "use client";
+import { Fragment } from "react";
+import { ClassLink } from "@entities/class";
+import { StudentLink } from "@entities/student";
+import { TeacherLink } from "@entities/teacher";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { EventBadge, Skeleton } from "@/components/common";
 import { Admonition, Card, Meter, PageContainer, PageHeader, PageSection, Table, buttonClass } from "@/components/ui";
-import { supabase } from "@/lib/supabase";
+import { listDirectorStudents, listDirectorEnrollments, listDirectorEvents } from "@features/dashboard";
+import { listAttendanceSince } from "@features/attendance";
 import {
   Attendance, CalEvent, STATUS_LABEL, Student, StudentStatus, addDays, mdLabel, startOfWeek, today, useBase, useQuery, weekdayOf, DAYS_OF,
 } from "@/lib/data";
@@ -16,12 +21,11 @@ function Overview() {
   const base = useBase();
   const t = today();
   const since = addDays(t, -13);
-  const students = useQuery<Student[]>(() => supabase.from("students").select("*").returns<Student[]>(), []);
-  const enroll = useQuery<{ class_id: string; student_id: string; is_homeroom: boolean }[]>(() => supabase.from("enrollments").select("class_id,student_id,is_homeroom"), []);
-  const att = useQuery<Attendance[]>(() => supabase.from("attendance").select("*").gte("date", since).returns<Attendance[]>(), [since]);
+  const students = useQuery<Student[]>(() => listDirectorStudents(), []);
+  const enroll = useQuery<{ class_id: string; student_id: string; is_homeroom: boolean }[]>(() => listDirectorEnrollments(), []);
+  const att = useQuery<Attendance[]>(() => listAttendanceSince(since), [since]);
   const ws = startOfWeek(t);
-  const events = useQuery<CalEvent[]>(() => supabase.from("calendar_events").select("*").lte("start_date", addDays(ws, 13)).gte("end_date", t)
-    .in("kind", ["holiday", "exam", "event", "session", "consultation"]).order("start_date").returns<CalEvent[]>(), [t]);
+  const events = useQuery<CalEvent[]>(() => listDirectorEvents(t, addDays(ws, 13)), [t]);
 
   const loading = !base || students.loading || enroll.loading || att.loading;
   const count = (s: StudentStatus) => (students.data ?? []).filter((x) => x.status === s).length;
@@ -35,8 +39,7 @@ function Overview() {
   const todayClasses = (base?.classes ?? []).filter((c) => DAYS_OF[c.days].includes(wd));
   const missingAtt = todayClasses.filter((c) => (att.data ?? []).filter((a) => a.class_id === c.id && a.date === t).length < size(c.id));
   const leaving = (students.data ?? []).filter((s) => s.status === "leaving" || s.status === "moving");
-  const teacherName = (id: string | null) => base?.teachers.find((x) => x.id === id)?.name ?? "-";
-  const className = (id: string | null) => base?.classes.find((x) => x.id === id)?.name ?? "-";
+  const teacherOf = (id: string | null) => base?.teachers.find((x) => x.id === id);
   // 지금 학기 담임반(없으면 지금 학기 아무 반)
   const homeroomOf = (sid: string) => { const mine = (enroll.data ?? []).filter((e) => e.student_id === sid && base?.classes.some((c) => c.id === e.class_id)); return (mine.find((e) => e.is_homeroom) ?? mine[0])?.class_id ?? null; };
 
@@ -62,11 +65,15 @@ function Overview() {
           {loading ? <Skeleton /> : (
             <div className="space-y-2">
               {missingAtt.length > 0 && (
-                <Admonition type="warning" title={`오늘 출결 미완료 ${missingAtt.length}개 반`}>{missingAtt.map((c) => c.name).join(", ")}</Admonition>
+                <Admonition type="warning" title={`오늘 출결 미완료 ${missingAtt.length}개 반`}>{missingAtt.map((c, i) => <Fragment key={c.id}>{i > 0 && ", "}<ClassLink c={c} /></Fragment>)}</Admonition>
               )}
               {leaving.length > 0 && (
                 <Admonition type="note" title={`퇴원 예정 · 반 이동 ${leaving.length}명`} actions={<Link href="/director/classes" className={buttonClass("default", "tiny")}>반 편성</Link>}>
-                  {leaving.map((s) => `${s.name_ko}(${STATUS_LABEL[s.status]}, ${className(homeroomOf(s.id))})`).join(", ")}
+                  {leaving.map((s, i) => {
+                    const cid = homeroomOf(s.id);
+                    const c = base?.classes.find((c) => c.id === cid);
+                    return <Fragment key={s.id}>{i > 0 && ", "}<StudentLink s={s} />({STATUS_LABEL[s.status]}, {c ? <ClassLink c={c} /> : "-"})</Fragment>;
+                  })}
                 </Admonition>
               )}
               {missingAtt.length === 0 && leaving.length === 0 && <p className="text-sm text-foreground-lighter">없음</p>}
@@ -82,12 +89,13 @@ function Overview() {
                 <tbody>
                   {base!.classes.map((c) => {
                     const r = rate(c.id);
+                    const teacher = teacherOf(c.homeroom_teacher_id);
                     return (
                       <tr key={c.id}>
-                        <td><Link href={`/teacher/class?id=${c.id}`} className="text-foreground hover:underline">{c.name}</Link></td>
+                        <td><ClassLink c={c} className="text-foreground" /></td>
                         <td className="text-foreground-light">{c.program === "middle" ? "중등" : "초등"}</td>
                         <td className="text-foreground-light">{c.days}</td>
-                        <td className="text-foreground-light">{teacherName(c.homeroom_teacher_id)}</td>
+                        <td className="text-foreground-light">{teacher ? <TeacherLink t={teacher} /> : "-"}</td>
                         <td className="tabular text-right text-foreground">{size(c.id)}</td>
                         <td>{r == null ? <span className="text-xs text-foreground-muted">기록 없음</span> : (
                           <span className="flex items-center gap-2"><Meter value={r} tone={r < 85 ? "warning" : "brand"} className="flex-1" /><span className="tabular w-10 text-right text-xs text-foreground-light">{r}%</span></span>

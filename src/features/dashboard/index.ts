@@ -4,3 +4,5 @@ export { WeekStrip } from "./WeekStrip";
 export { usePulse, pulseKeys, type ClassPulse } from "./api";
 export { TodoList } from "./TodoList";
 export { StaffBoard } from "./StaffBoard";
+export { listDirectorStudents, listDirectorEnrollments, listDirectorEvents, listTeacherEvents, listHomeStudents, listHomeEnrollments, listHomeEvents, listHandoutEvents, listHandoutEnrollments } from "./api";
+export { useTodaySlots } from "./api";

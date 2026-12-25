@@ -91,3 +91,42 @@ export async function revokeToken(id: string) {
   const { error } = await supabase.from("bell_devices").update({ token_hash: null }).eq("id", id);
   return error?.message;
 }
+
+export type Sound = { id: string; name: string; notes: [number, number][][] | null; audio_hash: string | null; audio_size: number | null };
+export const soundKeys = { all: ["bell", "sounds"] as const };
+
+async function fetchSounds() {
+  const { data, error } = await supabase.from("bell_sounds").select("id, name, notes, audio_hash, audio_size");
+  if (error) throw new Error(error.message);
+  const order = (id: string) => (id === "PREVOICE" ? 99 : Number(id.slice(5)));
+  return ((data ?? []) as unknown as Sound[]).sort((a, b) => order(a.id) - order(b.id));
+}
+
+const audioCache = new Map<string, string>();
+export async function loadAudio(s: Sound) {
+  const key = `${s.id}:${s.audio_hash}`;
+  if (!audioCache.has(key)) {
+    const { data, error } = await supabase.from("bell_sounds").select("audio").eq("id", s.id).single();
+    if (error || !data?.audio) throw new Error(error?.message ?? "no audio");
+    audioCache.set(key, data.audio);
+  }
+  return audioCache.get(key)!;
+}
+
+export function useSounds() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: soundKeys.all, queryFn: fetchSounds, staleTime: Infinity });
+  return {
+    ...q,
+    rename: async (id: string, name: string) => {
+      const { error } = await supabase.from("bell_sounds").update({ name, updated_at: new Date().toISOString() }).eq("id", id);
+      await qc.invalidateQueries({ queryKey: soundKeys.all });
+      return error?.message;
+    },
+    setAudio: async (id: string, audio: string | null) => {
+      const { error } = await supabase.from("bell_sounds").update({ audio, updated_at: new Date().toISOString() }).eq("id", id);
+      await qc.invalidateQueries({ queryKey: soundKeys.all });
+      return error?.message;
+    },
+  };
+}

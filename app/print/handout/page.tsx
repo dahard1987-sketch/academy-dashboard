@@ -1,12 +1,16 @@
 "use client";
+import { to } from "@core";
 import "./handout.css";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { OxSheet } from "@features/homework";
-import { supabase } from "@/lib/supabase";
+import { listLessonDates, listLessonsInRange } from "@features/lessons";
+import { listHandoutSlots } from "@features/timetable";
+import { listWordTestsInRange } from "@features/words";
+import { listHandoutEvents, listHandoutEnrollments } from "@features/dashboard";
 import { useProfile } from "@/lib/session";
-import { CalEvent, LessonItem, WordTest, addDays, today, useBaseFor, useQuery } from "@/lib/data";
+import { LessonItem, addDays, today, useBaseFor, useQuery } from "@/lib/data";
 import { HSlot, Handout, buildHandout, buildTracker, monthRange } from "@/lib/handout";
 import { HandoutDoc, monthText } from "@/components/print/HandoutDoc";
 import { TStudent, TrackerDoc } from "@/components/print/TrackerDoc";
@@ -40,7 +44,7 @@ function HandoutView() {
   const [stamp, setStamp] = useState(() => new Date());
 
   const months = useQuery<string[]>(async () => {
-    const { data, error } = await supabase.from("lesson_items").select("date").eq("class_id", classId);
+    const { data, error } = await listLessonDates(classId);
     const set = new Set((data ?? []).map((r) => monthOf(r.date as string)));
     set.add(monthOf(today()));
     return { data: [...set].sort(), error };
@@ -52,11 +56,11 @@ function HandoutView() {
     if (!b || !c) return { data: null, error: null };
     const { from, to } = monthRange(month);
     const [sl, it, wt, ev, en] = await Promise.all([
-      supabase.from("timetable_slots").select("weekday,start_time,end_time,teacher_id,room_id,courses(name,textbook)").eq("class_id", c.id),
-      supabase.from("lesson_items").select("*").eq("class_id", c.id).gte("date", from).lte("date", to).order("date").order("id").returns<LessonItem[]>(),
-      supabase.from("word_tests").select("*").eq("class_id", c.id).gte("date", from).lte("date", to).order("date").returns<WordTest[]>(),
-      supabase.from("calendar_events").select("*").or("audience.eq.all,kind.eq.holiday").lte("start_date", addDays(to, 21)).gte("end_date", from).returns<CalEvent[]>(),
-      supabase.from("enrollments").select("students(id,name_ko,name_en,status)").eq("class_id", c.id),
+      listHandoutSlots(c.id),
+      listLessonsInRange(c.id, from, to),
+      listWordTestsInRange(c.id, from, to),
+      listHandoutEvents(from, addDays(to, 21)),
+      listHandoutEnrollments(c.id),
     ]);
     const err = sl.error ?? it.error ?? wt.error ?? ev.error ?? en.error;
     if (err) return { data: null, error: err };
@@ -78,12 +82,12 @@ function HandoutView() {
     if (cls) document.title = `${cls.name} ${monthText(month)}${kind === "tracker" ? " Tracker" : kind === "ox" ? " 숙제 체크" : ""}`;
   }, [cls, month, kind]);
 
-  const go = (c: string, m: string, k = kind) => router.replace(`/print/handout?class=${encodeURIComponent(c)}&month=${m}${k !== "handout" ? `&doc=${k}` : ""}`);
+  const go = (c: string, m: string, k: typeof kind = kind) => router.replace(to.print(c, m, k === "handout" ? undefined : k));
 
   return (
     <div className="ho-root">
       <div className="ho-bar">
-        <Link href={cls ? `/teacher/class?id=${cls.id}` : "/teacher/handouts"}>←</Link>
+        <Link href={cls ? to.class(cls.id) : "/teacher/handouts"}>←</Link>
         <select aria-label="반" value={classId} onChange={(e) => go(e.target.value, month)}>
           {!cls && <option value="">반 선택</option>}
           {base?.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -91,7 +95,7 @@ function HandoutView() {
         <select aria-label="월" value={month} onChange={(e) => go(classId, e.target.value)}>
           {[...new Set([...(months.data ?? []), month])].sort().map((m) => <option key={m} value={m}>{m.slice(0, 4)}년 {monthText(m)}</option>)}
         </select>
-        <select aria-label="문서" value={kind} onChange={(e) => go(classId, month, e.target.value)}>
+        <select aria-label="문서" value={kind} onChange={(e) => go(classId, month, e.target.value === "tracker" || e.target.value === "ox" ? e.target.value : "handout")}>
           <option value="handout">유인물</option>
           <option value="tracker">트래커</option>
           <option value="ox">숙제 OX</option>

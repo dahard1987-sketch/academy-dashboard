@@ -1,12 +1,15 @@
 "use client";
+import { ClassLink } from "@entities/class";
+import { RoomLink } from "@entities/room";
+import { TeacherLink } from "@entities/teacher";
 import Link from "next/link";
-import clsx from "clsx";
 import { AppShell, STAFF } from "@/components/AppShell";
 import { DayStrip } from "@ui";
 import { Card, PageContainer, PageHeader, PageSection, buttonClass } from "@/components/ui";
-import { supabase } from "@/lib/supabase";
+import { listTeacherSlots } from "@features/timetable";
+import { listTeacherEvents } from "@features/dashboard";
 import {
-  CalEvent, SLOT_SELECT, Slot, addDays, hhmm, mdLabel, startOfWeek, toMin, today, useBase, useQuery, weekdayOf,
+  CalEvent, Slot, addDays, hhmm, mdLabel, startOfWeek, toMin, today, useBase, useQuery, weekdayOf,
 } from "@/lib/data";
 import { useNowMin } from "@/lib/useNow";
 import type { Profile } from "@/lib/session";
@@ -14,7 +17,7 @@ import { Skeleton } from "@/components/common";
 import { useState } from "react";
 import { ClassPeek } from "@entities/class";
 import { ClassCards, StaffBoard, TodoList, WeekStrip } from "@features/dashboard";
-import { currentTermId } from "@core";
+import { currentTermId, to } from "@core";
 
 export default function TeacherHomePage() {
   return <AppShell roles={STAFF} page="홈">{(p) => <TeacherHome me={p} />}</AppShell>;
@@ -28,10 +31,9 @@ function TeacherHome({ me }: { me: Profile }) {
   const tid = me.teacher_id;
   const [peek, setPeek] = useState<string>();
 
-  const slots = useQuery<Slot[]>(() => supabase.from("timetable_slots").select(`${SLOT_SELECT},classes!inner(term_id)`).eq("teacher_id", tid ?? "").eq("classes.term_id", currentTermId()).returns<Slot[]>(), [tid, currentTermId()]);
+  const slots = useQuery<Slot[]>(() => listTeacherSlots(tid, currentTermId()), [tid, currentTermId()]);
   const weekStart = startOfWeek(day);
-  const events = useQuery<CalEvent[]>(() => supabase.from("calendar_events").select("*")
-    .lte("start_date", addDays(weekStart, 6)).gte("end_date", weekStart).not("kind", "in", "(lesson_no,weekly_focus)").order("start_date").returns<CalEvent[]>(), [weekStart]);
+  const events = useQuery<CalEvent[]>(() => listTeacherEvents(weekStart, addDays(weekStart, 6)), [weekStart]);
 
   const classById = new Map(base?.classes.map((c) => [c.id, c]) ?? []);
   const mine = slots.data ?? [];
@@ -40,18 +42,21 @@ function TeacherHome({ me }: { me: Profile }) {
   const next = todaySlots.filter((s) => toMin(s.start_time) > nowMin).sort((a, b) => toMin(a.start_time) - toMin(b.start_time))[0];
   const last = [...todaySlots].sort((a, b) => toMin(b.end_time) - toMin(a.end_time))[0];
   const homeroom = base?.classes.filter((c) => c.homeroom_teacher_id === tid) ?? [];
+  const liveClass = live && classById.get(live.class_id);
+  const nextClass = next && classById.get(next.class_id);
   const label = (s: Slot) => ({ title: classById.get(s.class_id)?.name ?? s.class_id, sub: `${s.courses?.name ?? ""}${s.room_id ? ` · ${s.room_id}` : ""}`, colorKey: s.class_id });
 
   return (
     <>
-      <PageHeader title={`${me.display_name} 선생님`} description={mdLabel(day)}
-        actions={<Link href="/teacher/schedule" className={buttonClass("default", "tiny")}>시간표</Link>} />
+      <PageHeader title={<>{tid ? <TeacherLink t={{ id: tid, name: me.display_name }} /> : me.display_name} 선생님</>} description={mdLabel(day)}
+        actions={<Link href={to.schedule()} className={buttonClass("default", "tiny")}>시간표</Link>} />
       <PageContainer>
         <PageSection>
           <Card>
             <div className="grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              <Stat label="지금" dot={!!live} value={live ? classById.get(live.class_id)?.name ?? "" : "수업 없음"} sub={live ? `${live.courses?.name ?? ""} · ~${hhmm(live.end_time)}` : undefined} />
-              <Stat label="다음" value={next ? classById.get(next.class_id)?.name ?? "" : "없음"} sub={next ? `${hhmm(next.start_time)} · ${next.room_id ?? ""} · ${toMin(next.start_time) - nowMin}분 뒤` : undefined} />
+              <Stat label="지금" dot={!!live} value={liveClass ? <ClassLink c={liveClass} /> : live ? "" : "수업 없음"} sub={live ? `${live.courses?.name ?? ""} · ~${hhmm(live.end_time)}` : undefined} />
+              <Stat label="다음" value={nextClass ? <ClassLink c={nextClass} /> : next ? "" : "없음"}
+                sub={next ? <>{hhmm(next.start_time)} · {next.room_id && <RoomLink r={{ id: next.room_id }} />} · {toMin(next.start_time) - nowMin}분 뒤</> : undefined} />
               <Stat label="종료" value={last ? hhmm(last.end_time) : "-"} />
             </div>
             <div className="border-t px-5 pb-4 pt-3">
@@ -92,7 +97,7 @@ function TeacherHome({ me }: { me: Profile }) {
   );
 }
 
-function Stat({ label, value, sub, dot }: { label: string; value: string; sub?: string; dot?: boolean }) {
+function Stat({ label, value, sub, dot }: { label: string; value: React.ReactNode; sub?: React.ReactNode; dot?: boolean }) {
   return (
     <div className="px-5 py-4">
       <p className="flex items-center gap-1.5 text-xs text-foreground-lighter">{dot && <span className="h-1.5 w-1.5 rounded-full bg-success" />}{label}</p>

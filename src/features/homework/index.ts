@@ -5,3 +5,4 @@ export { LessonCheckPanel } from "./LessonCheckPanel";
 export { ClassHomework } from "./ClassHomework";
 export { PersonalHomework } from "./PersonalHomework";
 export { StudentHomework } from "./StudentHomework";
+export { fetchStudentHomework, type StudentHw } from "./api";
