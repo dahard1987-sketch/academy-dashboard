@@ -10,7 +10,7 @@ import { Admonition, Badge, Button, Card, CardHeader, Input, Select } from "@/co
 import type { Student } from "@/lib/data";
 import { bestOf, progressOf, useAssignmentActions, useClassAssignments, type ClassAssignment } from "./api";
 
-export type ActivityOption = { key: string; label: string; contentVersion: number; maxQuestions: number; defaults: { version: 1; questionCount: number; passCorrect: number; params?: Record<string, unknown> } };
+export type ActivityOption = { key: string; label: string; group?: string; contentVersion: number; maxQuestions: number; defaults: { version: 1; questionCount: number; passCorrect: number; params?: Record<string, unknown> } };
 
 /** 반 숙제 탭의 온라인 과제: 배정 목록과 진행, 새 과제 */
 export function AssignPanel({ classId, students, activities }: { classId: string; students: Student[]; activities: ActivityOption[] }) {
@@ -95,7 +95,11 @@ function NewForm({ classId, activities, onDone }: { classId: string; activities:
   };
   return (
     <div className="flex flex-wrap items-end gap-2 border-b bg-surface-75 px-4 py-3">
-      <Select aria-label="활동" value={k} onChange={(e) => pick(e.target.value)}>{activities.map((a) => <option key={a.key} value={a.key}>{a.label}</option>)}</Select>
+      <Select aria-label="활동" value={k} onChange={(e) => pick(e.target.value)}>
+        {[...new Set(activities.map((a) => a.group ?? ""))].map((g) => (
+          <optgroup key={g} label={g}>{activities.filter((a) => (a.group ?? "") === g).map((a) => <option key={a.key} value={a.key}>{a.label}</option>)}</optgroup>
+        ))}
+      </Select>
       <Input aria-label="제목" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className="w-48" />
       <Input aria-label="여는 날" type="date" value={f.opens} onChange={(e) => setF({ ...f, opens: e.target.value })} className="w-36" />
       <Input aria-label="마감" type="date" value={f.due} min={f.opens} onChange={(e) => setF({ ...f, due: e.target.value })} className="w-36" />

@@ -6,7 +6,8 @@ import path from "node:path";
 const ROOT = process.cwd();
 const LAYERS = ["core", "ui", "entities", "features", "apps"];
 const ALLOWED = { core: [], ui: ["core"], entities: ["core", "ui", "entities"], features: ["core", "ui", "entities", "features"], apps: LAYERS };
-const MAX_LINES = 250, SKIP_SIZE = ["src/core/db.types.ts"];
+// 문법 활동 문항 데이터(activities/*/data.ts)는 변환기가 만든 내용물이라 줄 수에서 뺀다
+const MAX_LINES = 250, SKIP_SIZE = ["src/core/db.types.ts"], SKIP_RE = /^src\/apps\/grammar\/activities\/[^/]+\/data\.ts$/;
 const ALIAS = { "@core": "src/core", "@ui": "src/ui", "@entities": "src/entities", "@features": "src/features", "@apps": "src/apps" };
 
 const walk = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }) : []).flatMap((e) =>
@@ -25,7 +26,7 @@ for (const file of ["app", "components", "lib", "src"].flatMap((d) => walk(path.
   const rel = path.relative(ROOT, file).split(path.sep).join("/"); // Windows
   const src = fs.readFileSync(file, "utf8");
   const me = where(rel);
-  if (me && !SKIP_SIZE.includes(rel) && src.split("\n").length > MAX_LINES) bad.push(`${rel}: ${src.split("\n").length}줄 (상한 ${MAX_LINES})`);
+  if (me && !SKIP_SIZE.includes(rel) && !SKIP_RE.test(rel) && src.split("\n").length > MAX_LINES) bad.push(`${rel}: ${src.split("\n").length}줄 (상한 ${MAX_LINES})`);
   for (const [, spec] of src.matchAll(/(?:import|export)[^"'`]*?from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)) {
     if (!spec) continue;
     if (spec.startsWith("@/src/")) { bad.push(`${rel}: "${spec}" → 별칭(@core, @entities/x …) 사용`); continue; }

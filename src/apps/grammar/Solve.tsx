@@ -8,7 +8,7 @@ import { LoadError } from "@ui";
 import { submitAttempt, useAssignment } from "@features/learning";
 import { Skeleton } from "@/components/common";
 import { Admonition, Button, buttonClass } from "@/components/ui";
-import { activityOf } from "./registry";
+import { useActivity } from "./registry";
 import { Runner, Steps } from "./Runner";
 import type { AnyActivity, Config, Result } from "./types";
 
@@ -21,10 +21,11 @@ const keep = (k: string, s: Saved) => { try { localStorage.setItem(k, JSON.strin
 /** 학생이 과제를 푼다. 끝나면 제출하고, 실패하면 같은 제출 id로 다시 보낸다 */
 export function Solve({ assignmentId, me }: { assignmentId: number; me: Profile }) {
   const q = useAssignment(assignmentId);
-  if (q.isPending) return <Skeleton rows={4} />;
-  if (q.error) return <LoadError onRetry={() => void q.refetch()} />;
+  const act = useActivity(q.data?.activity ?? "", q.data?.content_version);
+  if (q.isPending || (q.data && act.isPending)) return <Skeleton rows={4} />;
+  if (q.error || act.error) return <LoadError onRetry={() => void (q.error ? q.refetch() : act.refetch())} />;
   const a = q.data;
-  const A = a && activityOf(a.activity);
+  const A = act.data;
   if (!a || !A) return <Admonition type="warning" title="과제 없음" />;
   return <Attempt key={a.id} A={A} config={a.config as Config} store={`learn:${me.user_id}:${a.id}`} assignment={a.id} home={homeOf(me.role)} />;
 }
@@ -66,10 +67,16 @@ function Attempt({ A, config, store, assignment, home }: { A: AnyActivity; confi
 
 /** 미리보기(직원): 기록하지 않는다 */
 export function Preview({ activity }: { activity: string }) {
-  const A = activityOf(activity);
+  const q = useActivity(activity);
+  if (q.isPending) return <Skeleton rows={4} />;
+  if (q.error) return <LoadError onRetry={() => void q.refetch()} />;
+  if (!q.data) return <Admonition type="warning" title="활동 없음" />;
+  return <PreviewRun A={q.data} />;
+}
+
+function PreviewRun({ A }: { A: AnyActivity }) {
   const [s, setS] = useState(fresh);
-  const items = useMemo(() => A?.prepare(A.defaults, s.seed) ?? [], [A, s.seed]);
-  if (!A) return <Admonition type="warning" title="활동 없음" />;
+  const items = useMemo(() => A.prepare(A.defaults, s.seed), [A, s.seed]);
   if (s.result) return <ResultCard r={s.result} items={items} passed={s.result.score >= A.defaults.passCorrect}><Button size="medium" onClick={() => setS(fresh())} aria-label="다시 풀기"><RotateCcw size={16} /></Button></ResultCard>;
   return <Runner key={s.id} activity={A} items={items} answers={s.answers} onAnswer={(answers) => setS({ ...s, answers })} onFinish={(r) => setS({ ...s, result: r })} />;
 }
