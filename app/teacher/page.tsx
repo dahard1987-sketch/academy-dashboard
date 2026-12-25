@@ -60,7 +60,7 @@ function TeacherHome({ me }: { me: Profile }) {
               <Stat label="종료" value={last ? hhmm(last.end_time) : "-"} />
             </div>
             <div className="border-t px-5 pb-4 pt-3">
-              {slots.loading ? <Skeleton /> : <DayStrip slots={todaySlots} label={label} nowMin={nowMin} />}
+              {slots.loading ? <Skeleton /> : <DayStrip slots={todaySlots} label={label} nowMin={nowMin} href={(s) => to.class(s.class_id)} />}
             </div>
           </Card>
         </PageSection>

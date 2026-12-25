@@ -7,7 +7,7 @@ import { StudentLink } from "@entities/student";
 import { TeacherLink } from "@entities/teacher";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
-import { EventBadge, Skeleton } from "@/components/common";
+import { EventRows, Skeleton } from "@/components/common";
 import { Admonition, Card, Meter, PageContainer, PageHeader, PageSection, Table, buttonClass } from "@/components/ui";
 import { listDirectorStudents, listDirectorEnrollments, listDirectorEvents } from "@features/dashboard";
 import { listAttendanceSince } from "@features/attendance";
@@ -122,16 +122,7 @@ function Overview() {
 
         <PageSection title="다가오는 일정">
           <Card>
-            <ul className="divide-y">
-              {(events.data ?? []).slice(0, 12).map((e) => (
-                <li key={e.id} className="flex items-center gap-3 px-5 py-2.5 text-sm">
-                  <span className="tabular w-32 shrink-0 text-xs text-foreground-light">{mdLabel(e.start_date)}{e.end_date !== e.start_date ? ` ~ ${mdLabel(e.end_date)}` : ""}</span>
-                  <span className="min-w-0 flex-1 truncate text-foreground">{e.title}</span>
-                  <EventBadge kind={e.kind} />
-                </li>
-              ))}
-              {!events.loading && (events.data ?? []).length === 0 && <li className="px-5 py-6 text-center text-sm text-foreground-lighter">일정 없음</li>}
-            </ul>
+            <EventRows events={events.data ?? []} max={12} loading={events.loading} />
           </Card>
         </PageSection>
       </PageContainer>
