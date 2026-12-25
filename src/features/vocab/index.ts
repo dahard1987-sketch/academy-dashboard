@@ -7,3 +7,4 @@ export { StudentVocab } from "./StudentVocab";
 export { DaysPicker, VocabBar } from "./DaysPicker";
 export { useClassProgress, useTestDays, useBooks, type Progress } from "./api";
 export { CardEditor } from "./CardEditor";
+export { TestHub } from "./TestHub";

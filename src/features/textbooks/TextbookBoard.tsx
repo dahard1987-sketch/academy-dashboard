@@ -12,7 +12,7 @@ import { LoadError } from "@ui";
 import { Skeleton } from "@/components/common";
 import { Badge, Button, EmptyState, PageContainer, PageHeader, Select, Table } from "@/components/ui";
 import {
-  bookKeys, listBookClasses, listBookStudents, listBookTeachers, listBookTitles, listTextbookUses,
+  bookKeys, listBookClasses, listBookStudents, listBookTeachers, listBookTitles, listTextbookUses, listVocabBooks,
   type BookFilters, type BookTeacher, type TextbookUse,
 } from "./api";
 import { BookSelect, TextbookPanel, type BookOptions } from "./TextbookPanel";
@@ -29,12 +29,14 @@ export function TextbookBoard({ filters, me, baseTeachers }: { filters: BookFilt
   const useTeacherFallback = baseTeachers?.length === 0 || (baseTeachers?.length ?? 0) >= 1000;
   const teachers = useQuery({ queryKey: bookKeys.teachers, queryFn: listBookTeachers, enabled: useTeacherFallback });
   const titles = useQuery({ queryKey: bookKeys.titles, queryFn: listBookTitles, enabled: panel !== undefined });
+  const vocab = useQuery({ queryKey: bookKeys.vocab, queryFn: listVocabBooks, enabled: panel !== undefined, staleTime: 5 * 60_000 });
 
   const teacherList = useTeacherFallback ? teachers.data : baseTeachers;
   const options: BookOptions = {
     classes: (classes.data ?? []).map((c) => ({ id: c.id, label: `${c.name} (${termName(c.term_id)})` })),
     students: (students.data ?? []).map((s) => ({ id: s.id, label: s.name_en ? `${s.name_ko} (${s.name_en})` : s.name_ko })),
     teachers: (teacherList ?? []).map((t) => ({ id: t.id, label: t.name })),
+    vocab: (vocab.data ?? []).map((b) => ({ id: String(b.id), label: b.title })),
   };
   const classById = new Map(classes.data?.map((c) => [c.id, c]));
   const studentById = new Map(students.data?.map((s) => [s.id, s]));

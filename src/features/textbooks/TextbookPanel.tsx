@@ -8,7 +8,7 @@ import { Button, Field, Input, Select, SidePanel } from "@/components/ui";
 import { addTextbookUse, deleteTextbookUse, updateTextbookUse, type BookFilters, type TextbookInput, type TextbookUse } from "./api";
 
 type Option = { id: string; label: string };
-export type BookOptions = { classes: Option[]; students: Option[]; teachers: Option[] };
+export type BookOptions = { classes: Option[]; students: Option[]; teachers: Option[]; vocab: Option[] };
 
 export function BookSelect({ label, value, options, empty, onChange, className }: {
   label: string; value?: string | null; options: Option[]; empty: string; onChange: (value: string) => void; className?: string;
@@ -36,7 +36,7 @@ export function TextbookPanel({ row, filters, me, options, titles, retryTitles, 
     title: row?.title ?? "", class_id: row ? row.class_id : filters.class ?? null,
     historical_class_name: row?.historical_class_name ?? null, student_id: row ? row.student_id : filters.student ?? null,
     teacher_id: row ? row.teacher_id : filters.teacher ?? null, start_date: row?.start_date ?? kstDate(new Date().toISOString()),
-    end_date: row?.end_date ?? null, note: row?.note ?? null,
+    end_date: row?.end_date ?? null, note: row?.note ?? null, vocab_book_id: row?.vocab_book_id ?? null,
   };
   const { form, set, submit, saving, error, drop } = useFormDraft<TextbookInput>(`textbook|${me}|${row?.id ?? "new"}`, initial, async (f, sent) => {
     const input = { ...f, title: f.title.trim(), historical_class_name: f.historical_class_name?.trim() || null, note: f.note?.trim() || null };
@@ -91,6 +91,8 @@ export function TextbookPanel({ row, filters, me, options, titles, retryTitles, 
           <Field label="교재"><Input required list={listId} value={form.title} onChange={(e) => set({ title: e.target.value })} /></Field>
           {retryTitles && <LoadError onRetry={retryTitles} />}
           <datalist id={listId}>{titles.map((title) => <option key={title} value={title} />)}</datalist>
+          <Field label="단어장"><BookSelect label="단어장" options={options.vocab} value={form.vocab_book_id?.toString()} empty="없음"
+            onChange={(value) => set({ vocab_book_id: value ? Number(value) : null })} /></Field>
           <Field label="반"><BookSelect label="반" options={options.classes} value={form.class_id} empty="선택 안 함"
             onChange={(value) => set(value ? { class_id: value, historical_class_name: null } : { class_id: null })} /></Field>
           <Field label="옛 반 이름"><Input value={form.historical_class_name ?? ""}

@@ -4,7 +4,7 @@ import type { Seg, Sheet, Word } from "./engine";
 
 export type SheetRow = Pick<Tables<"word_test_sheets">, "id" | "code" | "kind" | "book_id" | "day_from" | "day_to" | "created_at"> & { sheet: Sheet };
 export type Book = Pick<Tables<"vocab_books">, "id" | "title">;
-/** 시험지를 만들 때 필요한 것: 시험, 반, 그 시험의 Day, 반의 단어 교재(시험일 기준), 만든 시험지 */
+/** 시험지를 만들 때 필요한 것: 시험, 반, 그 시험의 Day, 교재(시험에 고른 Day의 교재, 없으면 시험일 기준 반의 단어장), 만든 시험지 */
 export type SheetContext = {
   test: Pick<Tables<"word_tests">, "id" | "class_id" | "date" | "range">;
   className: string; books: Book[]; bookId: number | null;
@@ -29,7 +29,7 @@ export const useSheetContext = (testId: number) => useQuery({
     const d = must<{ vocab_days: { n: number; book_id: number } | null }[]>(days).map((r) => r.vocab_days).filter((x): x is { n: number; book_id: number } => !!x);
     return {
       test, className: must<{ name: string }>(cls).name, books: must<Book[]>(books), sheets: must<SheetRow[]>(sheets),
-      bookId: use?.vocab_book_id ?? d[0]?.book_id ?? null, days: d,
+      bookId: d[0]?.book_id ?? use?.vocab_book_id ?? null, days: d,
     };
   },
 });

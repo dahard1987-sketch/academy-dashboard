@@ -222,7 +222,7 @@ alter table enrollments add column term_id text references terms(id),   -- 수�
 |---|---|---|
 | 7-1 | 단어 카드 확장: `vocab_cards`에 교재 번호, 품사별 뜻, 예문(굵은 표시), 관련어. voca-test `data.json`을 (교재, Day, 번호)로 기존 카드에 대응, 카드 ID 보존 | 있음(015) |
 | 7-2 | 반 단어시험 탭에서 시험지 생성과 인쇄(30문항 + 예문 10, 재시험지, 답안지). `textbook_uses.vocab_book_id`로 시험일 기준 그 반의 단어 교재. 레벨과 교재는 출제 화면에서 확인, 변경. `word_test_sheets(test_id, code, kind, sheet jsonb)` 직원 RLS. 생성 로직은 voca-test를 TS로 옮기고 고정 입력으로 기존 결과와 대조 (로컬 완료: 016, `features/wordsheet`, `/print/words?test=`, 120가지 입력 대조 일치) | 있음 |
-| 7-3 | `/vocab` 첫 화면 = 다가오는 단어시험 허브(반, 교재, 날짜, Day, 학습 진도, 인쇄로 가기). 카드 검색과 편집은 두 번째 탭 | 없음 |
+| 7-3 | `/vocab` 첫 화면 = 다가오는 단어시험 허브(반, 교재, 날짜, Day, 학습 진도, 인쇄로 가기). 카드 검색과 편집은 두 번째 탭 (로컬 완료: `TestHub`, `vocab_upcoming`, 교재 이력에 단어장 칸) | 없음 |
 | 7-4 | 학생 `SetView`: 시험까지 남은 날, 남은 단어 수, 이어 하기 또는 바로 시작이 먼저. 단어 목록은 접기. 학습 모드에 '예문 빈칸 쓰기'(시험지의 예문 문항처럼 예문에 맞는 단어 쓰기) 추가 | 없음 |
 | 7-5 | 리스닝 `src/apps/listening`: `listening_sets(교재, 회차, 버전, script jsonb, 음원 경로)` RLS, 음원 비공개 Storage와 서명 URL. 1회분 먼저 옮겨 한 반에서 전송량 측정 뒤 문항별 분할 여부 결정 | 있음 |
 | 7-6 | 리스닝 숙제: `learning_assignments.app = 'listening'`, 세트와 발행 버전(`content_version`) 고정, config 검사 조정 | 있음 |

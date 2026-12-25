@@ -5,7 +5,7 @@ import {
 
 type Use = Tables<"textbook_uses">;
 export type TextbookUse = Use & { kind: "개인" | "반" };
-export type TextbookInput = Pick<Use, "title" | "class_id" | "historical_class_name" | "student_id" | "teacher_id" | "start_date" | "end_date" | "note">;
+export type TextbookInput = Pick<Use, "title" | "class_id" | "historical_class_name" | "student_id" | "teacher_id" | "start_date" | "end_date" | "note" | "vocab_book_id">;
 export type BookFilters = { term: string; class?: string; student?: string; teacher?: string; title?: string };
 export type BookClass = Pick<Tables<"classes">, "id" | "name" | "term_id">;
 export type BookStudent = Pick<Tables<"students">, "id" | "name_ko" | "name_en">;
@@ -19,6 +19,7 @@ export const bookKeys = {
   classes: ["textbooks", "classes"] as const,
   students: ["textbooks", "students"] as const,
   teachers: ["textbooks", "teachers"] as const,
+  vocab: ["textbooks", "vocab"] as const,
 };
 
 const midnight = (date: string) => Date.parse(`${date}T00:00:00+09:00`);
@@ -89,6 +90,13 @@ export const listBookStudents = () => fetchAll<BookStudent>((from, to) => supaba
 
 export const listBookTeachers = () => fetchAll<BookTeacher>((from, to) => supabase.from("teachers")
   .select("id,name").order("name").order("id").range(from, to));
+
+/** 단어장(단어 학습, 단어시험지와 같은 교재) */
+export const listVocabBooks = async () => {
+  const { data, error } = await supabase.from("vocab_books").select("id,title").order("sort");
+  if (error) throw new Error(error.message);
+  return data;
+};
 
 export async function listBookTitles() {
   const rows = await fetchAll<Pick<Use, "title">>((from, to) => supabase.from("textbook_uses")
