@@ -1,0 +1,66 @@
+"use client";
+import { RotateCcw, Search } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Badge, Button, Chip, Input, PageContainer, PageHeader, Table } from "@/components/ui";
+import { LoadError } from "@ui";
+import { StudentLink } from "@entities/student";
+import { TeacherLink } from "@entities/teacher";
+import { useAccounts, type Account } from "./api";
+import { ResetPanel } from "./ResetPanel";
+
+const ROLE: Record<string, string> = { director: "원장", teacher: "선생님", student: "학생", parent: "학부모" };
+const FILTERS = [["all", "전체"], ["staff", "직원"], ["student", "학생"], ["parent", "학부모"]] as const;
+type Filter = (typeof FILTERS)[number][0];
+const pass = (f: Filter, r: string) => f === "all" || (f === "staff" ? r === "director" || r === "teacher" : r === f);
+
+/** 원장: 계정 목록과 비밀번호 초기화 */
+export function AccountsBoard() {
+  const q = useAccounts();
+  const [filter, setFilter] = useState<Filter>("all");
+  const [text, setText] = useState("");
+  const [target, setTarget] = useState<Account | null>(null);
+
+  const rows = useMemo(() => {
+    const t = text.trim().toLowerCase();
+    return (q.data ?? []).filter((a) => pass(filter, a.role) && (!t || a.display_name.toLowerCase().includes(t) || a.login_id.toLowerCase().includes(t)));
+  }, [q.data, filter, text]);
+
+  return (
+    <PageContainer>
+      <PageHeader title="계정" />
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        {FILTERS.map(([v, l]) => <Chip key={v} selected={filter === v} onClick={() => setFilter(v)}>{l}</Chip>)}
+        <div className="relative ml-auto w-56">
+          <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-lighter" />
+          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="이름, 아이디" className="pl-8" aria-label="계정 검색" />
+        </div>
+      </div>
+      {q.isError ? <LoadError onRetry={() => void q.refetch()} /> : (
+        <div className="rounded-md border bg-surface-100">
+          <Table>
+            <thead><tr><th>이름</th><th>아이디</th><th>역할</th><th className="w-px" /></tr></thead>
+            <tbody>
+              {rows.map((a) => (
+                <tr key={a.user_id}>
+                  <td><Name a={a} /></td>
+                  <td className="tabular text-foreground-light">{a.login_id}</td>
+                  <td><Badge tone={a.role === "director" ? "brand" : "default"}>{ROLE[a.role] ?? a.role}</Badge></td>
+                  <td className="text-right">
+                    <Button onClick={() => setTarget(a)}><RotateCcw />초기화</Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </div>
+      )}
+      {target && <ResetPanel account={target} onClose={() => setTarget(null)} />}
+    </PageContainer>
+  );
+}
+
+function Name({ a }: { a: Account }) {
+  if (a.student_id) return <StudentLink s={{ id: a.student_id, name_ko: a.display_name }} />;
+  if (a.teacher_id) return <TeacherLink t={{ id: a.teacher_id, name: a.display_name }} />;
+  return <span>{a.display_name}{/* link-ok */}</span>;
+}

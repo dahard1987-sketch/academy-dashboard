@@ -1,5 +1,5 @@
 -- 가짜 데이터 (스냅샷 없을 때 smoke용). 실명 아님. 비밀번호는 모두 "local".
-insert into auth.users (id, email, encrypted_password) select ('00000000-0000-0000-0000-00000000000'||n)::uuid, e, crypt('local', gen_salt('bf'))
+insert into auth.users (id, email, encrypted_password) select ('00000000-0000-0000-0000-00000000000'||n)::uuid, e, extensions.crypt('local', extensions.gen_salt('bf'))
   from (values (1,'director@mpick.local'),(2,'teacher@mpick.local'),(3,'student@mpick.local'),(4,'parent@mpick.local')) v(n,e);
 insert into rooms values ('R1','Room 1',10),('R2','Room 2',8);
 insert into teachers values ('T1','Kim','KT','R1',null),('T2','Smith','FT','R2','Mr.');

@@ -5,11 +5,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   BookOpen, CalendarDays, Home, Users, LayoutGrid, DoorOpen, CalendarRange, FileText, Menu, X, PanelLeftDashed, LogOut, BellRing,
-  Layers,
+  Layers, UserCog,
 } from "lucide-react";
 import { LogoMark } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 import { SearchButton } from "@features/search";
+import { MyPasswordButton } from "@features/account";
 import { Profile, Role, homeOf, signOut, useProfile } from "@/lib/session";
 import { mdLabel, today } from "@/lib/data";
 import { to } from "@core";
@@ -31,7 +32,7 @@ const NAV: Record<Role, NavItem[][]> = {
   teacher: [[{ href: "/teacher", label: "홈", icon: Home }], TEACHER_NAV],
   director: [
     [{ href: "/director", label: "운영 개요", icon: Home }],
-    [{ href: "/director/rooms", label: "강의실 점유", icon: DoorOpen }, { href: "/director/classes", label: "반 편성", icon: LayoutGrid }, { href: to.bell(), label: "종", icon: BellRing }],
+    [{ href: "/director/rooms", label: "강의실 점유", icon: DoorOpen }, { href: "/director/classes", label: "반 편성", icon: LayoutGrid }, { href: to.bell(), label: "종", icon: BellRing }, { href: to.accounts(), label: "계정", icon: UserCog }],
     TEACHER_NAV,
   ],
   student: [[{ href: "/student", label: "홈", icon: Home }], [{ href: "/calendar", label: "학원 일정", icon: CalendarRange }]],
@@ -93,6 +94,7 @@ export function AppShell({
         <div className="flex items-center gap-2 pr-3">
           <span className="tabular hidden text-xs text-foreground-lighter lg:inline">{mdLabel(today())}</span>
           {STAFF.includes(profile.role) && <SearchButton />}
+          <MyPasswordButton />
           <ThemeToggle />
           <button onClick={logout} className="inline-flex h-[26px] items-center gap-1.5 rounded-md px-2 text-xs text-foreground-lighter transition-colors hover:bg-surface-300 hover:text-foreground">
             <LogOut size={14} strokeWidth={STROKE} />

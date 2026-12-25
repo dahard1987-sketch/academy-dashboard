@@ -9,7 +9,7 @@ const out = ["begin;"];
 const read = (t) => JSON.parse(fs.readFileSync(`.local/snapshot/${t}.json`, "utf8"));
 
 for (const p of read("profiles"))
-  out.push(`insert into auth.users (id, email, encrypted_password) values (${q(p.user_id)}, ${q(p.login_id.toLowerCase() + "@mpick.local")}, crypt(${q(PW)}, gen_salt('bf')));`);
+  out.push(`insert into auth.users (id, email, encrypted_password) values (${q(p.user_id)}, ${q(p.login_id.toLowerCase() + "@mpick.local")}, extensions.crypt(${q(PW)}, extensions.gen_salt('bf')));`);
 for (const t of TABLES) {
   const rows = read(t);
   if (!rows.length) continue;

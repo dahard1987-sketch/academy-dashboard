@@ -29,6 +29,7 @@ export const to = {
   vocab: (test: number) => q("/learn/vocab", { test }),
   wordbook: () => "/vocab",
   bell: () => "/bell",
+  accounts: () => "/director/accounts",
 };
 
 /** 미리보기 패널 대상: URL의 &peek=student:S123 */
