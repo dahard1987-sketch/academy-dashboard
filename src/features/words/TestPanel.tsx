@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Trash2 } from "lucide-react";
-import { mdLabel, today } from "@core";
-import { Button, Field, Input, SidePanel } from "@/components/ui";
+import { FileText, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { mdLabel, to, today } from "@core";
+import { Button, Field, Input, SidePanel, buttonClass } from "@/components/ui";
 import { passScore, type WordTest } from "@/lib/data";
 import { DaysPicker } from "@features/vocab";
 import type { useWords } from "./api";
@@ -44,6 +45,7 @@ export function TestPanel({ test, onClose, w, classId }: { test?: WordTest | "ne
         <Field label="만점"><Input type="number" value={f.max} onChange={(e) => setF({ ...f, max: e.target.value })} /></Field>
         {!isNew && <Field label="통과 기준"><Input type="number" value={f.pass} placeholder={auto != null ? String(auto) : ""} onChange={(e) => setF({ ...f, pass: e.target.value })} /></Field>}
         {!isNew && test && <Field label="학습 Day"><DaysPicker classId={classId} test={test.id} /></Field>}
+        {!isNew && test && <Link href={to.wordSheet(test.id)} className={buttonClass("default", "small")}><FileText />시험지</Link>}
         {err && <p className="text-sm text-destructive-600">{err}</p>}
       </div>
     </SidePanel>

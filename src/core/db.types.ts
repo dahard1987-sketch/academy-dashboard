@@ -1106,6 +1106,7 @@ export type Database = {
           note: string | null
           created_by: string | null
           created_at: string
+          vocab_book_id: number | null
         }
         Insert: {
           id?: number
@@ -1119,6 +1120,7 @@ export type Database = {
           note?: string | null
           created_by?: string | null
           created_at?: string
+          vocab_book_id?: number | null
         }
         Update: {
           id?: number
@@ -1132,6 +1134,7 @@ export type Database = {
           note?: string | null
           created_by?: string | null
           created_at?: string
+          vocab_book_id?: number | null
         }
         Relationships: []
       }
@@ -1387,6 +1390,45 @@ export type Database = {
           retest_score?: number | null
           updated_at?: string
           override?: string | null
+        }
+        Relationships: []
+      }
+      word_test_sheets: {
+        Row: {
+          id: number
+          test_id: number
+          code: string
+          kind: string
+          book_id: number | null
+          day_from: number
+          day_to: number
+          sheet: Json
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: number
+          test_id: number
+          code: string
+          kind: string
+          book_id?: number | null
+          day_from: number
+          day_to: number
+          sheet: Json
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: number
+          test_id?: number
+          code?: string
+          kind?: string
+          book_id?: number | null
+          day_from?: number
+          day_to?: number
+          sheet?: Json
+          created_by?: string | null
+          created_at?: string
         }
         Relationships: []
       }

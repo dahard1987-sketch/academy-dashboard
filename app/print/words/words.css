@@ -1,0 +1,67 @@
+/* 단어시험지 인쇄면 (voca-test에서 옮김). 화면 UI는 Tailwind, 시험지는 이 파일 */
+.ws-root { --key-ink: #d0021b; --font-print: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; --font-sans: "SUIT Variable", "SUIT", system-ui, sans-serif; }
+.ws-sheets { display: flex; flex-direction: column; gap: 24px; width: max-content; margin: 0 auto; }
+.ws-root .sheet { width: 210mm; min-height: 297mm; background: #ffffff; color: #1d1b1f; padding: 9mm 14mm 6mm;
+  font-family: var(--font-print); font-size: 10.5pt; line-height: 1.45; display: flex; flex-direction: column; gap: 4mm;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.ws-root .sheet-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4mm; align-items: end; border-bottom: 1.4pt solid #1d1b1f; padding-bottom: 2.5mm; }
+.ws-root .head-left { display: flex; align-items: center; gap: 3.5mm; min-width: 0; }
+.ws-root .sheet-logo { height: 11mm; width: auto; flex: 0 0 auto; }
+.ws-root .sheet-head .book { font-size: 9pt; color: #5b5560; margin: 0; }
+.ws-root .sheet-head h2 { margin: 0.5mm 0 0; font-size: 16pt; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; white-space: nowrap; }
+.ws-root .sheet-head h2 small { font-size: 10pt; font-weight: 500; color: #5b5560; margin-left: 2mm; letter-spacing: 0; }
+.ws-root .sheet-head h2 .key-mark { color: var(--key-ink); }
+.ws-root .sheet-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2mm; }
+.ws-root .fill-ins { display: flex; gap: 3mm; font-size: 9.5pt; align-items: flex-end; white-space: nowrap; }
+.ws-root .fill-ins .slot { display: inline-flex; align-items: flex-end; gap: 1.5mm; }
+.ws-root .fill-ins i { display: inline-block; width: 22mm; border-bottom: 0.6pt solid #1d1b1f; height: 5mm; }
+.ws-root .fill-ins i.score { width: 12mm; }
+.ws-root .sheet-code { font-size: 8.5pt; color: #5b5560; }
+.ws-root .sheet-code b { font-family: var(--font-sans); font-feature-settings: "tnum", "ss17"; color: #1d1b1f; font-weight: 700; letter-spacing: 0.06em; margin-left: 1mm; }
+.ws-root .sec-title { display: flex; gap: 3mm; align-items: baseline; margin: 0 0 1mm; font-size: 11.5pt; font-weight: 700; }
+.ws-root .sec-title .note { font-size: 8.5pt; font-weight: 400; color: #8d8692; }
+
+.ws-root .words { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(15, auto); column-gap: 8mm; }
+.ws-root .word { display: grid; grid-template-columns: 7mm minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: last baseline; gap: 2mm; min-height: var(--row, 6.8mm);
+  padding: 0.8mm 0 0.6mm; break-inside: avoid; position: relative; }
+/* 답 밑줄과 같은 높이의 옅은 안내선: 문제 글자 시작점부터 밑줄까지 */
+.ws-root .word::before { content: ""; position: absolute; left: 9mm; right: 0; bottom: 0.6mm; border-bottom: 0.7pt solid #dcd9df; }
+.ws-root .num { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 9.5pt; color: #3a363d; }
+.ws-root .prompt { min-width: 0; line-height: 1.3; word-break: keep-all; }
+.ws-root .prompt.en { font-size: 11pt; font-weight: 500; }
+.ws-root .prompt.ko { font-size: 9.8pt; }
+.ws-root .write { align-self: end; position: relative; z-index: 2; border-bottom: 0.7pt solid #1d1b1f; height: 5mm; }
+.ws-root .write .key-ans { display: none; position: absolute; left: 0; right: 0; bottom: 0.8mm; font-size: 9pt; line-height: 1.2; font-weight: 700; color: var(--key-ink); white-space: nowrap; }
+
+.ws-root .examples { display: flex; flex-direction: column; }
+.ws-root .ex { display: grid; grid-template-columns: 7mm minmax(0, 1fr); align-items: first baseline; gap: 2mm; padding: 1.2mm 0 1.2mm; border-bottom: 0.4pt solid #e2dfe5; break-inside: avoid; }
+.ws-root .ex-en { font-size: 11pt; line-height: var(--exlh, 1.75); }
+.ws-root .ex-ko { font-size: 9.2pt; color: #5b5560; line-height: 1.4; padding-right: 8mm; }
+/* 출처 단어 번호(0047): 밑줄 길이는 그대로 두고 칸 밖에 띄운다. 단어는 답 밑줄 바로 오른쪽, 예문은 구분선 바로 위 오른쪽 끝 */
+.ws-root .src { position: absolute; font-size: 6.5pt; font-weight: 400; color: #c9c4cd; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; white-space: nowrap; line-height: 1; }
+/* 단어 번호는 답 밑줄 오른쪽 끝 위(예문 번호와 같은 세로줄), 밑줄은 번호 아래까지 그대로 이어진다.
+   정답지에서는 정답 글자가 번호 위로 지나가도 된다(번호가 뒤) */
+.ws-root .word .src { right: 0; bottom: 1.2mm; z-index: 0; }
+.ws-root .ex { position: relative; }
+.ws-root .ex .src { right: 0; bottom: 0.6mm; }
+.ws-root .ex-ko b { color: #1d1b1f; font-weight: 700; }
+/* 빈칸: 너비는 정답 글자 폭 x 장평. 문제지에서 정답은 visibility로 완전히 숨긴다(인쇄 때 흰 글자가 진하게 바뀌는 것 방지).
+   밑줄은 ::after로 글자 위에 그린다 */
+.ws-root .blank { position: relative; display: inline-block; vertical-align: baseline; height: 1.25em; margin: 0 0.5mm; }
+.ws-root .blank::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; border-bottom: 0.8pt solid #1d1b1f; z-index: 1; }
+.ws-root .blank .ans { position: absolute; left: 0; bottom: 0.05em; white-space: nowrap; transform-origin: left bottom; visibility: hidden; line-height: 1.2; }
+
+/* 정답지: 같은 자리, 정답만 빨간색. 빈칸 정답은 장평 없이 원래 폭으로 가운데 */
+.ws-root .sheet.key .write .key-ans { display: block; }
+.ws-root .sheet.key .blank .ans { visibility: visible; transform: none !important; left: 0; right: 0; text-align: center; color: var(--key-ink); font-weight: 700; }
+
+@page { size: A4; margin: 0; }
+@media print {
+  html, body { margin: 0 !important; padding: 0 !important; background: #ffffff !important; }
+  .ws-noprint { display: none !important; }
+  .ws-preview { padding: 0 !important; background: none !important; overflow: visible !important; }
+  .ws-sheets { gap: 0; }
+  .ws-root { background: #ffffff !important; display: block !important; min-height: 0 !important; }
+  .ws-root .sheet { height: 297mm; min-height: 0; overflow: hidden; break-after: page; page-break-after: always; }
+  .ws-root .sheet:last-child { break-after: auto; page-break-after: auto; }
+}
