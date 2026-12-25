@@ -5,9 +5,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EVENT_LABEL, EventBadge, Skeleton } from "@/components/common";
 import { Button, Card, Chip, PageContainer, PageHeader, PageSection } from "@/components/ui";
-import { supabase } from "@/lib/supabase";
 import { CalEvent, DAY_LABEL, addDays, iso, mdLabel, today, useQuery } from "@/lib/data";
-import { DOT, MonthGrid, eventTitle, focusLines } from "@features/calendar";
+import { DOT, MonthGrid, eventTitle, fetchMonthEvents, fetchWeeklyFocus, focusLines } from "@features/calendar";
 
 export default function CalendarPage() {
   return <AppShell roles={["teacher", "director", "student", "parent"]} page="학원 일정">{(me) => <Calendar staff={me.role === "teacher" || me.role === "director"} />}</AppShell>;
@@ -19,7 +18,7 @@ function Calendar({ staff }: { staff: boolean }) {
   const [y, m] = ym.split("-").map(Number);
   // 앞뒤 달의 보이는 칸까지
   const first = addDays(iso(new Date(y, m - 1, 1)), -7), last = addDays(iso(new Date(y, m, 0)), 7);
-  const events = useQuery<CalEvent[]>(() => supabase.from("calendar_events").select("*").lte("start_date", last).gte("end_date", first).order("start_date").returns<CalEvent[]>(), [first, last]);
+  const events = useQuery<CalEvent[]>(() => fetchMonthEvents(first, last), [first, last]);
   // 주간 집중업무는 달력과 따로, 고른 날짜가 속한 주의 것을 늘 보여준다
   const kinds = useMemo(() => [...new Set((events.data ?? []).map((e) => e.kind))].filter((k) => k !== "weekly_focus"), [events.data]);
   const [hidden, setHidden] = useState<string[]>(["lesson_no"]);
@@ -75,8 +74,7 @@ function Calendar({ staff }: { staff: boolean }) {
 
 /** 주간 집중업무 — 고른 날짜가 속한 주. 그 주에 없으면 가장 가까운 앞 주의 것을 보여준다 */
 function WeeklyFocus({ day }: { day: string }) {
-  const focus = useQuery<CalEvent[]>(() => supabase.from("calendar_events").select("*").eq("kind", "weekly_focus")
-    .lte("start_date", day).order("start_date", { ascending: false }).limit(1).returns<CalEvent[]>(), [day]);
+  const focus = useQuery<CalEvent[]>(() => fetchWeeklyFocus(day), [day]);
   const e = focus.data?.[0];
   const current = e && e.end_date >= day;
   return (

@@ -1,7 +1,7 @@
 "use client";
 import clsx from "clsx";
 import { currentTermId, termName } from "@core";
-import { pickableTerms, useTerms } from "./terms";
+import { pickableTerms, useTerms } from "./api";
 
 /** 학기 고르기(지금 학기와 만들어 둔 다음 학기) */
 export function TermPicker({ value, onChange, withPast }: { value: string; onChange: (id: string) => void; withPast?: boolean }) {

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import clsx from "clsx";
+import { StudentLink } from "@entities/student";
 import { ExternalLink, Pencil } from "lucide-react";
 import { DAY_LABEL, hhmm, mdLabel, to } from "@core";
 import { Badge, Button, SidePanel } from "@/components/ui";
@@ -37,7 +38,7 @@ export function ClassPeek({ classId, focusSlot, onClose, onEdit }: {
             <dt className="text-foreground-lighter">교실</dt>
             <dd>{d.cls.room_id ? <RoomLink r={{ id: d.cls.room_id, name: d.cls.rooms?.name }} className={CHIP} /> : "—"}</dd>
             <dt className="text-foreground-lighter">반 시간표</dt>
-            <dd><Link prefetch={false} href={to.schedule({ class: d.cls.id })} className={CHIP}>{d.cls.name}</Link></dd>
+            <dd><Link prefetch={false} href={to.schedule({ class: d.cls.id })} className={CHIP}>{d.cls.name}{/* link-ok */}</Link></dd>
           </dl>
 
           <Section title="주간 수업" count={d.slots.length}>
@@ -58,7 +59,7 @@ export function ClassPeek({ classId, focusSlot, onClose, onEdit }: {
             <ul className="flex flex-wrap gap-1.5">
               {d.students.map((s) => (
                 <li key={s.id} className="inline-flex items-center gap-1 rounded-md border bg-surface-100 px-2 py-0.5 text-xs">
-                  {s.name_ko}{s.name_en && <span className="text-foreground-lighter">{s.name_en}</span>}
+                  <StudentLink s={s} />{s.name_en && <span className="text-foreground-lighter">{s.name_en}{/* link-ok */}</span>}
                   {STATUS[s.status] && <Badge tone="warning">{STATUS[s.status]}</Badge>}
                 </li>
               ))}

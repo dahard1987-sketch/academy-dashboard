@@ -55,3 +55,10 @@ export const useClassHistory = (id: string) => useQuery({
     return rows.map(({ classes, ...r }): ClassStint => ({ ...r, name: classes?.name ?? r.class_id, term_id: classes?.term_id ?? "" }));
   },
 });
+
+/** 검색용 학생 목록(이름만). 한 번 받아 둔다 */
+export type StudentIndexRow = { id: string; name_ko: string; name_en: string | null; status: Student["status"] };
+export const useStudentIndex = (enabled = true) => useQuery({
+  queryKey: ["student-index"], enabled, staleTime: 5 * 60_000,
+  queryFn: async () => must(await supabase.from("students").select("id,name_ko,name_en,status").order("name_ko").order("id")) as StudentIndexRow[],
+});

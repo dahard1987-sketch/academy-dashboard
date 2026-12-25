@@ -39,14 +39,22 @@ export function useRosterActions() {
   };
 }
 
-/** 새 학생 만들고 반에 넣기(담임반) */
-export async function addStudent(classId: string, f: { name_ko: string; name_en: string; grade: string; school: string }) {
-  const { data: last, error: e1 } = await supabase.from("students").select("id").order("id", { ascending: false }).limit(1);
-  if (e1) return e1.message;
-  const next = `s${String(Number(last?.[0]?.id?.slice(1) ?? 0) + 1).padStart(3, "0")}`;
-  const a = await supabase.from("students").insert({ id: next, name_ko: f.name_ko.trim(), name_en: f.name_en.trim() || null,
-    grade: f.grade || null, school: f.school || null, status: "new", homeroom_class_id: classId });
-  if (a.error) return a.error.message;
-  const b = await supabase.from("enrollments").insert({ class_id: classId, student_id: next, is_homeroom: true });
-  return b.error ? failText(b.error) : null;
+/**
+ * 새 학생 만들고 반에 넣기(담임반). 학생은 만들었는데 수강 추가가 실패했으면 made(만든 id)를 돌려준다.
+ * 다시 누를 때 made를 주면 학생을 또 만들지 않고 수강만 넣는다. 이미 들어가 있으면 성공으로 본다.
+ */
+export async function addStudent(classId: string, f: { name_ko: string; name_en: string; grade: string; school: string }, made?: string): Promise<{ error?: string; made?: string }> {
+  let id = made;
+  if (!id) {
+    const { data: last, error: e1 } = await supabase.from("students").select("id").order("id", { ascending: false }).limit(1);
+    if (e1) return { error: e1.message };
+    const next = `s${String(Number(last?.[0]?.id?.slice(1) ?? 0) + 1).padStart(3, "0")}`;
+    const a = await supabase.from("students").insert({ id: next, name_ko: f.name_ko.trim(), name_en: f.name_en.trim() || null,
+      grade: f.grade || null, school: f.school || null, status: "new", homeroom_class_id: classId });
+    if (a.error) return { error: a.error.message };
+    id = next;
+  }
+  const b = await supabase.from("enrollments").insert({ class_id: classId, student_id: id, is_homeroom: true });
+  if (!b.error || (b.error.code === "23505" && !b.error.message.includes("homeroom_taken"))) return {};
+  return { error: failText(b.error), made: id };
 }

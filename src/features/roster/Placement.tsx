@@ -7,7 +7,7 @@ import { Badge, Button, Card, CardHeader, Select } from "@/components/ui";
 import type { ClassRow } from "@/lib/data";
 import { useRosterActions, type RosterRow } from "./api";
 
-type Props = { term: string; prevTerm: string; classes: ClassRow[]; prevClasses: ClassRow[]; prev: RosterRow[]; cur: RosterRow[]; onMsg: (m: string) => void };
+type Props = { term: string; prevTerm: string; classes: ClassRow[]; prevClasses: ClassRow[]; prev: RosterRow[]; cur: RosterRow[]; onMsg: (m: string, ok: boolean) => void };
 
 /** 새 학기 편성: 지난 학기 반별로 아직 안 넣은 학생. 이어가기(이어진 반) 또는 반 고르기 */
 export function Placement({ term, prevTerm, classes, prevClasses, prev, cur, onMsg }: Props) {
@@ -23,11 +23,12 @@ export function Placement({ term, prevTerm, classes, prevClasses, prev, cur, onM
   if (!prevClasses.length) return null;
 
   const put = async (r: RosterRow, to: string) => {
+    if (busy) return;
     const k = `${r.class_id}|${r.student_id}`;
     setBusy(k);
     const err = await act.place(to, r.student_id, r.is_homeroom);
     setBusy(undefined);
-    onMsg(err ? `${r.students.name_ko}: ${err}` : `${r.students.name_ko} → ${byId.get(to)?.name ?? to}`);
+    onMsg(err ? `${r.students.name_ko}: ${err}` : `${r.students.name_ko} → ${byId.get(to)?.name ?? to}`, !err);
   };
 
   return (
@@ -48,9 +49,9 @@ export function Placement({ term, prevTerm, classes, prevClasses, prev, cur, onM
                     <li key={k} className="flex flex-wrap items-center gap-2">
                       <span className="min-w-0 flex-1 text-sm"><StudentLink s={r.students} />{!r.is_homeroom && <Badge className="ml-2">타 담임반</Badge>}</span>
                       {nexts.length === 1 && (
-                        <Button size="tiny" disabled={busy === k} onClick={() => put(r, nexts[0].id)}><ArrowRight />{nexts[0].name}</Button>
+                        <Button size="tiny" disabled={!!busy} onClick={() => put(r, nexts[0].id)}><ArrowRight />{nexts[0].name}</Button>
                       )}
-                      <Select aria-label={`${r.students.name_ko} 반 고르기`} value="" disabled={busy === k} onChange={(e) => e.target.value && put(r, e.target.value)} className="h-[26px] w-44 text-xs">
+                      <Select aria-label={`${r.students.name_ko} 반 고르기`} value="" disabled={!!busy} onChange={(e) => e.target.value && put(r, e.target.value)} className="h-[26px] w-44 text-xs">
                         <option value="">반 고르기</option>
                         {nexts.length > 1 && nexts.map((c) => <option key={`n${c.id}`} value={c.id}>→ {c.name}</option>)}
                         {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

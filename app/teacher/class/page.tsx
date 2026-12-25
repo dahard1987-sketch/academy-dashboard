@@ -9,8 +9,11 @@ import { Skeleton } from "@/components/common";
 import { Input, Select, Tabs, buttonClass } from "@/components/ui";
 import { LoadError } from "@ui";
 import { supabase } from "@/lib/supabase";
+import { to } from "@core";
 import { ClassRow, Student, today, useBaseFor, useQuery } from "@/lib/data";
 import { ClassTermNav } from "@entities/class";
+import { RoomLink } from "@entities/room";
+import { TeacherLink } from "@entities/teacher";
 import { useProfile, type Profile } from "@/lib/session";
 import { StudentsTab } from "./StudentsTab";
 import { AttendanceTab } from "./AttendanceTab";
@@ -34,6 +37,8 @@ const TABS = [
   { value: "notes", label: "상담" },
 ] as const;
 type Tab = (typeof TABS)[number]["value"];
+/** 다른 반으로 옮겨도 탭은 그대로(반에 묶인 날짜, 시험 같은 값은 버린다) */
+const validTab = (t: string | null) => TABS.find((x) => x.value === t)?.value;
 
 export default function ClassPage() {
   return <Suspense><ClassPageInner /></Suspense>;
@@ -53,6 +58,7 @@ function ClassPageInner() {
 
 function ClassMenu({ current }: { current: string | null }) {
   const base = useBaseFor(current);
+  const tab = useSearchParams().get("tab") as Tab | null;
   const [q, setQ] = useState("");
   const me = useProfile();
   if (!base) return <div className="p-4"><Skeleton /></div>;
@@ -79,8 +85,8 @@ function ClassMenu({ current }: { current: string | null }) {
         return list.length > 0 && (
           <ProductMenuGroup key={g.title} title={g.title}>
             {list.map((c) => (
-              <ProductMenuItem key={c.id} href={`/teacher/class?id=${c.id}`} active={c.id === current}>
-                <span className="flex items-center gap-2"><Table2 size={14} strokeWidth={1.5} className="shrink-0 text-foreground-lighter" />{c.name}</span>
+              <ProductMenuItem key={c.id} href={to.class(c.id, { tab: validTab(tab) })} active={c.id === current}>
+                <span className="flex items-center gap-2"><Table2 size={14} strokeWidth={1.5} className="shrink-0 text-foreground-lighter" />{c.name}{/* link-ok */}</span>
               </ProductMenuItem>
             ))}
           </ProductMenuGroup>
@@ -107,24 +113,24 @@ function ClassWorkspace({ me, classId }: { me: Profile; classId: string | null }
   if (!base) return <div className="p-6"><Skeleton rows={6} /></div>;
   if (!cls) {
     const first = homeroom[0] ?? base.classes[0];
-    if (first) router.replace(`/teacher/class?id=${first.id}`);
+    if (first) router.replace(to.class(first.id, { tab: validTab(tab) }));
     return null;
   }
-  const go = (t: Tab) => router.replace(`/teacher/class?id=${cls.id}&tab=${t}`);
+  const go = (t: Tab) => router.replace(to.class(cls.id, { tab: t }));
   const teacher = base.teachers.find((t) => t.id === cls.homeroom_teacher_id);
 
   return (
     <div className="flex h-full flex-col">
       <div className="border-b px-4 pt-4 sm:px-6">
         <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 className="text-xl text-foreground">{cls.name}</h1>
+          <h1 className="text-xl text-foreground">{cls.name}{/* link-ok */}</h1>
           <span className="text-sm text-foreground-lighter">
-            {cls.program === "middle" ? "중등" : "초등"} · {cls.days} · 담임 {teacher?.name ?? "-"}{cls.room_id ? ` · ${cls.room_id}` : ""}{cls.reading_platform ? ` · 독서 ${cls.reading_platform}` : ""}
+            {cls.program === "middle" ? "중등" : "초등"} · {cls.days} · 담임 {teacher ? <TeacherLink t={teacher} /> : "-"}{cls.room_id && <> · <RoomLink r={{ id: cls.room_id, name: cls.room_id }} /></>}{cls.reading_platform ? ` · 독서 ${cls.reading_platform}` : ""}
           </span>
           <ClassTermNav cls={cls} />
           <Link href={`/print/handout?class=${encodeURIComponent(cls.id)}&month=${today().slice(0, 7)}`} target="_blank" className={clsx(buttonClass("default", "tiny"), "ml-auto")}>유인물 생성</Link>
           <div className="lg:hidden">
-            <Select aria-label="반 선택" value={cls.id} onChange={(e) => router.replace(`/teacher/class?id=${e.target.value}&tab=${tab}`)} className="h-[26px] w-48 text-xs">
+            <Select aria-label="반 선택" value={cls.id} onChange={(e) => router.replace(to.class(e.target.value, { tab }))} className="h-[26px] w-48 text-xs">
               {[...homeroom, ...base.classes.filter((c) => !homeroom.includes(c))].map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
           </div>

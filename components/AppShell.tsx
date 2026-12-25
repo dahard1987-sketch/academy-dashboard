@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { LogoMark } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
+import { SearchButton } from "@features/search";
 import { Profile, Role, homeOf, signOut, useProfile } from "@/lib/session";
 import { mdLabel, today } from "@/lib/data";
 import { to } from "@core";
@@ -89,6 +90,7 @@ export function AppShell({
         </nav>
         <div className="flex items-center gap-2 pr-3">
           <span className="tabular hidden text-xs text-foreground-lighter lg:inline">{mdLabel(today())}</span>
+          {STAFF.includes(profile.role) && <SearchButton />}
           <ThemeToggle />
           <button onClick={logout} className="inline-flex h-[26px] items-center gap-1.5 rounded-md px-2 text-xs text-foreground-lighter transition-colors hover:bg-surface-300 hover:text-foreground">
             <LogOut size={14} strokeWidth={STROKE} />
