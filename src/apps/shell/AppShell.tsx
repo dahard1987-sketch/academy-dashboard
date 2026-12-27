@@ -11,6 +11,8 @@ import { LogoMark } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 import { SearchButton } from "@features/search";
 import { MyPasswordButton } from "@features/account";
+import { LoadError } from "@ui";
+import { useBaseRetry } from "@entities/class";
 import { Profile, Role, homeOf, signOut, useProfile, mdLabel, today, to } from "@core";
 
 export type { Role };
@@ -57,6 +59,7 @@ export function AppShell({
   const router = useRouter();
   const profile = useProfile();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const baseRetry = useBaseRetry();
   const ok = !!profile && roles.includes(profile.role);
 
   useEffect(() => {
@@ -121,7 +124,7 @@ export function AppShell({
           <aside className="hidden w-64 shrink-0 flex-col overflow-y-auto border-r bg-background-sidebar lg:flex">{productMenu}</aside>
         )}
 
-        <main className="min-w-0 flex-1 overflow-y-auto">{children(profile)}</main>
+        <main className="min-w-0 flex-1 overflow-y-auto">{baseRetry && <LoadError onRetry={baseRetry} />}{children(profile)}</main>
       </div>
 
       {mobileOpen && (

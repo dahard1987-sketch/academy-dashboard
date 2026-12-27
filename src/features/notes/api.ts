@@ -1,5 +1,5 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase, type Tables } from "@core";
+import { useQuery } from "@tanstack/react-query";
+import { changed, supabase, type Tables } from "@core";
 
 export type Contact = Tables<"student_contacts">;
 export type CNote = Tables<"counseling_notes">;
@@ -30,7 +30,6 @@ const time = (v?: string | null) => (v ? new Date(v).getTime() : 0);
 const sameNote = (a: NewNote, b: NewNote) => a.content === b.content && a.kind === b.kind && (a.contact_id ?? null) === (b.contact_id ?? null) && time(a.contacted_at) === time(b.contacted_at);
 
 export function useNotes(ids: string[]) {
-  const qc = useQueryClient();
   const q = useQuery({ queryKey: noteKeys.students(ids), queryFn: () => fetchAll(ids), enabled: ids.length > 0 });
   const done = () => q.refetch();
 
@@ -102,7 +101,7 @@ export function useNotes(ids: string[]) {
     };
     const error = await run().catch((e: Error) => e.message);
     await done();
-    void qc.invalidateQueries({ queryKey: ["student", student_id] });
+    void changed.records([student_id]);
     return { error, form };
   };
   const removeContact = async (id: number) => {

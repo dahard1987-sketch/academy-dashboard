@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchAll, insertOnce, must, saveDraft, supabase, useDrafts, type InsertResult, type Sent, type Assessment, type AssessmentResult, type LessonItem } from "@core";
+import { changed, fetchAll, insertOnce, must, saveDraft, supabase, useDrafts, type InsertResult, type Sent, type Assessment, type AssessmentResult, type LessonItem } from "@core";
 
 export type { LessonItem, Assessment };
 export type ExamPeriod = { id: number; class_id: string; start_date: string; end_date: string; note: string | null };
@@ -37,7 +37,7 @@ export function useLessons(classId: string) {
       used: (r: { homework_records: { count: number }[] }) => r.homework_records[0]?.count > 0,
     });
     await q.refetch();
-    void qc.invalidateQueries({ queryKey: ["student"] });
+    void changed.lessons(classId);
     return r;
   };
   return { ...q, row, saveActual, add };
@@ -99,8 +99,11 @@ export function useScores(a: Assessment) {
   return { ...q, max: { value: max ? max.patch.max_score : a.max_score, error: max?.error }, score, saveMax, saveScore };
 }
 
-export const listLessonDates = (classId: string) =>
-  supabase.from("lesson_items").select("date").eq("class_id", classId);
+/** 진도가 있는 달(YYYY-MM) */
+export const useLessonMonths = (classId: string) => useQuery({
+  queryKey: ["lessons", classId, "months"], enabled: !!classId,
+  queryFn: async () => [...new Set((await fetchAll<{ date: string }>((a, b) => supabase.from("lesson_items").select("date").eq("class_id", classId).order("id").range(a, b))).map((r) => r.date.slice(0, 7)))],
+});
 
-export const listLessonsInRange = (classId: string, from: string, through: string) =>
-  supabase.from("lesson_items").select("*").eq("class_id", classId).gte("date", from).lte("date", through).order("date").order("id").returns<LessonItem[]>();
+export const fetchLessonsInRange = async (classId: string, from: string, through: string) =>
+  must<LessonItem[]>(await supabase.from("lesson_items").select("*").eq("class_id", classId).gte("date", from).lte("date", through).order("date").order("id"));

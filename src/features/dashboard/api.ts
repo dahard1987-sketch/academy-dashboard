@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { addDays, currentTermId, fetchAll, must, supabase, termIdOf, today, weekdayOf, type Tables, passScore, type CalEvent, type ClassRow, type Student, type WordResult, type WordTest } from "@core";
+import { addDays, fetchAll, must, supabase, termIdOf, today, weekdayOf, type Tables, passScore, type ClassRow, type WordResult, type WordTest } from "@core";
+import { fetchHolidays, isHoliday } from "@features/calendar";
 import { fetchReading, fetchReadingStats } from "@features/reading";
 import { wordState } from "@features/words";
 
@@ -24,11 +25,9 @@ async function fetchDue(ids: string[], from: string, day: string) {
   const [lessons, holidays] = await Promise.all([
     supabase.from("lesson_items").select("id,class_id,homework,homework_due").in("class_id", ids).not("homework", "is", null)
       .gte("homework_due", from).lte("homework_due", day).order("homework_due", { ascending: false }).order("id"),
-    supabase.from("calendar_events").select("start_date,end_date").eq("kind", "holiday").lte("start_date", day).gte("end_date", from),
+    fetchHolidays(from, day),
   ]);
-  const off = must<{ start_date: string; end_date: string }[]>(holidays);
-  const isOff = (d: string) => off.some((e) => e.start_date <= d && d <= e.end_date);
-  return { due: must<Lesson[]>(lessons).filter((l) => !isOff(l.homework_due!)), holiday: isOff(day) };
+  return { due: must<Lesson[]>(lessons).filter((l) => !isHoliday(holidays, l.homework_due!)), holiday: isHoliday(holidays, day) };
 }
 const fetchTests = async (ids: string[], day: string) => must<WordTest[]>(await supabase.from("word_tests").select("*").in("class_id", ids)
   .lte("date", day).gte("date", addDays(day, -7)).order("date", { ascending: false }));
@@ -86,51 +85,3 @@ export async function fetchTodoData(tid: string, day: string) {
   };
 }
 export type TodoData = NonNullable<Awaited<ReturnType<typeof fetchTodoData>>>;
-
-const rowsOf = async <T,>(run: () => Promise<T[]>): Promise<{ data: T[] | null; error: { message: string } | null }> => {
-  try { return { data: await run(), error: null }; } catch (e) { return { data: null, error: { message: (e as Error).message } }; }
-};
-export const listDirectorStudents = () =>
-  rowsOf(() => fetchAll<Student>((a, b) => supabase.from("students").select("*").order("id").range(a, b)));
-
-/** 지금 학기 반(classIds)의 명단만 */
-export const listDirectorEnrollments = (classIds: string[]) =>
-  rowsOf(() => fetchAll<{ class_id: string; student_id: string; is_homeroom: boolean }>((a, b) =>
-    supabase.from("enrollments").select("class_id,student_id,is_homeroom").in("class_id", classIds).order("class_id").order("student_id").range(a, b)));
-
-export const listDirectorEvents = (from: string, through: string) =>
-  supabase.from("calendar_events").select("*").lte("start_date", through).gte("end_date", from)
-    .in("kind", ["holiday", "exam", "event", "session", "consultation"]).order("start_date").returns<CalEvent[]>();
-
-export const listTeacherEvents = (from: string, through: string) =>
-  supabase.from("calendar_events").select("*")
-    .lte("start_date", through).gte("end_date", from).not("kind", "in", "(lesson_no,weekly_focus)").order("start_date").returns<CalEvent[]>();
-
-export const listHomeStudents = () =>
-  supabase.from("students").select("*").order("id").returns<Student[]>();
-
-export const listHomeEnrollments = (studentId: string, term: string) =>
-  supabase.from("enrollments").select("class_id,classes!inner(term_id)").eq("student_id", studentId).eq("classes.term_id", term);
-
-export const listHomeEvents = (from: string, through: string) =>
-  supabase.from("calendar_events").select("*").gte("end_date", from).lte("start_date", through).order("start_date").returns<CalEvent[]>();
-
-export const listHandoutEvents = (from: string, through: string) =>
-  supabase.from("calendar_events").select("*").or("audience.eq.all,kind.eq.holiday").lte("start_date", through).gte("end_date", from).returns<CalEvent[]>();
-
-export const listHandoutEnrollments = (classId: string) =>
-  supabase.from("enrollments").select("students(id,name_ko,name_en,status)").eq("class_id", classId);
-
-type S = { teacher_id: string | null; room_id: string | null; class_id: string; start_time: string; end_time: string };
-
-/** 오늘 요일 전체 강사 시간표 */
-export function useTodaySlots(wd: number) {
-  return useQuery({
-    queryKey: ["dashboard", "staff-slots", wd, currentTermId()],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("timetable_slots").select("teacher_id,room_id,class_id,start_time,end_time,classes!inner(term_id)").eq("weekday", wd).eq("classes.term_id", currentTermId());
-      if (error) throw error;
-      return (data ?? []) as S[];
-    },
-  });
-}

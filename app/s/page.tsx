@@ -1,6 +1,5 @@
 "use client";
 import { Suspense, useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { to, type Profile, type StudentTab, STATUS_LABEL } from "@core";
 import { LoadError, Skeleton, Badge, Card, EmptyState, PageContainer, PageSection, Tabs } from "@ui";

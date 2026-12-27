@@ -11,7 +11,7 @@
 - 모듈 간 import는 별칭 + index만: `@core`, `@ui`, `@entities/student`, `@features/attendance`. 깊은 경로·`@/src/...` 금지
 - 파일당 250줄 이하 (자동 생성 `src/core/db.types.ts` 제외, 이 파일은 읽지 말고 `Tables<"students">`로 쓴다)
 - URL은 `src/core/links.ts`의 `to.*`로만 만든다. 화면의 엔터티 이름은 `<StudentLink>` 등 Link 컴포넌트로 (P2부터)
-- 코드는 `app/`(화면 조립)과 `src/`에만. 함께 쓰는 행 타입과 표시 규칙은 `@core`(model.ts), 공용 부품은 `@ui`, 반, 선생님, 교실 기준 정보는 `useBase`(`@entities/class`)
+- 코드는 `app/`(화면 조립)과 `src/`에만. 함께 쓰는 행 타입과 표시 규칙은 `@core`(model.ts), 공용 부품은 `@ui`, 반, 선생님, 교실 기준 정보는 `useBase`(`@entities/class`). 같은 표를 또 조회하지 말고 MAP.md "함께 쓰는 자료"를 쓴다. 저장한 뒤 갱신은 `changed.*`(`@core`)
 
 ## 명령
 ```

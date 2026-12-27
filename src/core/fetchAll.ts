@@ -12,8 +12,11 @@ export async function fetchAll<T>(page: (from: number, to: number) => PromiseLik
   }
 }
 
+type Failed = { error: { message: string } | null };
 /** 조회 결과를 꺼낸다. 실패면 던진다 */
-export function must<T>(r: { data: unknown; error: { message: string } | null }) {
+export function must<T>(r: { data: T | null } & Failed): T;
+export function must<T>(r: { data: unknown } & Failed): T;
+export function must(r: { data: unknown } & Failed) {
   if (r.error) throw new Error(r.error.message);
-  return r.data as T;
+  return r.data;
 }

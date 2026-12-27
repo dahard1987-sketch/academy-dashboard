@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchAll, must, supabase, type Tables } from "@core";
+import { today, addDays, changed, fetchAll, must, supabase, type Tables } from "@core";
 
 export type VocabCard = Pick<Tables<"vocab_cards">, "id" | "day_id" | "word" | "meaning" | "audio" | "sort" | "examples">;
 export type VocabDay = Pick<Tables<"vocab_days">, "id" | "n" | "title" | "book_id"> & { vocab_books: { title: string } | null };
@@ -16,6 +16,7 @@ export const vocabKeys = {
   sets: (student: string) => ["student", student, "vocab", "sets"] as const,
   set: (test: number, student: string) => ["student", student, "vocab", "set", test] as const,
   books: ["vocab", "books"] as const,
+  upcoming: ["vocab", "upcoming"] as const,
   day: (id: number) => ["vocab", "day", id] as const,
   testDays: (classId: string) => ["vocab", "testDays", classId] as const,
   progress: (classId: string) => ["vocab", "progress", classId] as const,
@@ -96,11 +97,6 @@ export async function audioUrl(card: VocabCard, voice: string | null = randomVoi
   return data?.signedUrl ?? null;
 }
 
-export const useInvalidateVocab = () => {
-  const qc = useQueryClient();
-  return () => qc.invalidateQueries({ queryKey: ["student"] });
-};
-
 // --- 직원 ---
 export type Book = Pick<Tables<"vocab_books">, "id" | "title" | "hidden"> & { vocab_days: Pick<Tables<"vocab_days">, "id" | "n" | "title">[] };
 export const useBooks = () => useQuery({
@@ -121,12 +117,10 @@ export const useTestDays = (classId: string) => useQuery({
 });
 
 export function useTestDayActions(classId: string) {
-  const qc = useQueryClient();
   return async (test: number, day: number, on: boolean) => {
     const { error } = on ? await supabase.from("word_test_days").insert({ test_id: test, day_id: day })
       : await supabase.from("word_test_days").delete().eq("test_id", test).eq("day_id", day);
-    void qc.invalidateQueries({ queryKey: vocabKeys.testDays(classId) });
-    void qc.invalidateQueries({ queryKey: vocabKeys.progress(classId) });
+    void changed.wordTests(classId);
     return error?.message;
   };
 }
@@ -153,7 +147,27 @@ export function useCardSave(dayId: number) {
   const qc = useQueryClient();
   return async (id: string, patch: Partial<EditCard>) => {
     const { error } = await supabase.from("vocab_cards").update({ ...patch, updated_at: new Date().toISOString() } as never).eq("id", id);
-    if (!error) qc.setQueryData<EditCard[]>(vocabKeys.day(dayId), (xs) => xs?.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+    if (!error) {
+      qc.setQueryData<EditCard[]>(vocabKeys.day(dayId), (xs) => xs?.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+      void changed.cards();
+    }
     return error?.message;
   };
 }
+
+export type Upcoming = {
+  test_id: number; class_id: string; class_name: string; date: string; range: string | null; mine: boolean;
+  book_id: number | null; book_title: string | null; day_from: number | null; day_to: number | null; days: number; cards: number;
+  students: number; started: number; done: number; known: number; sheets: number;
+};
+/** 단어장 첫 화면이 보는 기간(날 수) */
+const PAST = 7, AHEAD = 28;
+/** 앞뒤 기간의 반 단어시험과 학습 진도 */
+export const useUpcoming = () => useQuery({
+  queryKey: [...vocabKeys.upcoming, today()],
+  queryFn: async () => {
+    const { data, error } = await supabase.rpc("vocab_upcoming" as never, { p_from: addDays(today(), -PAST), p_to: addDays(today(), AHEAD) } as never);
+    if (error) throw new Error(error.message);
+    return (data ?? []) as Upcoming[];
+  },
+});

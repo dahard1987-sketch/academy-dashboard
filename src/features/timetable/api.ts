@@ -1,21 +1,19 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { currentTermId, insertOnce, must, supabase, type InsertResult, type Sent, type Tables } from "@core";
-import { classKeys } from "@entities/class";
+import { useQuery } from "@tanstack/react-query";
+import { changed, currentTermId, insertOnce, must, supabase, type InsertResult, type Sent, type Tables } from "@core";
 
 export type Slot = Pick<Tables<"timetable_slots">, "id" | "class_id" | "weekday" | "start_time" | "end_time" | "course_id" | "teacher_id" | "room_id"> & {
-  courses: { name: string } | null;
+  courses: { name: string; textbook: string | null } | null;
 };
 /** 편집 폼. 시각은 HH:MM */
 export type SlotForm = { class_id: string; weekday: number; start_time: string; end_time: string; course_name: string; teacher_id: string; room_id: string };
 
-const SELECT = "id,class_id,weekday,start_time,end_time,course_id,teacher_id,room_id,courses(name)";
-export const slotKeys = { all: ["timetable_slots"] as const };
+const SELECT = "id,class_id,weekday,start_time,end_time,course_id,teacher_id,room_id,courses(name,textbook)";
 
 /** 한 학기(기본 오늘 학기)의 시간표(수백 행). 화면마다 걸러 쓴다 */
 export const useSlots = (term?: string) => {
   const t = term ?? currentTermId();
   return useQuery({
-    queryKey: [...slotKeys.all, t],
+    queryKey: ["timetable_slots", t],
     queryFn: async () => must<Slot[]>(await supabase.from("timetable_slots").select(`${SELECT},classes!inner(term_id)`)
       .eq("classes.term_id", t).order("weekday").order("start_time").order("id")),
   });
@@ -43,12 +41,6 @@ async function courseId(name: string): Promise<number | null> {
 }
 
 export function useSlotActions() {
-  const qc = useQueryClient();
-  const changed = async (classIds: string[]) => {
-    await qc.invalidateQueries({ queryKey: slotKeys.all });
-    classIds.forEach((id) => qc.invalidateQueries({ queryKey: classKeys.peek(id) }));
-  };
-
   const add = async (f: SlotForm, sent?: Sent): Promise<InsertResult> => {
     let course_id: number | null;
     try { course_id = await courseId(f.course_name); } catch (e) { return { error: String(e instanceof Error ? e.message : e), sent }; }
@@ -60,7 +52,7 @@ export function useSlotActions() {
       remove: (ids) => supabase.from("timetable_slots").delete().in("id", ids),
       used: () => false,
     });
-    await changed([f.class_id]);
+    await changed.timetable();
     return r.error ? { ...r, error: /check constraint/.test(r.error) ? errText({ message: r.error, code: "23514" }) : r.error } : r;
   };
 
@@ -79,25 +71,22 @@ export function useSlotActions() {
     if (f.room_id !== o.room_id) patch.room_id = f.room_id || null;
     if (!Object.keys(patch).length) return {};
     const { data, error } = await supabase.from("timetable_slots").update(patch).eq("id", orig.id).select("id");
-    if (!error) await changed([orig.class_id, f.class_id]);
+    if (!error) await changed.timetable();
     if (error) return { error: errText(error) };
     return data?.length ? {} : { error: "수업이 이미 지워짐" };
   };
 
   const remove = async (s: Slot) => {
     const { error } = await supabase.from("timetable_slots").delete().eq("id", s.id);
-    if (!error) await changed([s.class_id]);
+    if (!error) await changed.timetable();
     return error?.message;
   };
 
   return { add, update, remove };
 }
 
-export const listTeacherSlots = (tid: string | null, term: string) =>
-  supabase.from("timetable_slots").select(`${SELECT},classes!inner(term_id)`).eq("teacher_id", tid ?? "").eq("classes.term_id", term).returns<Slot[]>();
-
-export const listClassSlots = (classIds: string[]) =>
-  supabase.from("timetable_slots").select(SELECT).in("class_id", classIds).returns<Slot[]>();
-
-export const listHandoutSlots = (classId: string) =>
-  supabase.from("timetable_slots").select("weekday,start_time,end_time,teacher_id,room_id,courses(name,textbook)").eq("class_id", classId);
+/** 몇 반의 시간표만. 학생, 학부모 화면과 인쇄용 */
+export const fetchClassSlots = async (classIds: string[]) =>
+  must<Slot[]>(await supabase.from("timetable_slots").select(SELECT).in("class_id", classIds).order("weekday").order("start_time").order("id"));
+export const useClassSlots = (classIds: string[]) =>
+  useQuery({ queryKey: ["timetable_slots", "classes", ...classIds], queryFn: () => fetchClassSlots(classIds), enabled: classIds.length > 0 });

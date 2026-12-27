@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import clsx from "clsx";
-import { useTodaySlots } from "./api";
+import { useSlots } from "@features/timetable";
 import { hhmm, to, toMin, today, useNowMin, weekdayOf } from "@core";
 import { LoadError } from "@ui";
 
@@ -10,12 +10,13 @@ type R = { id: string; name: string };
 /** 강사 위치: 수업 중이면 그 교실, 아니면 교무실 */
 export function StaffBoard({ teachers, rooms, classes, me }: { teachers: T[]; rooms: R[]; classes: { id: string; name: string }[]; me?: string | null }) {
   const nowMin = useNowMin();
-  const slots = useTodaySlots(weekdayOf(today()));
+  const slots = useSlots();
+  const wd = weekdayOf(today());
   const roomName = new Map(rooms.map((r) => [r.id, r.name]));
   const className = new Map(classes.map((c) => [c.id, c.name]));
 
   const rows = teachers.filter((t) => t.id !== me).map((t) => {
-    const mine = (slots.data ?? []).filter((s) => s.teacher_id === t.id);
+    const mine = (slots.data ?? []).filter((s) => s.weekday === wd && s.teacher_id === t.id);
     const live = mine.find((s) => toMin(s.start_time) <= nowMin && nowMin < toMin(s.end_time));
     const next = mine.filter((s) => toMin(s.start_time) > nowMin).sort((a, b) => toMin(a.start_time) - toMin(b.start_time))[0];
     const place = live ? (live.room_id ? roomName.get(live.room_id) ?? live.room_id : "교실") : "교무실";

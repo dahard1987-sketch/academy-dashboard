@@ -4,9 +4,9 @@ import { useSearchParams } from "next/navigation";
 import clsx from "clsx";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AppShell } from "@apps/shell";
-import { EVENT_LABEL, EventBadge, DOT, MonthGrid, eventTitle, fetchMonthEvents, fetchWeeklyFocus, focusLines } from "@features/calendar";
-import { Skeleton, Button, Card, Chip, PageContainer, PageHeader, PageSection } from "@ui";
-import { CalEvent, DAY_LABEL, addDays, iso, mdLabel, today, useQuery, isDate } from "@core";
+import { EVENT_LABEL, EventBadge, DOT, MonthGrid, eventTitle, focusLines, useEvents, useWeeklyFocus } from "@features/calendar";
+import { LoadError, Skeleton, Button, Card, Chip, PageContainer, PageHeader, PageSection } from "@ui";
+import { DAY_LABEL, addDays, iso, mdLabel, today, isDate } from "@core";
 
 export default function CalendarPage() {
   return <AppShell roles={["teacher", "director", "student", "parent"]} page="학원 일정">{(me) => <Suspense><Calendar staff={me.role === "teacher" || me.role === "director"} /></Suspense>}</AppShell>;
@@ -20,7 +20,7 @@ function Calendar({ staff }: { staff: boolean }) {
   const [y, m] = ym.split("-").map(Number);
   // 앞뒤 달의 보이는 칸까지
   const first = addDays(iso(new Date(y, m - 1, 1)), -7), last = addDays(iso(new Date(y, m, 0)), 7);
-  const events = useQuery<CalEvent[]>(() => fetchMonthEvents(first, last), [first, last]);
+  const events = useEvents(first, last);
   // 주간 집중업무는 달력과 따로, 고른 날짜가 속한 주의 것을 늘 보여준다
   const kinds = useMemo(() => [...new Set((events.data ?? []).map((e) => e.kind))].filter((k) => k !== "weekly_focus"), [events.data]);
   const [hidden, setHidden] = useState<string[]>(["lesson_no"]);
@@ -53,7 +53,7 @@ function Calendar({ staff }: { staff: boolean }) {
               <div className="grid grid-cols-7 border-b text-center text-xs text-foreground-lighter">
                 {DAY_LABEL.map((d, i) => <div key={d} className={clsx("py-2", i === 0 && "text-destructive-600")}>{d}</div>)}
               </div>
-              {events.loading ? <div className="p-6"><Skeleton rows={6} /></div> : <MonthGrid month={ym} events={visible} selected={sel} onSelect={setSel} />}
+              {events.isError ? <LoadError onRetry={() => void events.refetch()} /> : events.isPending ? <div className="p-6"><Skeleton rows={6} /></div> : <MonthGrid month={ym} events={visible} selected={sel} onSelect={setSel} />}
             </Card>
             <Card className="self-start">
               <div className="border-b px-5 py-3.5"><h3 className="text-sm text-foreground">{mdLabel(sel)}</h3></div>
@@ -77,8 +77,8 @@ function Calendar({ staff }: { staff: boolean }) {
 
 /** 주간 집중업무 — 고른 날짜가 속한 주. 그 주에 없으면 가장 가까운 앞 주의 것을 보여준다 */
 function WeeklyFocus({ day }: { day: string }) {
-  const focus = useQuery<CalEvent[]>(() => fetchWeeklyFocus(day), [day]);
-  const e = focus.data?.[0];
+  const focus = useWeeklyFocus(day);
+  const e = focus.data;
   const current = e && e.end_date >= day;
   return (
     <PageSection>
@@ -88,7 +88,7 @@ function WeeklyFocus({ day }: { day: string }) {
           {e && <span className="tabular text-xs text-foreground-lighter">{mdLabel(e.start_date)} ~ {mdLabel(e.end_date)}{!current && " (지난 주)"}</span>}
         </div>
         <div className="px-5 py-3.5">
-          {focus.loading ? <Skeleton /> : e
+          {focus.isPending ? <Skeleton /> : e
             ? <ul className="space-y-1 text-sm leading-6 text-foreground">
                 {focusLines(e.title).map((l, i) => (
                   <li key={i} className={clsx("flex gap-2", l.sub && "pl-4 text-foreground-light")}>
@@ -96,7 +96,7 @@ function WeeklyFocus({ day }: { day: string }) {
                   </li>
                 ))}
               </ul>
-            : <p className="text-sm text-foreground-lighter">등록된 집중업무 없음</p>}
+            : focus.isError ? <LoadError onRetry={() => void focus.refetch()} /> : <p className="text-sm text-foreground-lighter">등록된 집중업무 없음</p>}
         </div>
       </Card>
     </PageSection>

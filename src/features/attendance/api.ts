@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { draftKeys, dropDraft, fetchAll, getDraft, holdDraft, supabase, useDrafts, type Attendance } from "@core";
+import { changed, draftKeys, dropDraft, fetchAll, getDraft, holdDraft, supabase, useDrafts, type Attendance } from "@core";
 
 type Named = { id: string; name_ko: string; name_en: string | null };
 export type Status = Attendance["status"];
@@ -77,20 +77,17 @@ export function useAttendanceDay(classId: string, date: string, me: string) {
       if (ok && cur.patch === patch) dropDraft(k);
       // 저장 중에 또 고쳤으면 방금 저장된 행을 새 기준으로 삼는다
       else holdDraft(k, ok && r ? { ...cur.patch, base: r.updated_at } : cur.patch, { saving: false, error: ok || (r && r.updated_at !== patch.base) ? undefined : errors.get(sid) ?? "저장되지 않음" });
-      if (ok) void qc.invalidateQueries({ queryKey: ["student", sid] });
     }
-    // 원장 홈 출결 미완료와 출석률(옛 useQuery)
-    void qc.invalidateQueries({ queryKey: ["legacy"] });
+    void changed.attendance(sent.map((x) => x.sid));
     setSaving(false);
   };
   const unsaved = draftKeys(prefix).map((k) => k.slice(prefix.length).split("|")[0]);
   return { ...q, cell, edit, save, saving, unsaved: [...new Set(unsaved)], dirty: unsaved.filter((d) => d === date).length };
 }
 
-/** since부터 until까지(1000행 넘어도 전부) */
-export const listAttendanceSince = async (since: string, until: string): Promise<{ data: Attendance[] | null; error: { message: string } | null }> => {
-  try {
-    return { data: await fetchAll<Attendance>((a, b) => supabase.from("attendance").select("*").gte("date", since).lte("date", until)
-      .order("date").order("class_id").order("student_id").range(a, b)), error: null };
-  } catch (e) { return { data: null, error: { message: (e as Error).message } }; }
-};
+/** since부터 until까지 모든 반의 출결 */
+export const useAttendanceSince = (since: string, until: string) => useQuery({
+  queryKey: ["attendance", since, until],
+  queryFn: () => fetchAll<Attendance>((a, b) => supabase.from("attendance").select("*").gte("date", since).lte("date", until)
+    .order("date").order("class_id").order("student_id").range(a, b)),
+});

@@ -2,34 +2,29 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { currentTermId, termName, termRange, termShift, to } from "@core";
-import { ClassLink } from "@entities/class";
-import { StudentLink } from "@entities/student";
+import { changed, currentTermId, termName, termRange, termShift, to } from "@core";
+import { ClassLink, useAllClasses, useBase } from "@entities/class";
+import { StudentLink, useStudentIndex } from "@entities/student";
 import { TeacherLink } from "@entities/teacher";
 import { LoadError, Skeleton, Badge, Button, EmptyState, PageContainer, PageHeader, Select, Table } from "@ui";
-import {
-  bookKeys, listBookClasses, listBookStudents, listBookTeachers, listBookTitles, listTextbookUses, listVocabBooks,
-  type BookFilters, type BookTeacher, type TextbookUse,
-} from "./api";
+import { useBooks } from "@features/vocab";
+import { bookKeys, listTextbookUses, useBookTitles, type BookFilters, type TextbookUse } from "./api";
 import { BookSelect, TextbookPanel, type BookOptions } from "./TextbookPanel";
 
 const cols = ["기간", "교재", "반", "학생", "선생님", "메모"];
 
-export function TextbookBoard({ filters, me, baseTeachers }: { filters: BookFilters; me: string; baseTeachers: BookTeacher[] | null }) {
+export function TextbookBoard({ filters, me }: { filters: BookFilters; me: string }) {
   const router = useRouter();
-  const qc = useQueryClient();
   const [panel, setPanel] = useState<TextbookUse | null>();
   const uses = useQuery({ queryKey: [...bookKeys.uses, filters], queryFn: () => listTextbookUses(filters) });
-  const classes = useQuery({ queryKey: bookKeys.classes, queryFn: listBookClasses });
-  const students = useQuery({ queryKey: bookKeys.students, queryFn: listBookStudents });
-  const useTeacherFallback = baseTeachers?.length === 0 || (baseTeachers?.length ?? 0) >= 1000;
-  const teachers = useQuery({ queryKey: bookKeys.teachers, queryFn: listBookTeachers, enabled: useTeacherFallback });
-  const titles = useQuery({ queryKey: bookKeys.titles, queryFn: listBookTitles, enabled: panel !== undefined });
-  const vocab = useQuery({ queryKey: bookKeys.vocab, queryFn: listVocabBooks, enabled: panel !== undefined, staleTime: 5 * 60_000 });
+  const classes = useAllClasses();
+  const students = useStudentIndex();
+  const teacherList = useBase()?.teachers;
+  const titles = useBookTitles(panel !== undefined);
+  const vocab = useBooks();
 
-  const teacherList = useTeacherFallback ? teachers.data : baseTeachers;
   const options: BookOptions = {
     classes: (classes.data ?? []).map((c) => ({ id: c.id, label: `${c.name} (${termName(c.term_id)})` })),
     students: (students.data ?? []).map((s) => ({ id: s.id, label: s.name_en ? `${s.name_ko} (${s.name_en})` : s.name_ko })),
@@ -40,12 +35,11 @@ export function TextbookBoard({ filters, me, baseTeachers }: { filters: BookFilt
   const studentById = new Map(students.data?.map((s) => [s.id, s]));
   const teacherById = new Map(teacherList?.map((t) => [t.id, t]));
   const ready = !!(classes.data && students.data && teacherList);
-  const failed = [uses, classes, students, ...(useTeacherFallback ? [teachers] : [])].filter((q) => q.isError);
+  const failed = [uses, classes, students].filter((q) => q.isError);
   const change = (patch: Partial<BookFilters>) => router.push(to.books({ ...filters, ...patch }), { scroll: false });
   const saved = () => {
     setPanel(undefined);
-    void qc.invalidateQueries({ queryKey: bookKeys.uses });
-    void qc.invalidateQueries({ queryKey: bookKeys.titles });
+    void changed.textbooks();
   };
 
   const current = currentTermId();

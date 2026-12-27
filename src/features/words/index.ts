@@ -2,6 +2,6 @@
 export { WordsGrid } from "./WordsGrid";
 export { StudentWords } from "./StudentWords";
 export { wordState } from "./Status";
-export { useWords, wordKeys } from "./api";
-export { listWordTestsInRange } from "./api";
+export { useWords } from "./api";
+export { fetchTestsInRange } from "./api";
 export { fetchStudentWords } from "./api";

@@ -5,9 +5,9 @@ import { TeacherLink } from "@entities/teacher";
 import Link from "next/link";
 import { AppShell, STAFF } from "@apps/shell";
 import { DayStrip, LoadError, Card, PageContainer, PageHeader, PageSection, buttonClass, Skeleton } from "@ui";
-import { listTeacherSlots } from "@features/timetable";
-import { listTeacherEvents } from "@features/dashboard";
-import { CalEvent, Slot, addDays, hhmm, mdLabel, toMin, today, useQuery, weekdayOf, useNowMin, type Profile, currentTermId, to } from "@core";
+import { useSlots, type Slot } from "@features/timetable";
+import { isOpenEvent, useEvents } from "@features/calendar";
+import { addDays, hhmm, mdLabel, toMin, today, weekdayOf, useNowMin, type Profile, to } from "@core";
 import { useState } from "react";
 import { ClassCards, StaffBoard, TodoList, WeekStrip, weekSunday } from "@features/dashboard";
 
@@ -23,12 +23,12 @@ function TeacherHome({ me }: { me: Profile }) {
   const tid = me.teacher_id;
   const [peek, setPeek] = useState<string>();
 
-  const slots = useQuery<Slot[]>(() => listTeacherSlots(tid, currentTermId()), [tid, currentTermId()]);
+  const slots = useSlots();
   const weekStart = weekSunday(day);
-  const events = useQuery<CalEvent[]>(() => listTeacherEvents(weekStart, addDays(weekStart, 6)), [weekStart]);
+  const events = useEvents(weekStart, addDays(weekStart, 6));
 
   const classById = new Map(base?.classes.map((c) => [c.id, c]) ?? []);
-  const mine = slots.data ?? [];
+  const mine = (slots.data ?? []).filter((s) => !!tid && s.teacher_id === tid);
   const todaySlots = mine.filter((s) => s.weekday === wd && s.courses?.name !== undefined);
   const live = todaySlots.find((s) => toMin(s.start_time) <= nowMin && nowMin < toMin(s.end_time));
   const next = todaySlots.filter((s) => toMin(s.start_time) > nowMin).sort((a, b) => toMin(a.start_time) - toMin(b.start_time))[0];
@@ -52,7 +52,7 @@ function TeacherHome({ me }: { me: Profile }) {
               <Stat label="종료" value={last ? hhmm(last.end_time) : "-"} />
             </div>
             <div className="border-t px-5 pb-4 pt-3">
-              {slots.error ? <LoadError onRetry={() => void slots.reload()} /> : slots.loading ? <Skeleton /> : <DayStrip slots={todaySlots} label={label} nowMin={nowMin} href={(s) => to.class(s.class_id)} />}
+              {slots.error ? <LoadError onRetry={() => void slots.refetch()} /> : slots.isPending ? <Skeleton /> : <DayStrip slots={todaySlots} label={label} nowMin={nowMin} href={(s) => to.class(s.class_id)} />}
             </div>
           </Card>
         </PageSection>
@@ -81,7 +81,7 @@ function TeacherHome({ me }: { me: Profile }) {
         </PageSection>
 
         <PageSection title="이번 주 학원 일정" actions={<Link href={to.calendar()} className={buttonClass("default", "tiny")}>달력</Link>}>
-          <Card>{events.error ? <LoadError onRetry={() => void events.reload()} /> : events.loading ? <div className="p-5"><Skeleton /></div> : <WeekStrip events={events.data ?? []} />}</Card>
+          <Card>{events.error ? <LoadError onRetry={() => void events.refetch()} /> : events.isPending ? <div className="p-5"><Skeleton /></div> : <WeekStrip events={events.data.filter(isOpenEvent)} />}</Card>
         </PageSection>
       </PageContainer>
       <ClassPeek classId={peek} onClose={() => setPeek(undefined)} />

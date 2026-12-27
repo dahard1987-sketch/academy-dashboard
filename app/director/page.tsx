@@ -1,15 +1,16 @@
 "use client";
 import { Fragment } from "react";
-import { to, useNowMin, Attendance, CalEvent, STATUS_LABEL, Student, addDays, mdLabel, startOfWeek, today, useQuery, weekdayOf } from "@core";
-import { ClassLink, useBase } from "@entities/class";
+import { to, useNowMin, STATUS_LABEL, addDays, mdLabel, startOfWeek, today, weekdayOf } from "@core";
+import { ClassLink, useBase, useRoster } from "@entities/class";
 import { LoadError, Skeleton, Admonition, Card, Meter, PageContainer, PageHeader, PageSection, Table, buttonClass } from "@ui";
-import { StudentLink } from "@entities/student";
+import { StudentLink, useStudentIndex } from "@entities/student";
 import { TeacherLink } from "@entities/teacher";
 import Link from "next/link";
 import { AppShell } from "@apps/shell";
-import { EventRows } from "@features/calendar";
-import { attendanceDue, StudentCounts, useTodaySlots, listDirectorStudents, listDirectorEnrollments, listDirectorEvents } from "@features/dashboard";
-import { listAttendanceSince } from "@features/attendance";
+import { EventRows, isOpenEvent, useEvents } from "@features/calendar";
+import { attendanceDue, StudentCounts } from "@features/dashboard";
+import { useAttendanceSince } from "@features/attendance";
+import { useSlots } from "@features/timetable";
 
 export default function DirectorPage() {
   return <AppShell roles={["director"]} page="운영 개요">{() => <Overview />}</AppShell>;
@@ -19,22 +20,23 @@ function Overview() {
   const base = useBase();
   const t = today();
   const since = addDays(t, -13);
-  const students = useQuery<Student[]>(() => listDirectorStudents(), []);
+  const students = useStudentIndex(0);
   const classIds = (base?.classes ?? []).map((c) => c.id);
-  const enroll = useQuery<{ class_id: string; student_id: string; is_homeroom: boolean }[]>(
-    async () => (base ? listDirectorEnrollments(classIds) : { data: null, error: null }), [classIds.join()]);
-  const att = useQuery<Attendance[]>(() => listAttendanceSince(since, t), [since, t]);
+  const enroll = useRoster(classIds);
+  const att = useAttendanceSince(since, t);
   const ws = startOfWeek(t);
-  const events = useQuery<CalEvent[]>(() => listDirectorEvents(t, addDays(ws, 13)), [t]);
+  const events = useEvents(t, addDays(ws, 13));
 
   const wd = weekdayOf(t);
   const nowMin = useNowMin();
-  const slots = useTodaySlots(wd);
+  const slots = useSlots();
+  const daySlots = (slots.data ?? []).filter((s) => s.weekday === wd);
 
   // 조회 실패를 0명, 없음으로 보이지 않게: 실패하면 숫자와 할 일을 비우고 다시 시도를 띄운다
-  const failed = !!(students.error || enroll.error || att.error || events.error || slots.isError);
-  const retry = () => { void students.reload(); void enroll.reload(); void att.reload(); void events.reload(); void slots.refetch(); };
-  const loading = !base || students.loading || enroll.loading || att.loading || events.loading || slots.isPending || failed;
+  const asked = [students, enroll, att, events, slots];
+  const failed = asked.some((q) => q.isError);
+  const retry = () => { for (const q of asked) if (q.isError) void q.refetch(); };
+  const loading = !base || failed || asked.some((q) => q.isLoading);
   // 집계는 지금 반 명단에 있는 학생만(전출생 기록은 빼고)
   const members = (cid: string) => new Set((enroll.data ?? []).filter((e) => e.class_id === cid).map((e) => e.student_id));
   const size = (cid: string) => members(cid).size;
@@ -45,9 +47,9 @@ function Overview() {
     return Math.round((rows.filter((a) => a.status === "present" || a.status === "late").length / rows.length) * 100);
   };
   const holiday = (events.data ?? []).some((e) => e.kind === "holiday" && e.start_date <= t && t <= e.end_date);
-  const todayClasses = (base?.classes ?? []).filter((c) => attendanceDue(c, wd, { slots: slots.data ?? [], holiday, nowMin }));
+  const todayClasses = (base?.classes ?? []).filter((c) => attendanceDue(c, wd, { slots: daySlots, holiday, nowMin }));
   const missingAtt = todayClasses.filter((c) => attOf(c.id).filter((a) => a.date === t).length < size(c.id));
-  const leaving = (students.data ?? []).filter((s) => s.status === "leaving" || s.status === "moving");
+  const leaving = (students.data ?? []).filter((s) => s.status === "leaving" || s.status === "moving").sort((a, b) => a.id.localeCompare(b.id));
   const teacherOf = (id: string | null) => base?.teachers.find((x) => x.id === id);
   // 지금 학기 담임반(없으면 지금 학기 아무 반)
   const homeroomOf = (sid: string) => { const mine = (enroll.data ?? []).filter((e) => e.student_id === sid && base?.classes.some((c) => c.id === e.class_id)); const id = (mine.find((e) => e.is_homeroom) ?? mine[0])?.class_id; return base?.classes.find((c) => c.id === id); };
@@ -113,7 +115,7 @@ function Overview() {
 
         <PageSection title="다가오는 일정">
           <Card>
-            <EventRows events={events.data ?? []} max={12} loading={events.loading || !!events.error} />
+            <EventRows events={(events.data ?? []).filter(isOpenEvent)} max={12} loading={!events.data} />
           </Card>
         </PageSection>
       </PageContainer>

@@ -1,5 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { addDays, currentTermId, dropDraft, dropDrafts, fetchAll, insertOnce, must, saveDraft, supabase, useDrafts, type InsertResult, type Sent, type CalEvent, type ClassRow, type HomeworkRecord, type LessonItem } from "@core";
+import { changed, addDays, dropDraft, dropDrafts, fetchAll, insertOnce, must, saveDraft, supabase, useDrafts, type InsertResult, type Sent, type HomeworkRecord, type LessonItem } from "@core";
+import { fetchStudentClasses } from "@entities/student";
+import { fetchHolidays } from "@features/calendar";
 import { homeworkDays, type HwCheck, type HwRule, type HwSlot } from "./occurrences";
 
 export type Completion = HomeworkRecord["completion"];
@@ -9,7 +11,7 @@ export type RuleInput = Omit<HwRule, "id" | "class_id">;
 
 const keys = {
   records: (classId: string) => ["class", classId, "homework-records"] as const,
-  klass: (classId: string) => ["class", classId, "class-homework"] as const,
+  klass: (classId: string) => ["class-homework", classId] as const,
   personal: (ids: string[]) => ["personal-homework", ...ids] as const,
 };
 
@@ -39,7 +41,7 @@ export function useHomeworkRecords(classId: string, students: string[]) {
       return (await supabase.from("homework_records").upsert({ lesson_item_id: item, student_id: sid, completion: x.completion!, recorded_by: me, recorded_at: at })).error?.message;
     }, (x) => {
       qc.setQueryData<HomeworkRecord[]>(key, (d) => d && [...d.filter((r) => r.lesson_item_id !== item || r.student_id !== sid), { lesson_item_id: item, student_id: sid, completion: x.completion!, recorded_at: at }]);
-      void qc.invalidateQueries({ queryKey: ["student", sid] });
+      void changed.records([sid]);
     });
   };
   return { ...q, cell, save, count: q.data ? (item: number) => counts.get(item) ?? 0 : undefined };
@@ -51,11 +53,11 @@ export async function fetchSchedule(classIds: string[], from: string, to: string
     supabase.from("class_homework_rules").select("*").in("class_id", classIds).order("created_at").order("id"),
     supabase.from("timetable_slots").select("class_id,weekday,courses(name)").in("class_id", classIds),
     supabase.from("word_tests").select("class_id,date").in("class_id", classIds).gte("date", from).lte("date", to),
-    supabase.from("calendar_events").select("start_date,end_date").eq("kind", "holiday").lte("start_date", to).gte("end_date", from),
+    fetchHolidays(from, to),
   ]);
   return {
     rules: must<HwRule[]>(rules), slots: must<HwSlot[]>(slots), tests: must<{ class_id: string; date: string }[]>(tests),
-    holidays: must<Pick<CalEvent, "start_date" | "end_date">[]>(holidays),
+    holidays,
   };
 }
 
@@ -76,9 +78,9 @@ export function useClassHomework(classId: string, from: string, to: string) {
       return { ...schedule, checks };
     },
   });
-  const changed = async () => {
+  const refresh = async () => {
     await qc.invalidateQueries({ queryKey: keys.klass(classId) });
-    void qc.invalidateQueries({ queryKey: ["student"] });
+    void changed.records();
   };
   const draft = useDrafts();
   const same = (c: HwCheck, rule: number, date: string, sid: string) => c.rule_id === rule && c.date === date && c.student_id === sid;
@@ -90,7 +92,7 @@ export function useClassHomework(classId: string, from: string, to: string) {
     (await supabase.from("class_homework_checks").upsert({ rule_id, date, student_id, done: x.done!, recorded_at: new Date().toISOString() })).error?.message,
   (x) => {
     qc.setQueryData<Data>(key, (d) => d && { ...d, checks: [...d.checks.filter((c) => !same(c, rule_id, date, student_id)), { ...d.checks.find((c) => same(c, rule_id, date, student_id)), rule_id, date, student_id, done: x.done! }] });
-    void qc.invalidateQueries({ queryKey: ["student", student_id] });
+    void changed.records([student_id]);
   });
   const add = async (input: RuleInput, sent?: Sent): Promise<InsertResult> => {
     const r = await insertOnce([{ class_id: classId, ...input }], sent, {
@@ -99,7 +101,7 @@ export function useClassHomework(classId: string, from: string, to: string) {
       remove: (ids) => supabase.from("class_homework_rules").delete().in("id", ids),
       used: (r: { class_homework_checks: { count: number }[] }) => r.class_homework_checks[0]?.count > 0,
     });
-    await changed();
+    await refresh();
     return r;
   };
   /** 규칙과 함께 지워질 체크 수. 지난 기록과 예전 수강생 기록도 센다 */
@@ -111,7 +113,7 @@ export function useClassHomework(classId: string, from: string, to: string) {
   const remove = async (id: number) => {
     const { error } = await supabase.from("class_homework_rules").delete().eq("id", id);
     if (!error) dropDrafts(`chw|${id}|`);
-    await changed();
+    await refresh();
     return error?.message;
   };
   return { ...q, cell, check, add, countChecks, remove };
@@ -125,9 +127,9 @@ export function usePersonalHomework(classId: string, ids: string[]) {
     queryKey: key, enabled: ids.length > 0,
     queryFn: () => fetchAll<PersonalHw>((a, b) => supabase.from("student_homework").select("*").in("student_id", ids).order("due_date").order("id").range(a, b)),
   });
-  const changed = async (sids: string[]) => {
+  const refresh = async (sids: string[]) => {
     await q.refetch();
-    for (const s of sids) void qc.invalidateQueries({ queryKey: ["student", s] });
+    void changed.records(sids);
   };
   const draft = useDrafts();
   const state = (h: PersonalHw) => {
@@ -141,7 +143,7 @@ export function usePersonalHomework(classId: string, ids: string[]) {
       return (await supabase.from("student_homework").update({ done: x.done, done_at }).eq("id", h.id)).error?.message;
     }, (x) => {
       qc.setQueryData<PersonalHw[]>(key, (d) => d?.map((y) => (y.id === h.id ? { ...y, done: x.done!, done_at } : y)));
-      void qc.invalidateQueries({ queryKey: ["student", h.student_id] });
+      void changed.records([h.student_id]);
     });
   };
   const add = async (sids: string[], title: string, due_date: string | null, sent?: Sent): Promise<InsertResult> => {
@@ -151,13 +153,13 @@ export function usePersonalHomework(classId: string, ids: string[]) {
       remove: (extra) => supabase.from("student_homework").delete().in("id", extra),
       used: (r: PersonalHw) => r.done,
     });
-    await changed(sids);
+    await refresh(sids);
     return r;
   };
   const remove = async (h: PersonalHw) => {
     const { error } = await supabase.from("student_homework").delete().eq("id", h.id);
     if (!error) dropDraft(`phw|${h.id}`);
-    await changed([h.student_id]);
+    await refresh([h.student_id]);
     return error?.message;
   };
   return { ...q, state, setDone, add, remove };
@@ -172,12 +174,11 @@ export type StudentHw = { kind: "lesson" | "class" | "personal"; id: number; dat
  */
 export async function fetchStudentHomework(id: string, t: string): Promise<StudentHw[]> {
   const from = addDays(t, -14), to = addDays(t, 14);
-  const [enr, own] = await Promise.all([
-    supabase.from("enrollments").select("classes!inner(id,name,days,term_id)").eq("student_id", id).eq("classes.term_id", currentTermId()),
+  const [classes, own] = await Promise.all([
+    fetchStudentClasses(id),
     supabase.from("student_homework").select("*").eq("student_id", id)
       .or(`done.eq.false,and(due_date.gte.${from},due_date.lte.${to}),and(due_date.is.null,done_at.gte.${from})`).order("id"),
   ]);
-  const classes = must<{ classes: Pick<ClassRow, "id" | "name" | "days"> | null }[]>(enr).flatMap((e) => e.classes ?? []);
   const ids = classes.map((c) => c.id);
   const name = new Map(classes.map((c) => [c.id, c.name]));
   const out: StudentHw[] = must<PersonalHw[]>(own).map((h) => ({

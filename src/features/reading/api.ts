@@ -1,5 +1,5 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { addDays, fetchAll, insertOnce, startOfWeek, supabase, type InsertResult, type Sent, type ReadingLog } from "@core";
+import { useQuery } from "@tanstack/react-query";
+import { changed, addDays, fetchAll, insertOnce, startOfWeek, supabase, type InsertResult, type Sent, type ReadingLog } from "@core";
 
 type Log = Pick<ReadingLog, "books_total" | "recorded_on">;
 
@@ -23,7 +23,6 @@ export async function fetchReadingStats(ids: string[], t: string) {
 }
 
 export function useReadingLogs(ids: string[], me: string) {
-  const qc = useQueryClient();
   const q = useQuery({ queryKey: ["reading", ...ids], queryFn: () => fetchReading(ids), enabled: ids.length > 0 });
   const add = async (student_id: string, books_total: number, recorded_on: string, sent?: Sent): Promise<InsertResult> => {
     const r = await insertOnce([{ student_id, books_total, recorded_on, recorded_by: me }], sent, {
@@ -33,8 +32,7 @@ export function useReadingLogs(ids: string[], me: string) {
       used: () => false,
     });
     await q.refetch();
-    void qc.invalidateQueries({ queryKey: ["student", student_id] });
-    void qc.invalidateQueries({ queryKey: ["dashboard"] });
+    void changed.records([student_id]);
     return r;
   };
   return { ...q, add };

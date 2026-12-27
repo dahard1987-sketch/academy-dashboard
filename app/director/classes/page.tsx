@@ -1,13 +1,12 @@
 "use client";
 import { useState } from "react";
 import clsx from "clsx";
-import { useQueryClient } from "@tanstack/react-query";
 import { CalendarPlus, UserPlus, X } from "lucide-react";
-import { currentTermId, termName, termRange, termShift, today, STATUS_LABEL, StudentStatus } from "@core";
-import { ClassLink, createNextTerm, TermPicker, termKeys, useTerms, dropBase, useBase } from "@entities/class";
+import { changed, currentTermId, termName, termRange, termShift, today, STATUS_LABEL, StudentStatus } from "@core";
+import { ClassLink, createNextTerm, TermPicker, useTerms, useBase, useRoster, type RosterRow } from "@entities/class";
 import { StudentLink } from "@entities/student";
 import { TeacherLink } from "@entities/teacher";
-import { addStudent, Placement, useRoster, useRosterActions, type RosterRow } from "@features/roster";
+import { addStudent, Placement, rosterActions } from "@features/roster";
 import { LoadError, Skeleton, Admonition, Badge, Button, Card, CardHeader, Field, Input, Select, SidePanel } from "@ui";
 import { AppShell } from "@apps/shell";
 
@@ -16,7 +15,6 @@ export default function ClassesPage() {
 }
 
 function Composition() {
-  const qc = useQueryClient();
   const [term, setTerm] = useState(currentTermId);
   const future = termRange(term).start > today();
   const prevTerm = termShift(term, -1);
@@ -26,7 +24,6 @@ function Composition() {
   const ids = (base?.classes ?? []).map((c) => c.id);
   const roster = useRoster(ids);
   const prevRoster = useRoster(future ? (prevBase?.classes ?? []).map((c) => c.id) : []);
-  const act = useRosterActions();
   const [sel, setSel] = useState<string>();
   const [adding, setAdding] = useState(false);
   const [msg, setMsg] = useState<{ text: string; ok: boolean }>();
@@ -40,8 +37,7 @@ function Composition() {
     setMaking(true);
     try {
       const id = await createNextTerm();
-      dropBase();
-      await Promise.all([qc.invalidateQueries({ queryKey: ["base"] }), qc.invalidateQueries({ queryKey: termKeys.all })]);
+      await changed.terms();
       setTerm(id); setSel(undefined); setMsg(undefined);
     } catch (e) { setMsg({ text: e instanceof Error ? e.message : String(e), ok: false }); }
     setMaking(false);
@@ -64,9 +60,9 @@ function Composition() {
   };
   const move = (r: RosterRow, to: string) =>
     run(r.student_id, async () => {
-      const e = await act.move(r, to);
+      const e = await rosterActions.move(r, to);
       if (e || r.students.status !== "moving") return e;
-      const s = await act.setStatus(r.student_id, "active");  // 반은 옮겨졌고 상태만 실패
+      const s = await rosterActions.setStatus(r.student_id, "active");  // 반은 옮겨졌고 상태만 실패
       return s && `${r.students.name_ko}: 반은 옮김, 상태 저장 안 됨(${s})`;
     }, `${r.students.name_ko}: ${cls?.name} → ${base.classes.find((c) => c.id === to)?.name}`);
 
@@ -122,20 +118,20 @@ function Composition() {
                           {s.status !== "active" && <Badge tone={s.status === "leaving" ? "destructive" : s.status === "new" ? "success" : "warning"} className="ml-2">{STATUS_LABEL[s.status]}</Badge>}</p>
                         <p className="text-xs text-foreground-lighter">{[s.grade, s.school].filter(Boolean).join(" · ")}</p>
                       </div>
-                      <Select aria-label={`${s.name_ko} 상태`} value={s.status} disabled={!!busy} onChange={(e) => { const v = e.target.value as StudentStatus; void run(s.id, () => act.setStatus(s.id, v), `${s.name_ko}: ${STATUS_LABEL[v]}`); }} className="h-[26px] w-28 text-xs">
+                      <Select aria-label={`${s.name_ko} 상태`} value={s.status} disabled={!!busy} onChange={(e) => { const v = e.target.value as StudentStatus; void run(s.id, () => rosterActions.setStatus(s.id, v), `${s.name_ko}: ${STATUS_LABEL[v]}`); }} className="h-[26px] w-28 text-xs">
                         {(Object.keys(STATUS_LABEL) as StudentStatus[]).map((k) => <option key={k} value={k}>{STATUS_LABEL[k]}</option>)}
                       </Select>
                       <Select aria-label={`${s.name_ko} 반 이동`} value="" disabled={!!busy} onChange={(e) => e.target.value && move(r, e.target.value)} className="h-[26px] w-44 text-xs">
                         <option value="">반 이동</option>
                         {base.classes.filter((c) => c.id !== cid && (future || c.program === cls.program)).map((c) => <option key={c.id} value={c.id}>{c.name} ({size(c.id)})</option>)}
                       </Select>
-                      {future && <Button size="tiny" aria-label={`${s.name_ko} 빼기`} disabled={!!busy} loading={busy === s.id} onClick={() => run(s.id, () => act.remove(r), `${s.name_ko}: ${cls.name} 빠짐`)}><X /></Button>}
+                      {future && <Button size="tiny" aria-label={`${s.name_ko} 빼기`} disabled={!!busy} loading={busy === s.id} onClick={() => run(s.id, () => rosterActions.remove(r), `${s.name_ko}: ${cls.name} 빠짐`)}><X /></Button>}
                     </li>
                   ); })}
                   {inClass.length === 0 && <li className="px-5 py-6 text-center text-sm text-foreground-lighter">학생 없음</li>}
                 </ul>
               </Card>
-              <AddStudent open={adding} classId={cls.id} onClose={(ok) => { setAdding(false); if (ok) void roster.refetch(); }} />
+              <AddStudent open={adding} classId={cls.id} onClose={() => setAdding(false)} />
             </>
           ) : <p className="py-10 text-center text-sm text-foreground-lighter">반 없음</p>}
         </div>
@@ -144,7 +140,7 @@ function Composition() {
   );
 }
 
-function AddStudent({ open, classId, onClose }: { open: boolean; classId: string; onClose: (ok: boolean) => void }) {
+function AddStudent({ open, classId, onClose }: { open: boolean; classId: string; onClose: () => void }) {
   const [f, setF] = useState({ name_ko: "", name_en: "", grade: "", school: "" });
   const [err, setErr] = useState<string>();
   const [made, setMade] = useState<string>();  // 만들었지만 반에 못 넣은 학생(다시 누르면 이 학생을 넣는다)
@@ -155,11 +151,11 @@ function AddStudent({ open, classId, onClose }: { open: boolean; classId: string
     const r = await addStudent(classId, f, made);
     setSaving(false);
     if (r.error) { setErr(r.error); if (r.made) setMade(r.made); return; }
-    setF({ name_ko: "", name_en: "", grade: "", school: "" }); setErr(undefined); setMade(undefined); onClose(true);
+    setF({ name_ko: "", name_en: "", grade: "", school: "" }); setErr(undefined); setMade(undefined); onClose();
   };
   return (
-    <SidePanel open={open} onClose={() => onClose(false)} title="학생 추가"
-      footer={<><Button onClick={() => onClose(false)}>취소</Button><Button variant="primary" onClick={save} loading={saving} disabled={!f.name_ko.trim() || saving}>저장</Button></>}>
+    <SidePanel open={open} onClose={() => onClose()} title="학생 추가"
+      footer={<><Button onClick={() => onClose()}>취소</Button><Button variant="primary" onClick={save} loading={saving} disabled={!f.name_ko.trim() || saving}>저장</Button></>}>
       <div className="space-y-4">
         <Field label="이름"><Input value={f.name_ko} onChange={(e) => setF({ ...f, name_ko: e.target.value })} /></Field>
         <Field label="영어 이름"><Input value={f.name_en} onChange={(e) => setF({ ...f, name_en: e.target.value })} /></Field>

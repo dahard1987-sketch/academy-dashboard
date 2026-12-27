@@ -13,7 +13,7 @@ const pill = "inline-flex h-[26px] items-center gap-1 rounded-md border border-b
 /** 반 화면 머리: 학기(지금 학기가 아니면), 이전 학기 반, 다음 학기 반, 교재 이력 */
 export function ClassTermNav({ cls }: { cls: { id: string; term_id: string; prev_class_id: string | null } }) {
   const tab = (useSearchParams().get("tab") ?? undefined) as ClassTab | undefined;
-  const q = useQuery({ queryKey: ["class", cls.id, "terms"], queryFn: () => fetchTermLinks(cls.id, cls.prev_class_id) });
+  const q = useQuery({ queryKey: ["class-terms", cls.id], queryFn: () => fetchTermLinks(cls.id, cls.prev_class_id) });
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       {cls.term_id !== currentTermId() && <Badge>{termName(cls.term_id)}</Badge>}

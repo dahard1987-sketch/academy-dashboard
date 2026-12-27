@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { type Student, currentTermId, must as mustRows, supabase, termRange, today, type Tables } from "@core";
+import { currentTermId, must, supabase, termRange, today, type Tables } from "@core";
 
 export type PeekSlot = Pick<Tables<"timetable_slots">, "id" | "weekday" | "start_time" | "end_time" | "teacher_id" | "room_id"> & {
   courses: { name: string } | null; teachers: { name: string } | null;
@@ -12,9 +12,7 @@ export type ClassPeekData = {
   test: Pick<Tables<"word_tests">, "id" | "date" | "range"> | null;
 };
 
-export const classKeys = { peek: (id: string) => ["class", id, "peek"] as const };
-
-const must = <T,>(r: { data: T | null; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data as T; };
+export const classKeys = { peek: (id: string) => ["class-peek", id] as const };
 
 async function fetchPeek(id: string): Promise<ClassPeekData> {
   const t = today();
@@ -41,7 +39,7 @@ export const termKeys = { all: ["terms"] as const };
 
 /** 만들어 둔 학기 목록(오래된 것부터) */
 export const useTerms = () =>
-  useQuery({ queryKey: termKeys.all, queryFn: async () => mustRows<Term[]>(await supabase.from("terms").select("*").order("start_date")) });
+  useQuery({ queryKey: termKeys.all, queryFn: async () => must<Term[]>(await supabase.from("terms").select("*").order("start_date")) });
 
 /** 고를 수 있는 학기: 만든 학기 중 지금 학기와 그 뒤(withPast면 지난 학기도). 지금 학기 행이 없어도 넣는다 */
 export function pickableTerms(terms: Term[] | undefined, withPast = false): string[] {
@@ -65,12 +63,5 @@ export async function fetchTermLinks(id: string, prevId: string | null) {
     prevId ? supabase.from("classes").select("id,name,term_id").eq("id", prevId).maybeSingle() : { data: null, error: null },
     supabase.from("classes").select("id,name,term_id").eq("prev_class_id", id).order("sort"),
   ]);
-  return { prev: mustRows<ClassRef | null>(prev), next: mustRows<ClassRef[]>(next) ?? [] };
+  return { prev: must<ClassRef | null>(prev), next: must<ClassRef[]>(next) ?? [] };
 }
-
-/** 반 명단(이름순). 담임반 표시는 이 반 수강 행의 is_homeroom으로(학기마다 다르다). 아니면 다른 반이 담임반 */
-export const fetchClassStudents = (classId: string) =>
-  supabase.from("enrollments").select("is_homeroom, students(*)").eq("class_id", classId)
-    .then(({ data, error }) => ({ data: (data ?? []).map((r) => { const x = r as unknown as { is_homeroom: boolean; students: Student | null };
-      return x.students && { ...x.students, homeroom_class_id: x.is_homeroom ? classId : null }; })
-      .filter((s): s is Student => !!s).sort((a, b) => a.name_ko.localeCompare(b.name_ko, "ko")), error }));

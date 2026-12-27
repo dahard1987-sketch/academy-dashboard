@@ -6,8 +6,8 @@ import clsx from "clsx";
 import { Search, Table2 } from "lucide-react";
 import { AppShell, ProductMenuGroup, ProductMenuItem, STAFF } from "@apps/shell";
 import { Skeleton, EmptyState, Input, Select, Tabs, buttonClass, LoadError } from "@ui";
-import { to, ClassRow, Student, today, useQuery, useProfile, type Profile } from "@core";
-import { useBaseFor, ClassTermNav, fetchClassStudents, groupClasses } from "@entities/class";
+import { to, ClassRow, Student, today, useProfile, type Profile } from "@core";
+import { useBaseFor, ClassTermNav, useClassStudents, groupClasses } from "@entities/class";
 import { RoomLink } from "@entities/room";
 import { TeacherLink } from "@entities/teacher";
 import { StudentsTab } from "./StudentsTab";
@@ -95,9 +95,7 @@ function ClassWorkspace({ me, classId }: { me: Profile; classId: string | null }
   const params = useSearchParams();
   const tab = (params.get("tab") as Tab) || "students";
   const cls = base?.classes.find((c) => c.id === classId);
-  const students = useQuery<Student[]>(
-    () => fetchClassStudents(classId ?? ""),
-    [classId]);
+  const students = useClassStudents(classId ?? "");
 
   const homeroom = useMemo(() => base?.classes.filter((c) => c.homeroom_teacher_id === me.teacher_id) ?? [], [base, me.teacher_id]);
   if (!base) return <div className="p-6"><Skeleton rows={6} /></div>;
@@ -129,15 +127,15 @@ function ClassWorkspace({ me, classId }: { me: Profile; classId: string | null }
         <Tabs items={TABS.map((t) => ({ ...t }))} value={tab} onChange={go} className="border-b-0" />
       </div>
       <div className={clsx("min-h-0 flex-1 overflow-auto")}>
-        {students.loading ? <div className="p-6"><Skeleton rows={6} /></div> : students.error ? <LoadError onRetry={() => void students.reload()} /> : (
-          <ClassTab tab={tab} cls={cls} students={students.data ?? []} me={me} reloadStudents={students.reload} />
+        {students.isPending ? <div className="p-6"><Skeleton rows={6} /></div> : students.isError && !students.data ? <LoadError onRetry={() => void students.refetch()} /> : (
+          <ClassTab tab={tab} cls={cls} students={students.data} me={me} />
         )}
       </div>
     </div>
   );
 }
 
-function ClassTab({ tab, cls, students, me, reloadStudents }: { tab: Tab; cls: ClassRow; students: Student[]; me: Profile; reloadStudents: () => Promise<void> }) {
+function ClassTab({ tab, cls, students, me }: { tab: Tab; cls: ClassRow; students: Student[]; me: Profile }) {
   const props = { cls, students, me };
   switch (tab) {
     case "attendance": return <AttendanceTab {...props} />;
@@ -148,7 +146,7 @@ function ClassTab({ tab, cls, students, me, reloadStudents }: { tab: Tab; cls: C
     case "words": return <WordsTab {...props} />;
     case "credits": return <CreditsTab {...props} />;
     case "notes": return <NotesTab {...props} />;
-    default: return <StudentsTab {...props} reload={reloadStudents} />;
+    default: return <StudentsTab {...props} />;
   }
 }
 

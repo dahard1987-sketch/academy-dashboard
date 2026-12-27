@@ -2,12 +2,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
-import { useQuery } from "@tanstack/react-query";
 import { BookOpen, DoorOpen, GraduationCap, Search, Table2, User } from "lucide-react";
 import { to } from "@core";
 import { useStudentIndex } from "@entities/student";
 import { useBase } from "@entities/class";
-import { listBookTitles } from "@features/textbooks";
+import { useBookTitles } from "@features/textbooks";
 
 type Hit = { key: string; label: string; sub?: string; href: string; icon: typeof User };
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, "");
@@ -34,7 +33,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const base = useBase();
   const students = useStudentIndex();
-  const books = useQuery({ queryKey: ["textbooks", "titles"], queryFn: listBookTitles, staleTime: 5 * 60_000 });
+  const books = useBookTitles();
   const [q, setQ] = useState("");
   const [at, setAt] = useState(0);
   const input = useRef<HTMLInputElement>(null);

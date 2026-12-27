@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { addDays, fetchAll, iso, must, saveDraft, supabase, useDrafts, type CalEvent, type OnehourCheck } from "@core";
+import { changed, addDays, fetchAll, iso, must, saveDraft, supabase, useDrafts, type OnehourCheck } from "@core";
+import { fetchHolidays, type Holiday } from "@features/calendar";
 
 export const PARTS = [["word", "단어"], ["sentence", "문장"], ["speaking", "말하기"]] as const;
 export type Part = (typeof PARTS)[number][0];
@@ -16,18 +17,18 @@ export function onehourRate(rows: Pick<OnehourCheck, Part>[]) {
 
 /** 반 원아워. 최근 4주가 걸친 달을 통째로 받아 날짜별 체크와 월 완료율에 같이 쓴다 */
 export function useOnehour(classId: string, t: string) {
-  type Data = { checks: OnehourCheck[]; holidays: Pick<CalEvent, "start_date" | "end_date">[] };
+  type Data = { checks: OnehourCheck[]; holidays: Holiday[] };
   const from = monthStart(addDays(t, -28)), to = monthEnd(t);
   const qc = useQueryClient();
-  const key = ["class", classId, "onehour", from];
+  const key = ["class", classId, "onehour", from, to];
   const q = useQuery({
     queryKey: key,
     queryFn: async (): Promise<Data> => {
       const [checks, holidays] = await Promise.all([
         fetchAll<OnehourCheck>((a, b) => supabase.from("onehour_checks").select("*").eq("class_id", classId).gte("date", from).lte("date", to).order("date").order("student_id").range(a, b)),
-        supabase.from("calendar_events").select("start_date,end_date").eq("kind", "holiday").lte("start_date", to).gte("end_date", from),
+        fetchHolidays(from, to),
       ]);
-      return { checks, holidays: must(holidays) };
+      return { checks, holidays };
     },
   });
   const draft = useDrafts();
@@ -46,7 +47,7 @@ export function useOnehour(classId: string, t: string) {
       const cur = d.checks.find((c) => same(c, date, student_id)) ?? { class_id: classId, date, student_id, word: false, sentence: false, speaking: false };
       return { ...d, checks: [...d.checks.filter((c) => c !== cur), { ...cur, ...x }] };
     });
-    void qc.invalidateQueries({ queryKey: ["student", student_id] });
+    void changed.records([student_id]);
   });
   const rate = (sid: string, date: string) => onehourRate((q.data?.checks ?? []).filter((c) => c.student_id === sid && c.date.slice(0, 7) === date.slice(0, 7)));
   return { ...q, cell, save, rate };

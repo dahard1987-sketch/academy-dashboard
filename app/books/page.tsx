@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import { currentTermId } from "@core";
 import { TextbookBoard, type BookFilters } from "@features/textbooks";
 import { AppShell, STAFF } from "@apps/shell";
-import { useBase } from "@entities/class";
 
 export default function BooksPage() {
   return <Suspense><Inner /></Suspense>;
@@ -21,10 +20,5 @@ function Inner() {
     teacher: query.get("teacher") || undefined,
     title: query.get("title") || undefined,
   };
-  return <AppShell roles={STAFF} page="교재 사용 이력">{(me) => <Body key={me.user_id} filters={filters} me={me.user_id} />}</AppShell>;
-}
-
-function Body({ filters, me }: { filters: BookFilters; me: string }) {
-  const base = useBase();
-  return <TextbookBoard filters={filters} me={me} baseTeachers={base?.teachers ?? null} />;
+  return <AppShell roles={STAFF} page="교재 사용 이력">{(me) => <TextbookBoard key={me.user_id} filters={filters} me={me.user_id} />}</AppShell>;
 }

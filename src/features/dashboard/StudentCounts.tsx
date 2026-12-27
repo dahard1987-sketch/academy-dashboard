@@ -2,8 +2,8 @@
 import { useState } from "react";
 import clsx from "clsx";
 import { ClassLink } from "@entities/class";
-import { StudentLink } from "@entities/student";
-import type { ClassRow, Student, StudentStatus } from "@core";
+import { StudentLink, type StudentIndexRow } from "@entities/student";
+import type { ClassRow, StudentStatus } from "@core";
 
 const GROUPS: { label: string; has: (s: StudentStatus) => boolean }[] = [
   { label: "재원생", has: (s) => s !== "on_leave" }, { label: "신규", has: (s) => s === "new" }, { label: "반 이동", has: (s) => s === "moving" },
@@ -11,7 +11,7 @@ const GROUPS: { label: string; has: (s: StudentStatus) => boolean }[] = [
 ];
 
 /** 상태별 학생 수. 숫자를 누르면 그 학생들과 반이 아래에 펼쳐진다 */
-export function StudentCounts({ students, classOf, loading }: { students: Student[]; classOf: (id: string) => ClassRow | undefined; loading: boolean }) {
+export function StudentCounts({ students, classOf, loading }: { students: StudentIndexRow[]; classOf: (id: string) => ClassRow | undefined; loading: boolean }) {
   const [open, setOpen] = useState<string>();
   const group = GROUPS.find((g) => g.label === open);
   const rows = group && !loading ? students.filter((s) => group.has(s.status)).sort((a, b) => a.name_ko.localeCompare(b.name_ko, "ko")) : [];

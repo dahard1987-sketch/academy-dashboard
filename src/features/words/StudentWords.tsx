@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { currentTermId, mdLabel, to, passScore } from "@core";
+import { currentTermId, today, mdLabel, to, passScore } from "@core";
 import { LoadError, Skeleton, Badge, Table } from "@ui";
 import { fetchStudentWords } from "./api";
 import { LABEL, wordState, type WordState } from "./Status";
@@ -12,7 +12,7 @@ const BADGE: Record<Exclude<WordState, null>, "success" | "warning" | "destructi
 
 /** 학생 한 명의 단어시험. staff면 날짜를 눌러 반의 그 시험으로 간다 */
 export function StudentWords({ studentId, staff, since, limit }: { studentId: string; staff?: boolean; since?: string; limit?: number }) {
-  const q = useQuery({ queryKey: ["student", studentId, "words", currentTermId()], queryFn: () => fetchStudentWords(studentId) });
+  const q = useQuery({ queryKey: ["student", studentId, "words", currentTermId(), today()], queryFn: () => fetchStudentWords(studentId) });
   if (q.isPending) return <div className="p-5"><Skeleton /></div>;
   if (!q.data) return <LoadError onRetry={() => void q.refetch()} />;
   const rows = q.data.filter((x) => !since || x.test.date >= since).slice(0, limit);

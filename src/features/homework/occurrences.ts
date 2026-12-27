@@ -1,4 +1,5 @@
-import { DAY_LABEL, addDays, mdLabel, weekdayOf, DAYS_OF, type CalEvent, type ClassRow } from "@core";
+import { DAY_LABEL, addDays, mdLabel, weekdayOf, DAYS_OF, type ClassRow } from "@core";
+import { isHoliday, type Holiday } from "@features/calendar";
 
 export type HwRule = {
   id: number; class_id: string; title: string;
@@ -11,14 +12,13 @@ export type HwSlot = { class_id: string; weekday: number; courses: { name: strin
 /** 날짜 계산에 쓰는 자료. 선생님과 학생 화면이 같은 것을 넣어야 날짜가 같다 */
 export type HwContext = {
   days: Map<string, ClassRow["days"]>; slots: HwSlot[]; tests: { class_id: string; date: string }[];
-  holidays: Pick<CalEvent, "start_date" | "end_date">[];
+  holidays: Holiday[];
 };
 
 export const KIND_LABEL: Record<HwRule["kind"], string> = {
   weekday: "요일마다", course: "과목 수업일마다", word_test: "단어시험일마다", every_lesson: "매 수업마다", dates: "날짜 고르기",
 };
 
-export const isHoliday = (holidays: HwContext["holidays"], d: string) => holidays.some((e) => e.start_date <= d && d <= e.end_date);
 
 /** 규칙이 걸리는 날짜. 휴일에는 어떤 숙제도 걸리지 않는다 */
 function occurrences(r: HwRule, from: string, to: string, c: HwContext) {

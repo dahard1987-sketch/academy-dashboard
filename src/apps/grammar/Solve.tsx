@@ -1,9 +1,8 @@
 "use client";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useQueryClient } from "@tanstack/react-query";
 import { Check, RotateCcw, Send, X } from "lucide-react";
-import { homeOf, type Profile } from "@core";
+import { changed, homeOf, type Profile } from "@core";
 import { LoadError, Skeleton, Admonition, Button, buttonClass } from "@ui";
 import { submitAttempt, useAssignment } from "@features/learning";
 import { useActivity } from "./registry";
@@ -29,7 +28,6 @@ export function Solve({ assignmentId, me }: { assignmentId: number; me: Profile 
 }
 
 function Attempt({ A, config, store, assignment, home }: { A: AnyActivity; config: Config; store: string; assignment: number; home: string }) {
-  const qc = useQueryClient();
   const [s, setS] = useState<Saved>(() => load(store));
   const [sent, setSent] = useState<{ passed: boolean } | null>(null);
   const [err, setErr] = useState<string>();
@@ -43,7 +41,7 @@ function Attempt({ A, config, store, assignment, home }: { A: AnyActivity; confi
       const row = await submitAttempt(s.id, assignment, r.score, r.maxScore, r.payload);
       try { localStorage.removeItem(store); } catch { /* 지우지 못해도 제출은 됐다 */ }
       setSent({ passed: row.passed });
-      void qc.invalidateQueries({ queryKey: ["student"] });
+      void changed.records();
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
     setBusy(false);
   };

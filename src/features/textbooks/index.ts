@@ -1,2 +1,2 @@
 export { TextbookBoard } from "./TextbookBoard";
-export { listBookTitles, type BookFilters } from "./api";
+export { useBookTitles, type BookFilters } from "./api";

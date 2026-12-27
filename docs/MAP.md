@@ -10,7 +10,8 @@
 | `date.ts` | `iso` `parseISO` `addDays` `today` `mdLabel` `startOfWeek` `hhmm` `toMin` `fmtMin` `useNowMin` `DAY_LABEL` |
 | `links.ts` | `to.student/class/teacher/room/course/term/day/bell/books`, `peekParam`, `parsePeek` |
 | `term.ts` | 학기(봄 3-5, 여름 6-8, 가을 9-11, 겨울 12-2, 서울 날짜) `termIdOf` `termRange`(끝 제외) `termName` `currentTermId` `termShift` `overlapsTerm`. DB `private.term_id_of`와 같은 규칙 |
-| `query.tsx` | `queryClient`, `QueryProvider`(ThemeProvider 안), 옛 `useQuery` 래퍼 |
+| `query.tsx` | `queryClient`, `QueryProvider`(ThemeProvider 안) |
+| `changed.ts` | `changed.roster()` `.attendance()` `.timetable()` 등. 저장한 뒤 어떤 조회를 다시 읽을지 한 곳에 모은 표 |
 | `drafts.ts` | `saveDraft`(바로 보냄, 실패하면 남김) `holdDraft`(보관만) `getDraft` `draftKeys` `dropDraft` `dropDrafts` `useDrafts` |
 | `formDraft.ts` | `useFormDraft` 저장 버튼이 있는 추가 폼. 탭을 옮겨도 입력 유지, 보내는 동안 잠금 |
 | `insertOnce.ts` | `insertOnce` 추가를 한 번만 남긴다(응답 유실, 자동 재전송 대조) |
@@ -50,7 +51,10 @@
 
 ## 함께 쓰는 자료
 - `src/core/model.ts`: 행 타입(`ClassRow` `Student` `CalEvent` 등)과 표시 규칙(`STATUS_LABEL` `DAYS_OF` `passScore`)
-- `useBase(term)` `useBaseFor(classId)`(`@entities/class`): 그 학기 반, 선생님, 교실
+- `useBase(term)` `useBaseFor(classId)`(`@entities/class`): 그 학기 반, 선생님, 교실. 실패는 `AppShell`이 `useBaseRetry`로 알린다. 모든 학기의 반 이름은 `useAllClasses`
+- 반 명단 `useRoster(ids)` `useClassStudents(id)`(`@entities/class`), 학생 이름 목록 `useStudentIndex`, 한 학생이 듣는 반 `useStudentClasses` `fetchStudentClasses`(`@entities/student`)
+- 시간표 `useSlots(term)` `useClassSlots(ids)`(`@features/timetable`), 일정 `useEvents(from, to)`와 휴일 `fetchHolidays` `isHoliday`(`@features/calendar`), 단어 교재 `useBooks`(`@features/vocab`)
+- 같은 표를 새로 조회하기 전에 위에 있는지 본다. 저장한 뒤 다른 화면 갱신은 `changed.*`
 
 ## 새 모듈
 | 모듈 | 테이블 | 라우트 | 비고 |

@@ -1,9 +1,9 @@
 "use client";
 import { useCallback, useState } from "react";
 import Link from "next/link";
-import { to } from "@core";
+import { changed, to } from "@core";
 import { LoadError } from "@ui";
-import { staffProgress, startRun, useInvalidateVocab, useSet, type Dir, type Mode, type Result, type Run } from "@features/vocab";
+import { staffProgress, startRun, useSet, type Dir, type Mode, type Result, type Run } from "@features/vocab";
 import { shuffle } from "./engine";
 import { fullUnique, rangeIndex } from "./senses";
 import { SetView } from "./SetView";
@@ -15,7 +15,7 @@ type View = { kind: "set" } | { kind: "study"; run: Run } | { kind: "done"; resu
 /** 단어 학습: 세트 화면 → 풀이 → 완료. 교직원(staff)도 학생처럼 진도가 쌓이고, 리셋과 통과를 쓸 수 있다 */
 export function Learn({ test, student, staff }: { test: number; student: string; staff?: boolean }) {
   const q = useSet(test, student);
-  const refresh = useInvalidateVocab();
+  const refresh = () => changed.records();
   const [view, setView] = useState<View>({ kind: "set" });
   const [error, setError] = useState<string | null>(null);
   const back = useCallback(() => { void refresh(); setView({ kind: "set" }); }, [refresh]);

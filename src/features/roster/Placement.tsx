@@ -2,16 +2,16 @@
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { termName, type ClassRow } from "@core";
-import { ClassLink } from "@entities/class";
+import { ClassLink, type RosterRow } from "@entities/class";
 import { StudentLink } from "@entities/student";
 import { Badge, Button, Card, CardHeader, Select } from "@ui";
-import { useRosterActions, type RosterRow } from "./api";
+import { rosterActions } from "./api";
 
 type Props = { term: string; prevTerm: string; classes: ClassRow[]; prevClasses: ClassRow[]; prev: RosterRow[]; cur: RosterRow[]; onMsg: (m: string, ok: boolean) => void };
 
 /** 새 학기 편성: 지난 학기 반별로 아직 안 넣은 학생. 이어가기(이어진 반) 또는 반 고르기 */
 export function Placement({ term, prevTerm, classes, prevClasses, prev, cur, onMsg }: Props) {
-  const act = useRosterActions();
+  const act = rosterActions;
   const [busy, setBusy] = useState<string>();
   const byId = new Map(classes.map((c) => [c.id, c]));
   // 담임 행은 새 학기 담임 행이 있으면, 아닌 행은 이어진 반에 있거나 새 학기 비담임 행 수가 지난 학기만큼이면 편성된 것으로 본다

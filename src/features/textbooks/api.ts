@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import {
   fetchAll, insertOnce, kstDate, supabase, termRange,
   type InsertResult, type Sent, type Tables,
@@ -7,20 +8,12 @@ type Use = Tables<"textbook_uses">;
 export type TextbookUse = Use & { kind: "개인" | "반" };
 export type TextbookInput = Pick<Use, "title" | "class_id" | "historical_class_name" | "student_id" | "teacher_id" | "start_date" | "end_date" | "note" | "vocab_book_id">;
 export type BookFilters = { term: string; class?: string; student?: string; teacher?: string; title?: string };
-export type BookClass = Pick<Tables<"classes">, "id" | "name" | "term_id">;
-export type BookStudent = Pick<Tables<"students">, "id" | "name_ko" | "name_en">;
-export type BookTeacher = Pick<Tables<"teachers">, "id" | "name">;
 type Enrollment = Pick<Tables<"enrollment_history">, "class_id" | "started_at" | "ended_at"> & { classes: { term_id: string } };
 type Period = { firstDay: string; end: number };
 
-export const bookKeys = {
-  uses: ["textbooks", "uses"] as const,
-  titles: ["textbooks", "titles"] as const,
-  classes: ["textbooks", "classes"] as const,
-  students: ["textbooks", "students"] as const,
-  teachers: ["textbooks", "teachers"] as const,
-  vocab: ["textbooks", "vocab"] as const,
-};
+export const bookKeys = { uses: ["textbooks", "uses"] as const, titles: ["textbooks", "titles"] as const };
+/** 지금까지 쓴 교재 제목(이력의 제목 추천, 검색) */
+export const useBookTitles = (enabled = true) => useQuery({ queryKey: bookKeys.titles, queryFn: listBookTitles, enabled, staleTime: 5 * 60_000 });
 
 const midnight = (date: string) => Date.parse(`${date}T00:00:00+09:00`);
 
@@ -82,23 +75,7 @@ export async function listTextbookUses(filters: BookFilters): Promise<TextbookUs
     .map((row) => ({ ...row, kind: row.student_id ? "개인" : "반" }));
 }
 
-export const listBookClasses = () => fetchAll<BookClass>((from, to) => supabase.from("classes")
-  .select("id,name,term_id").order("name").order("id").range(from, to));
-
-export const listBookStudents = () => fetchAll<BookStudent>((from, to) => supabase.from("students")
-  .select("id,name_ko,name_en").order("name_ko").order("name_en").order("id").range(from, to));
-
-export const listBookTeachers = () => fetchAll<BookTeacher>((from, to) => supabase.from("teachers")
-  .select("id,name").order("name").order("id").range(from, to));
-
-/** 단어장(단어 학습, 단어시험지와 같은 교재) */
-export const listVocabBooks = async () => {
-  const { data, error } = await supabase.from("vocab_books").select("id,title").order("sort");
-  if (error) throw new Error(error.message);
-  return data;
-};
-
-export async function listBookTitles() {
+async function listBookTitles() {
   const rows = await fetchAll<Pick<Use, "title">>((from, to) => supabase.from("textbook_uses")
     .select("title").order("id").range(from, to));
   return [...new Set(rows.map(({ title }) => title.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));

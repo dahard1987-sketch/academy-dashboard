@@ -1,6 +1,5 @@
 "use client";
-import { useQueryClient } from "@tanstack/react-query";
-import { saveDraft, useDrafts, STATUS_LABEL, StudentStatus } from "@core";
+import { changed, saveDraft, useDrafts, STATUS_LABEL, StudentStatus } from "@core";
 import { StudentLink, setStudentStatus } from "@entities/student";
 import { useClassCredits } from "@features/credits";
 import { SaveFailed, Badge, EmptyState, Select } from "@ui";
@@ -10,16 +9,15 @@ const TONE: Record<StudentStatus, "default" | "success" | "warning" | "destructi
   active: "default", new: "success", moving: "brand", leaving: "destructive", on_leave: "warning",
 };
 
-export function StudentsTab({ cls, students, reload }: TabProps & { reload: () => Promise<void> }) {
-  const qc = useQueryClient();
+export function StudentsTab({ cls, students }: TabProps) {
   const credits = useClassCredits(cls.id, students.map((s) => s.id));
   const draft = useDrafts();
   const key = (id: string) => `status|${id}`;
   const setStatus = (id: string, change: { status?: StudentStatus }) => saveDraft(key(id), change, async (p) => {
     const error = p.status && await setStudentStatus(id, p.status);
-    if (!error) await reload();
+    if (!error) await changed.roster(); // 새 값이 온 뒤에 입력을 지운다
     return error;
-  }, () => void qc.invalidateQueries({ queryKey: ["student", id] }));
+  }, () => undefined);
 
   if (students.length === 0) return <div className="p-6"><EmptyState title="학생 없음" /></div>;
   return (

@@ -1,23 +1,32 @@
 import { useQuery } from "@tanstack/react-query";
-import { currentTermId, supabase, type Attendance, type CreditEvent, type ReadingLog, type Student } from "@core";
+import { currentTermId, fetchAll, must, supabase, type Attendance, type ClassRow, type CreditEvent, type ReadingLog, type Student } from "@core";
 
-export type ClassRef = { id: string; name: string };
 type Named = { classes: { name: string } | null };
 
 /** 학생 하나에 딸린 모든 조회는 ["student", id, …]. 저장한 쪽에서 ["student", id]를 무효화하면 함께 갱신된다 */
 const key = (id: string, part: string) => ["student", id, part] as const;
-const must = (r: { data: unknown; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data; };
+
+/** 학생이 그 학기에 듣는 반(기본 지금 학기). 학부모도 이 조회로 자녀 한 명의 반만 본다 */
+export type StudentClass = Pick<ClassRow, "id" | "name" | "days">;
+export async function fetchStudentClasses(id: string, term = currentTermId()) {
+  const rows = must<{ classes: StudentClass | null }[]>(await supabase.from("enrollments").select("classes!inner(id,name,days,term_id)").eq("student_id", id).eq("classes.term_id", term));
+  return rows.flatMap((r) => r.classes ?? []);
+}
+export const useStudentClasses = (id: string) => useQuery({ queryKey: [...key(id, "classes"), currentTermId()], queryFn: () => fetchStudentClasses(id) });
 
 export const useStudent = (id: string) => useQuery({
-  queryKey: key(id, "card"), enabled: !!id,
+  queryKey: [...key(id, "card"), currentTermId()], enabled: !!id,
   queryFn: async () => {
-    const [s, e] = await Promise.all([
-      supabase.from("students").select("*").eq("id", id).maybeSingle(),
-      supabase.from("enrollments").select("classes!inner(id,name,term_id)").eq("student_id", id).eq("classes.term_id", currentTermId()),
-    ]);
-    const student = must(s) as Student | null;
-    return student && { student, classes: (must(e) as { classes: ClassRef | null }[]).map((x) => x.classes).filter((c): c is ClassRef => !!c) };
+    const [s, classes] = await Promise.all([supabase.from("students").select("*").eq("id", id).maybeSingle(), fetchStudentClasses(id)]);
+    const student = must<Student | null>(s);
+    return student && { student, classes };
   },
+});
+
+/** 로그인한 학생 본인 또는 학부모의 자녀(볼 수 있는 학생만 온다) */
+export const useMyStudents = (user: string) => useQuery({
+  queryKey: ["student", "mine", user],
+  queryFn: async () => must<Student[]>(await supabase.from("students").select("*").order("id")),
 });
 
 export const useAttendance = (id: string) => useQuery({
@@ -45,19 +54,19 @@ export const useReading = (id: string) => useQuery({
 
 /** 학기별 수강 반 이력(최근부터). 끝은 반 학기 끝을 넘지 않는다 */
 export type ClassStint = { id: number; class_id: string; name: string; term_id: string; started_at: string; ended_at: string | null };
+type HistoryRow = Omit<ClassStint, "name" | "term_id"> & { classes: { name: string; term_id: string } | null };
 export const useClassHistory = (id: string) => useQuery({
   queryKey: key(id, "class-history"),
   queryFn: async () => {
-    const rows = must(await supabase.from("enrollment_history").select("id,class_id,started_at,ended_at,classes(name,term_id)")
-      .eq("student_id", id).order("started_at", { ascending: false }).order("id", { ascending: false })) as
-      { id: number; class_id: string; started_at: string; ended_at: string | null; classes: { name: string; term_id: string } | null }[];
+    const rows = must<HistoryRow[]>(await supabase.from("enrollment_history").select("id,class_id,started_at,ended_at,classes(name,term_id)")
+      .eq("student_id", id).order("started_at", { ascending: false }).order("id", { ascending: false }));
     return rows.map(({ classes, ...r }): ClassStint => ({ ...r, name: classes?.name ?? r.class_id, term_id: classes?.term_id ?? "" }));
   },
 });
 
-/** 검색용 학생 목록(이름만). 한 번 받아 둔다 */
-export type StudentIndexRow = { id: string; name_ko: string; name_en: string | null; status: Student["status"] };
-export const useStudentIndex = (enabled = true) => useQuery({
-  queryKey: ["student-index"], enabled, staleTime: 5 * 60_000,
-  queryFn: async () => must(await supabase.from("students").select("id,name_ko,name_en,status").order("name_ko").order("id")) as StudentIndexRow[],
+/** 모든 학생의 이름과 상태. 검색, 교재, 원장 홈이 함께 쓴다 */
+export type StudentIndexRow = Pick<Student, "id" | "name_ko" | "name_en" | "status">;
+export const useStudentIndex = (staleTime = 5 * 60_000) => useQuery({
+  queryKey: ["student-index"], staleTime,
+  queryFn: () => fetchAll<StudentIndexRow>((a, b) => supabase.from("students").select("id,name_ko,name_en,status").order("name_ko").order("name_en").order("id").range(a, b)),
 });

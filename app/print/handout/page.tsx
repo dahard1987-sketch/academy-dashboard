@@ -1,16 +1,14 @@
 "use client";
-import { to, useProfile, LessonItem, addDays, today, useQuery } from "@core";
+import { to, useProfile, today } from "@core";
+import { LoadError } from "@ui";
 import "./handout.css";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { OxSheet } from "@features/homework";
-import { listLessonDates, listLessonsInRange } from "@features/lessons";
-import { listHandoutSlots } from "@features/timetable";
-import { listWordTestsInRange } from "@features/words";
-import { listHandoutEvents, listHandoutEnrollments } from "@features/dashboard";
-import { useBaseFor } from "@entities/class";
-import { HSlot, Handout, buildHandout, buildTracker, monthRange, HandoutDoc, monthText, TStudent, TrackerDoc } from "@features/handout";
+import { useLessonMonths } from "@features/lessons";
+import { useBaseFor, useBaseRetry } from "@entities/class";
+import { buildTracker, HandoutDoc, monthText, TrackerDoc, useHandout } from "@features/handout";
 
 export default function HandoutPage() {
   return <Suspense><HandoutGate /></Suspense>;
@@ -38,43 +36,9 @@ function HandoutView() {
   const docParam = params.get("doc");
   const kind = docParam === "tracker" || docParam === "ox" ? docParam : "handout";
   const cls = base?.classes.find((c) => c.id === classId);
-  const [stamp, setStamp] = useState(() => new Date());
-
-  const months = useQuery<string[]>(async () => {
-    const { data, error } = await listLessonDates(classId);
-    const set = new Set((data ?? []).map((r) => monthOf(r.date as string)));
-    set.add(monthOf(today()));
-    return { data: [...set].sort(), error };
-  }, [classId]);
-
-  const doc = useQuery<{ h: Handout; students: TStudent[]; items: LessonItem[] }>(async () => {
-    const b = base;
-    const c = b?.classes.find((x) => x.id === classId);
-    if (!b || !c) return { data: null, error: null };
-    const { from, to } = monthRange(month);
-    const [sl, it, wt, ev, en, prev] = await Promise.all([
-      listHandoutSlots(c.id),
-      listLessonsInRange(c.id, from, to),
-      listWordTestsInRange(c.id, from, to),
-      listHandoutEvents(from, addDays(to, 21)),
-      listHandoutEnrollments(c.id),
-      listLessonsInRange(c.id, addDays(from, -35), addDays(from, -1)),
-    ]);
-    const err = sl.error ?? it.error ?? wt.error ?? ev.error ?? en.error ?? prev.error;
-    if (err) return { data: null, error: err };
-    const slots: HSlot[] = (sl.data ?? []).map((s) => {
-      const r = s as unknown as { weekday: number; start_time: string; end_time: string; teacher_id: string | null; room_id: string | null; courses: { name: string; textbook: string | null } | null };
-      return { weekday: r.weekday, start: r.start_time.slice(0, 5), end: r.end_time.slice(0, 5), course: r.courses?.name ?? "", textbook: r.courses?.textbook ?? null, teacher_id: r.teacher_id, room_id: r.room_id };
-    });
-    setStamp(new Date());
-    // 트래커 명단: 재원·신규·반 이동 학생 (퇴원 예정·휴원 제외)
-    const students = (en.data ?? [])
-      .map((r) => (r as unknown as { students: TStudent & { status: string } | null }).students)
-      .filter((x): x is TStudent & { status: string } => !!x && !["leaving", "on_leave"].includes(x.status))
-      .sort((a, b) => (a.name_en ?? a.name_ko).localeCompare(b.name_en ?? b.name_ko));
-    const h = buildHandout({ cls: c, month, slots, items: it.data ?? [], tests: wt.data ?? [], events: ev.data ?? [], teachers: b.teachers, carry: prev.data ?? [] });
-    return { data: { h, students, items: it.data ?? [] }, error: null };
-  }, [base, classId, month]);
+  const months = useLessonMonths(classId);
+  const doc = useHandout(cls, base?.teachers, month);
+  const baseRetry = useBaseRetry();
 
   useEffect(() => {
     if (cls) document.title = `${cls.name} ${monthText(month)}${kind === "tracker" ? " Tracker" : kind === "ox" ? " 숙제 체크" : ""}`;
@@ -91,7 +55,7 @@ function HandoutView() {
           {base?.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
         <select aria-label="월" value={month} onChange={(e) => go(classId, e.target.value)}>
-          {[...new Set([...(months.data ?? []), month])].sort().map((m) => <option key={m} value={m}>{m.slice(0, 4)}년 {monthText(m)}</option>)}
+          {[...new Set([...(months.data ?? []), monthOf(today()), month])].sort().map((m) => <option key={m} value={m}>{m.slice(0, 4)}년 {monthText(m)}</option>)}
         </select>
         <select aria-label="문서" value={kind} onChange={(e) => go(classId, month, e.target.value === "tracker" || e.target.value === "ox" ? e.target.value : "handout")}>
           <option value="handout">유인물</option>
@@ -99,10 +63,11 @@ function HandoutView() {
           <option value="ox">숙제 OX</option>
         </select>
         <button onClick={doc.reload} disabled={!cls}>다시 생성</button>
-        <span className="msg">{doc.loading ? "생성 중…" : doc.error ? `실패: ${doc.error}` : `${stamp.getHours()}:${String(stamp.getMinutes()).padStart(2, "0")} 생성`}</span>
+        <span className="msg">{doc.busy ? "생성 중…" : doc.error ? `실패: ${doc.error.message}` : `${doc.at.getHours()}:${String(doc.at.getMinutes()).padStart(2, "0")} 생성`}</span>
         <span className="sp" />
         <button className="primary" onClick={() => window.print()} disabled={!doc.data}>PDF 저장</button>
       </div>
+      {baseRetry && <LoadError onRetry={baseRetry} />}
       <div className="ho-scroll">
         {kind !== "handout" && <style>{"@page{size:A4 landscape;margin:0}"}</style>}
         {doc.data && (kind === "tracker"

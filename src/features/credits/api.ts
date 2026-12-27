@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase, type CreditEvent, type CreditReason } from "@core";
+import { changed, supabase, type CreditEvent, type CreditReason } from "@core";
 
 /** 지급 한 번. created_at을 처음에 정해 두고 다시 시도할 때 이미 들어갔는지 대조한다 */
 export type Grant = { ids: string[]; points: number; reason_id: number | null; note: string; created_at: string; unsure?: boolean };
@@ -54,7 +54,7 @@ export function useReasons(classId: string) {
 export function useCreditActions(classId: string, me: string) {
   const qc = useQueryClient();
   const refresh = (ids: string[]) => {
-    for (const id of ids) void qc.invalidateQueries({ queryKey: ["student", id] });
+    void changed.records(ids);
     return qc.invalidateQueries({ queryKey: creditKeys.events(classId) });
   };
 

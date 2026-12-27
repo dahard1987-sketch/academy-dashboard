@@ -1,5 +1,5 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchAll, must, supabase, type Tables } from "@core";
+import { useQuery } from "@tanstack/react-query";
+import { changed, fetchAll, must, supabase, type Tables } from "@core";
 import type { Seg, Sheet, Word } from "./engine";
 
 export type SheetRow = Pick<Tables<"word_test_sheets">, "id" | "code" | "kind" | "book_id" | "day_from" | "day_to" | "created_at"> & { sheet: Sheet };
@@ -66,12 +66,11 @@ export const useBookWords = (bookId: number | null) => useQuery({
 
 /** 만든 시험지 저장. 실패하면 이유 글자 */
 export function useSaveSheet(testId: number) {
-  const qc = useQueryClient();
   return async (kind: "class" | "retest", bookId: number, s: Sheet) => {
     const { error } = await supabase.from("word_test_sheets").insert({
       test_id: testId, code: s.code, kind, book_id: bookId, day_from: s.exam.from, day_to: s.exam.to, sheet: s as never,
     });
-    void qc.invalidateQueries({ queryKey: sheetKeys.ctx(testId) });
+    void changed.sheets(testId);
     return error ? (error.code === "23505" ? "같은 코드가 이미 있음" : error.message) : null;
   };
 }

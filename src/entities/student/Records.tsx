@@ -4,7 +4,7 @@ import clsx from "clsx";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { kstDate, mdLabel, to, today, type ClassTab, ATT_LABEL } from "@core";
 import { LoadError, Skeleton, Badge } from "@ui";
-import { creditLabel, useAttendance, useCredits, useReading, type ClassRef } from "./api";
+import { creditLabel, useAttendance, useCredits, useReading, type StudentClass } from "./api";
 
 /** 조회 중, 실패, 없음을 구분하는 목록 틀 */
 function List<T>({ q, empty, limit, children }: { q: UseQueryResult<T[]>; empty: string; limit?: number; children: (row: T) => React.ReactNode }) {
@@ -48,7 +48,7 @@ export function CreditList({ id, staff }: { id: string; staff?: boolean }) {
   );
 }
 
-export function ReadingList({ id, classes }: { id: string; classes: ClassRef[] }) {
+export function ReadingList({ id, classes }: { id: string; classes: Pick<StudentClass, "id" | "name">[] }) {
   const q = useReading(id);
   return (
     <List q={q} empty="기록 없음">

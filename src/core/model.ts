@@ -42,7 +42,6 @@ export const DAYS_OF: Record<ClassRow["days"], number[]> = { MWF: [1, 3, 5], TTH
 export const STATUS_LABEL: Record<StudentStatus, string> = { active: "재원", new: "신규", moving: "반 이동", leaving: "퇴원 예정", on_leave: "휴원" };
 export const ATT_LABEL: Record<Attendance["status"], string> = { present: "출석", late: "지각", early_leave: "조퇴", absent: "결석" };
 export const HW_LABEL: Record<HomeworkRecord["completion"], string> = { done: "완료", partial: "일부", none: "안 함" };
-export const RETEST_LABEL = { pass: "통과", fail: "미통과", unable: "잔류불가" } as const;
 export const studentName = (s: Pick<Student, "name_ko" | "name_en">) => (s.name_en ? `${s.name_ko} (${s.name_en})` : s.name_ko);
 
 

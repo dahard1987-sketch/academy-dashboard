@@ -2,26 +2,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
-import { useQuery } from "@tanstack/react-query";
 import { GraduationCap, Printer } from "lucide-react";
-import { addDays, mdLabel, supabase, to, today, useProfile } from "@core";
+import { mdLabel, to, today, useProfile } from "@core";
 import { Badge, Chip, EmptyState, Table, LoadError } from "@ui";
 import { ClassLink } from "@entities/class";
+import { useUpcoming, type Upcoming } from "./api";
 
-export type Upcoming = {
-  test_id: number; class_id: string; class_name: string; date: string; range: string | null; mine: boolean;
-  book_id: number | null; book_title: string | null; day_from: number | null; day_to: number | null; days: number; cards: number;
-  students: number; started: number; done: number; known: number; sheets: number;
-};
-const PAST = 7, AHEAD = 28;
-const useUpcoming = () => useQuery({
-  queryKey: ["vocab", "upcoming", today()],
-  queryFn: async () => {
-    const { data, error } = await supabase.rpc("vocab_upcoming" as never, { p_from: addDays(today(), -PAST), p_to: addDays(today(), AHEAD) } as never);
-    if (error) throw new Error(error.message);
-    return (data ?? []) as Upcoming[];
-  },
-});
 const dd = (n: number) => String(n).padStart(2, "0");
 const dayText = (u: Upcoming) => (u.day_from == null ? "" : u.day_from === u.day_to ? `Day ${dd(u.day_from)}` : `Day ${dd(u.day_from)}-${dd(u.day_to!)}`);
 const dLeft = (date: string) => Math.round((Date.parse(date) - Date.parse(today())) / 864e5);

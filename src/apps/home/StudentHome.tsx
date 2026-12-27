@@ -1,23 +1,22 @@
 "use client";
 import { useEffect, useState } from "react";
 import { DayStrip, LoadError, WeekGrid, Skeleton, Card, CardHeader, Chip, PageContainer, PageHeader, PageSection } from "@ui";
-import { EventRows } from "@features/calendar";
-import { listHomeStudents, listHomeEnrollments, listHomeEvents } from "@features/dashboard";
-import { listClassSlots } from "@features/timetable";
-import { CalEvent, ClassRow, Slot, Student, addDays, mdLabel, today, useQuery, weekdayOf, useNowMin, type Profile, currentTermId } from "@core";
+import { EventRows, useEvents } from "@features/calendar";
+import { useClassSlots, type Slot } from "@features/timetable";
+import { ClassRow, Student, addDays, today, weekdayOf, useNowMin, type Profile } from "@core";
 import { useBase } from "@entities/class";
-import { AttendanceList, CreditList, useCredits, useReading } from "@entities/student";
+import { AttendanceList, CreditList, useCredits, useMyStudents, useReading, useStudentClasses } from "@entities/student";
 import { StudentHomework } from "@features/homework";
 import { useOnehourRate } from "@features/onehour";
 import { readingStat } from "@features/reading";
 import { StudentWords } from "@features/words";
 
 export function StudentHome({ me }: { me: Profile }) {
-  const kids = useQuery<Student[]>(() => listHomeStudents(), [me.user_id]);
+  const kids = useMyStudents(me.user_id);
   const [sid, setSid] = useState<string>();
   useEffect(() => { if (kids.data?.length && !sid) setSid(kids.data[0].id); }, [kids.data, sid]);
-  if (kids.loading) return <div className="p-6"><Skeleton rows={6} /></div>;
-  if (kids.error) return <LoadError onRetry={() => void kids.reload()} />;
+  if (kids.isPending) return <div className="p-6"><Skeleton rows={6} /></div>;
+  if (kids.isError && !kids.data) return <LoadError onRetry={() => void kids.refetch()} />;
   if (!kids.data?.length) return <PageContainer><PageSection><p className="text-sm text-foreground-lighter">연결된 학생 없음</p></PageSection></PageContainer>;
   const s = kids.data.find((k) => k.id === sid) ?? kids.data[0];
   return (
@@ -36,19 +35,19 @@ function Detail({ s, solve }: { s: Student; solve: boolean }) {
   const base = useBase();
   const nowMin = useNowMin();
   const t = today();
-  const enr = useQuery<{ class_id: string }[]>(() => listHomeEnrollments(s.id, currentTermId()), [s.id, currentTermId()]);
-  const cids = (enr.data ?? []).map((e) => e.class_id);
-  const slots = useQuery<Slot[]>(() => listClassSlots(cids), [cids.join()]);
+  const enr = useStudentClasses(s.id);
+  const cids = (enr.data ?? []).map((c) => c.id);
+  const slots = useClassSlots(cids);
   const credits = useCredits(s.id);
   const reading = useReading(s.id);
   const onehour = useOnehourRate(s.id, t);
-  const events = useQuery<CalEvent[]>(() => listHomeEvents(t, addDays(t, 21)), [t]);
+  const events = useEvents(t, addDays(t, 21));
 
   const classById = new Map((base?.classes ?? []).map((c) => [c.id, c] as [string, ClassRow]));
   const label = (x: Slot) => ({ title: x.courses?.name ?? classById.get(x.class_id)?.name ?? "", sub: [classById.get(x.class_id)?.name, x.room_id].filter(Boolean).join(" · "), colorKey: x.courses?.name ?? x.class_id });
   const mySlots = slots.data ?? [];
-  const slotsLoading = enr.loading || slots.loading;
-  const slotsFailed = enr.error || slots.error ? <LoadError onRetry={() => { void enr.reload(); void slots.reload(); }} /> : null;
+  const slotsLoading = enr.isPending || slots.isLoading;
+  const slotsFailed = enr.error || slots.error ? <LoadError onRetry={() => { void enr.refetch(); if (cids.length) void slots.refetch(); }} /> : null;
   const wd = weekdayOf(t);
   const days = [...new Set(mySlots.map((x) => x.weekday))].sort();
   const balance = (credits.data ?? []).reduce((a, c) => a + c.points, 0);
@@ -100,7 +99,7 @@ function Detail({ s, solve }: { s: Student; solve: boolean }) {
 
       <PageSection title="학원 일정">
         <Card>
-          {events.error ? <LoadError onRetry={() => void events.reload()} /> : <EventRows events={events.data ?? []} max={10} loading={events.loading} />}
+          {events.error ? <LoadError onRetry={() => void events.refetch()} /> : <EventRows events={events.data ?? []} max={10} loading={events.isPending} />}
         </Card>
       </PageSection>
     </PageContainer>

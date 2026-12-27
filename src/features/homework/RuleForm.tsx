@@ -2,8 +2,9 @@
 import { useState } from "react";
 import { DAY_LABEL, mdLabel, today, useFormDraft, type InsertResult, type Sent } from "@core";
 import { Badge, Button, Chip, Field, Input } from "@ui";
+import { isHoliday } from "@features/calendar";
 import type { RuleInput } from "./api";
-import { KIND_LABEL, isHoliday, type HwContext, type HwRule } from "./occurrences";
+import { KIND_LABEL, type HwContext, type HwRule } from "./occurrences";
 
 export const ruleKey = (classId: string) => `rule-new|${classId}`;
 const FIELD = "h-[30px] text-sm";

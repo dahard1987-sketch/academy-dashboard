@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { must, supabase, type Tables } from "@core";
+import { changed, must, supabase, type Tables } from "@core";
 
 export type Assignment = Tables<"learning_assignments">;
 export type Attempt = Pick<Tables<"learning_attempts">, "id" | "score" | "max_score" | "passed" | "submitted_at">;
@@ -37,7 +37,7 @@ export const useAssignment = (id: number) => useQuery({
 
 export function useAssignmentActions(classId: string) {
   const qc = useQueryClient();
-  const done = (e: { message: string } | null) => { void qc.invalidateQueries({ queryKey: learnKeys.class(classId) }); void qc.invalidateQueries({ queryKey: ["student"] }); return e?.message; };
+  const done = (e: { message: string } | null) => { void qc.invalidateQueries({ queryKey: learnKeys.class(classId) }); void changed.records(); return e?.message; };
   return {
     create: async (a: NewAssignment) => done((await supabase.from("learning_assignments").insert(a)).error),
     remove: async (id: number) => done((await supabase.from("learning_assignments").delete().eq("id", id)).error),

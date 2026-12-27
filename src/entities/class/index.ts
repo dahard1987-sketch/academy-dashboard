@@ -1,10 +1,10 @@
 // 반(class) 엔터티 공개 API
 export { ClassPeek } from "./ClassPeek";
 export { ClassLink } from "./Link";
-export { useClassPeek, classKeys, type ClassPeekData } from "./api";
+export { useClassPeek, type ClassPeekData } from "./api";
 export { TermPicker } from "./TermPicker";
-export { useTerms, termKeys, pickableTerms, createNextTerm, type Term } from "./api";
+export { useTerms, pickableTerms, createNextTerm, type Term } from "./api";
 export { ClassTermNav } from "./TermNav";
-export { fetchClassStudents } from "./api";
+export { useRoster, useClassStudents, type RosterRow } from "./roster";
 export { groupClasses } from "./groups";
-export { useBase, useBaseFor, dropBase } from "./base";
+export { useBase, useBaseFor, useAllClasses, useBaseRetry, type ClassName } from "./base";

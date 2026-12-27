@@ -1,8 +1,10 @@
 // 종 화면 데이터. 설정은 bell_save(리비전 비교)로만 저장한다. 기기 통신은 Edge Function bell-sync가 따로 한다.
+import { useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { currentTermId, supabase, type Tables } from "@core";
+import { must, supabase, type Tables } from "@core";
+import { useBase } from "@entities/class";
+import { useSlots } from "@features/timetable";
 import type { BellConfig } from "./types.ts";
-import type { Slot } from "./timetable.ts";
 import { STATE_EVERY } from "./sync.ts";
 
 export type Device = Pick<Tables<"bell_devices">, "id" | "created_at" | "seen_at"> & { state: DeviceState | null; active: boolean };
@@ -17,28 +19,17 @@ export const EMPTY: BellConfig = {
 };
 // 기기가 바뀐 게 없어도 STATE_EVERY(60초)마다 상태를 쓰므로, 그 두 배 반이 지나도 소식이 없을 때만 끊김으로 본다
 export const ONLINE_MS = STATE_EVERY * 2.5;
-export const bellKeys = { all: ["bell"] as const, live: ["bell", "live"] as const };
-
-const ok = <T>(r: { data: T; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data; };
+export const bellKeys = { config: ["bell", "config"] as const, live: ["bell", "live"] as const };
 
 export async function fetchConfig() {
-  const row = ok(await supabase.from("bell_config").select("revision, data").eq("id", 1).maybeSingle());
-  return { revision: row?.revision ?? 0, config: (row?.data as unknown as BellConfig) ?? EMPTY };
+  const row = must<{ revision: number; data: unknown } | null>(await supabase.from("bell_config").select("revision, data").eq("id", 1).maybeSingle());
+  return { revision: row?.revision ?? 0, config: (row?.data as BellConfig) ?? EMPTY };
 }
 
 /** 저장 이력의 한 리비전(최근 50개). 지금 설정은 이력에 없다 */
 export async function fetchPast(revision: number) {
-  const row = ok(await supabase.from("bell_config_history").select("data").eq("revision", revision).maybeSingle());
-  return row ? (row.data as unknown as BellConfig) : undefined;
-}
-
-async function fetchBase() {
-  const [config, rooms, slots] = await Promise.all([
-    fetchConfig(),
-    supabase.from("rooms").select("id, name").order("id"),
-    supabase.from("timetable_slots").select("weekday, start_time, end_time, room_id, classes!inner(term_id)").not("room_id", "is", null).eq("classes.term_id", currentTermId()),
-  ]);
-  return { ...config, rooms: ok(rooms) as Room[], slots: ok(slots) as Slot[] };
+  const row = must<{ data: unknown } | null>(await supabase.from("bell_config_history").select("data").eq("revision", revision).maybeSingle());
+  return row ? (row.data as BellConfig) : undefined;
 }
 
 async function fetchLive() {
@@ -47,19 +38,24 @@ async function fetchLive() {
     supabase.from("bell_devices").select("id, created_at, seen_at, state, token_hash").order("id"),
     supabase.from("bell_commands").select("seq, device_id, action, sound, state, detail, created_at, updated_at").gte("created_at", since).order("seq", { ascending: false }).limit(30),
   ]);
-  const devices = (ok(d) ?? []).map(({ token_hash, ...x }) => ({ ...x, active: !!token_hash, state: x.state as unknown as DeviceState | null })) as Device[];
-  return { devices, commands: ok(c) as Cmd[], at: Date.now() };
+  const devices = (must(d) ?? []).map(({ token_hash, ...x }) => ({ ...x, active: !!token_hash, state: x.state as unknown as DeviceState | null })) as Device[];
+  return { devices, commands: must(c) as Cmd[], at: Date.now() };
 }
 
 export const online = (d: Device, now: number) => d.active && !!d.seen_at && now - Date.parse(d.seen_at) < ONLINE_MS;
 
-/** 설정, 교실, 시간표. 화면이 열려 있는 동안만 기기 상태를 3초(명령 직후 1초)마다 다시 읽는다. */
+/** 설정, 교실, 시간표. 교실과 시간표는 다른 화면과 같은 자료다. 화면이 열려 있는 동안만 기기 상태를 3초(명령 직후 1초)마다 다시 읽는다. */
 export function useBell(fast: boolean) {
   const qc = useQueryClient();
-  const base = useQuery({ queryKey: [...bellKeys.all, currentTermId()], queryFn: fetchBase });
+  const config = useQuery({ queryKey: bellKeys.config, queryFn: fetchConfig });
+  const rooms = useBase()?.rooms;
+  const slots = useSlots();
   const live = useQuery({ queryKey: bellKeys.live, queryFn: fetchLive, refetchInterval: fast ? 1000 : 3000 });
+  const data = useMemo(() => config.data && rooms && slots.data && {
+    ...config.data, rooms, slots: slots.data.filter((s): s is typeof s & { room_id: string } => !!s.room_id),
+  }, [config.data, rooms, slots.data]);
   return {
-    base, live,
+    base: { data, error: config.error ?? slots.error, refetch: () => Promise.all([config.refetch(), slots.refetch()]) }, live,
     refreshLive: () => qc.invalidateQueries({ queryKey: bellKeys.live }),
   };
 }
