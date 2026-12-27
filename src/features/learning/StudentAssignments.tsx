@@ -3,8 +3,7 @@ import Link from "next/link";
 import clsx from "clsx";
 import { Play } from "lucide-react";
 import { mdLabel, to, today } from "@core";
-import { LoadError } from "@ui";
-import { Badge, buttonClass } from "@/components/ui";
+import { LoadError, Badge, buttonClass } from "@ui";
 import { bestOf, useStudentAssignments } from "./api";
 
 /** 학생 한 명의 온라인 과제(숙제 목록 위). solve면 열린 과제에 풀기 버튼 */

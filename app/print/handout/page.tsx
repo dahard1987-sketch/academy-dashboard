@@ -1,5 +1,5 @@
 "use client";
-import { to } from "@core";
+import { to, useProfile, LessonItem, addDays, today, useQuery } from "@core";
 import "./handout.css";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
@@ -9,11 +9,8 @@ import { listLessonDates, listLessonsInRange } from "@features/lessons";
 import { listHandoutSlots } from "@features/timetable";
 import { listWordTestsInRange } from "@features/words";
 import { listHandoutEvents, listHandoutEnrollments } from "@features/dashboard";
-import { useProfile } from "@/lib/session";
-import { LessonItem, addDays, today, useBaseFor, useQuery } from "@/lib/data";
-import { HSlot, Handout, buildHandout, buildTracker, monthRange } from "@/lib/handout";
-import { HandoutDoc, monthText } from "@/components/print/HandoutDoc";
-import { TStudent, TrackerDoc } from "@/components/print/TrackerDoc";
+import { useBaseFor } from "@entities/class";
+import { HSlot, Handout, buildHandout, buildTracker, monthRange, HandoutDoc, monthText, TStudent, TrackerDoc } from "@features/handout";
 
 export default function HandoutPage() {
   return <Suspense><HandoutGate /></Suspense>;

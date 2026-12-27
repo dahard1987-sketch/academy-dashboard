@@ -194,7 +194,6 @@ export function Admonition({ type = "default", title, children, actions, classNa
   );
 }
 
-export { SidePanel } from "./SidePanel";
 
 /* ───────── 기타 ───────── */
 export function Meter({ value, tone = "brand", className }: { value: number; tone?: "brand" | "warning" | "destructive" | "success"; className?: string }) {

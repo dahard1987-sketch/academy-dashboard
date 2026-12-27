@@ -1,7 +1,7 @@
 "use client";
 import { Check, KeyRound } from "lucide-react";
 import { useRef, useState } from "react";
-import { Button, Field, Input, SidePanel } from "@/components/ui";
+import { Button, Field, Input, SidePanel } from "@ui";
 import { WRONG, changeMyPassword, pwProblem } from "./api";
 
 /** 위쪽 막대의 열쇠: 본인 비밀번호 바꾸기 */

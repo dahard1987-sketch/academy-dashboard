@@ -22,13 +22,15 @@ const where = (rel) => {
 };
 
 const bad = [];
-for (const file of ["app", "components", "lib", "src"].flatMap((d) => walk(path.join(ROOT, d)))) {
+for (const file of ["app", "src"].flatMap((d) => walk(path.join(ROOT, d)))) {
   const rel = path.relative(ROOT, file).split(path.sep).join("/"); // Windows
   const src = fs.readFileSync(file, "utf8");
   const me = where(rel);
   if (me && !SKIP_SIZE.includes(rel) && !SKIP_RE.test(rel) && src.split("\n").length > MAX_LINES) bad.push(`${rel}: ${src.split("\n").length}줄 (상한 ${MAX_LINES})`);
-  for (const [, spec] of src.matchAll(/(?:import|export)[^"'`]*?from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)) {
+  for (const [, st, dyn] of src.matchAll(/(?:import|export)[^"'`]*?from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)) {
+    const spec = st ?? dyn;
     if (!spec) continue;
+    if (/^@\/(lib|components)\//.test(spec)) { bad.push(`${rel}: "${spec}" → 옛 폴더는 없다. src/에 둔다`); continue; }
     if (spec.startsWith("@/src/")) { bad.push(`${rel}: "${spec}" → 별칭(@core, @entities/x …) 사용`); continue; }
     const a = Object.keys(ALIAS).find((k) => spec === k || spec.startsWith(k + "/"));
     let target;

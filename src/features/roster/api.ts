@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchAll, supabase } from "@core";
-import type { Student } from "@/lib/data";
+import { fetchAll, supabase, type Student } from "@core";
 
 /** 수강 행 하나(반 명단의 한 줄) */
 export type RosterRow = { class_id: string; student_id: string; is_homeroom: boolean; students: Student };

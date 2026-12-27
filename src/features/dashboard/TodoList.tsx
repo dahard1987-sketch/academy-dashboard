@@ -1,8 +1,6 @@
 "use client";
 import Link from "next/link";
-import { LoadError } from "@ui";
-import { Skeleton } from "@/components/common";
-import { Admonition, EmptyState, buttonClass } from "@/components/ui";
+import { LoadError, Skeleton, Admonition, EmptyState, buttonClass } from "@ui";
 import { todosOf, useTodos } from "./todos";
 
 /** 선생님 홈의 할 일. 누르면 그 기록을 넣을 자리로 간다 */

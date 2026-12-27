@@ -8,9 +8,7 @@ import { currentTermId, termName, termRange, termShift, to } from "@core";
 import { ClassLink } from "@entities/class";
 import { StudentLink } from "@entities/student";
 import { TeacherLink } from "@entities/teacher";
-import { LoadError } from "@ui";
-import { Skeleton } from "@/components/common";
-import { Badge, Button, EmptyState, PageContainer, PageHeader, Select, Table } from "@/components/ui";
+import { LoadError, Skeleton, Badge, Button, EmptyState, PageContainer, PageHeader, Select, Table } from "@ui";
 import {
   bookKeys, listBookClasses, listBookStudents, listBookTeachers, listBookTitles, listTextbookUses, listVocabBooks,
   type BookFilters, type BookTeacher, type TextbookUse,

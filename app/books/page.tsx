@@ -4,8 +4,8 @@ import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { currentTermId } from "@core";
 import { TextbookBoard, type BookFilters } from "@features/textbooks";
-import { AppShell, STAFF } from "@/components/AppShell";
-import { useBase } from "@/lib/data";
+import { AppShell, STAFF } from "@apps/shell";
+import { useBase } from "@entities/class";
 
 export default function BooksPage() {
   return <Suspense><Inner /></Suspense>;

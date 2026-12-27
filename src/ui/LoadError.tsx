@@ -1,6 +1,6 @@
 "use client";
 import { RotateCw } from "lucide-react";
-import { Button } from "@/components/ui";
+import { Button } from "./kit";
 
 /** 조회 실패. "없음"과 구분해 보여 준다 */
 export function LoadError({ onRetry }: { onRetry: () => void }) {

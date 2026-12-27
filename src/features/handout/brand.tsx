@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { ONEHOUR } from "@/lib/handout";
+import { ONEHOUR } from "./model";
 
 const asset = (p: string) => `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${p}`;
 

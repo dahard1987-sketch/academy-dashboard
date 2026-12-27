@@ -2,7 +2,7 @@
 import { useState } from "react";
 import clsx from "clsx";
 import { Pencil, Phone, Plus, Star, Trash2 } from "lucide-react";
-import { Badge, Button } from "@/components/ui";
+import { Badge, Button } from "@ui";
 import { RELATION, contactName, type Contact, type ContactForm, type useNotes } from "./api";
 
 const BOX = "h-[26px] rounded-md border border-border-control bg-control px-2 text-xs text-foreground outline-none focus:border-foreground-muted";

@@ -1,5 +1,4 @@
-import { supabase } from "@core";
-import type { CalEvent } from "@/lib/data";
+import { supabase, type CalEvent } from "@core";
 
 /** 한 달 화면에 걸친 일정 */
 export const fetchMonthEvents = (first: string, last: string) =>

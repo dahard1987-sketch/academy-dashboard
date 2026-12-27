@@ -7,3 +7,4 @@ export { useTerms, termKeys, pickableTerms, createNextTerm, type Term } from "./
 export { ClassTermNav } from "./TermNav";
 export { fetchClassStudents } from "./api";
 export { groupClasses } from "./groups";
+export { useBase, useBaseFor, dropBase } from "./base";

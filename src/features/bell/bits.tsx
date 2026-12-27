@@ -2,7 +2,7 @@
 // 작은 조작 부품: 소리 고르기, 음량, 켬/끔, 시각 입력
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import clsx from "clsx";
-import { Button } from "@/components/ui";
+import { Button } from "@ui";
 import { SOUNDS, hm, soundName } from "./status.ts";
 
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {

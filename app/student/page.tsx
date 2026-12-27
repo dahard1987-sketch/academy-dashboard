@@ -1,6 +1,6 @@
 "use client";
-import { AppShell } from "@/components/AppShell";
-import { StudentHome } from "@/components/StudentHome";
+import { AppShell } from "@apps/shell";
+import { StudentHome } from "@apps/home";
 
 export default function StudentPage() {
   return <AppShell roles={["student"]} page="홈">{(me) => <StudentHome me={me} />}</AppShell>;

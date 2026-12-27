@@ -1,4 +1,7 @@
-// 공용 UI 공개 API. 옛 부품은 아직 "@/components/ui"
+// 공용 UI 공개 API
+export { Button, buttonClass, Badge, Card, CardHeader, CardContent, PageContainer, PageHeader, PageSection, Field, Input, Select, Tabs, Admonition, Meter, Avatar, EmptyState, Table, Chip } from "./kit";
+export { SidePanel } from "./SidePanel";
+export { Skeleton } from "./Skeleton";
 export { LoadError } from "./LoadError";
 export { SaveFailed } from "./SaveFailed";
 export { WeekGrid } from "./WeekGrid";

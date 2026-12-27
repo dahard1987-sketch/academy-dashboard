@@ -1,6 +1,6 @@
 # MAP — 모듈 · 파일 · 테이블 · 라우트
 
-현재 단계: **순서 6 진행 중**(온라인 과제 012, 문법 활동 15/15). 순서 5 완료. 문법 활동은 `src/apps/grammar`(활동 약속 `types.ts`, 공통 풀이 `Runner`, 활동 목록 `registry.ts`), 배정과 기록은 `src/features/learning`, 풀이 화면 `/learn`. 단어 학습(013)은 `src/features/vocab`(데이터, 단어장 `/vocab`, 단어시험 Day 선택과 진도)과 `src/apps/vocab`(`/learn/vocab?test=`). 계정과 비밀번호(014)는 `src/features/account`(원장 `/director/accounts`, 위쪽 막대 열쇠). 검색은 `src/features/search`, 이동 습관은 `entities/student/tabHabit.tsx`. `supabase.from()`은 모듈 `api.ts`와 `lib/data.ts`, `core/session.ts`에만. 평문 이름 예외 줄은 `{/* link-ok */}`. 계획 `docs/PLAN-modular.md` §5.0. 단어시험지는 `src/features/wordsheet`(출제, 인쇄 `/print/words`).
+현재 단계: **순서 6 진행 중**(온라인 과제 012, 문법 활동 15/15). 순서 5 완료. 문법 활동은 `src/apps/grammar`(활동 약속 `types.ts`, 공통 풀이 `Runner`, 활동 목록 `registry.ts`), 배정과 기록은 `src/features/learning`, 풀이 화면 `/learn`. 단어 학습(013)은 `src/features/vocab`(데이터, 단어장 `/vocab`, 단어시험 Day 선택과 진도)과 `src/apps/vocab`(`/learn/vocab?test=`). 계정과 비밀번호(014)는 `src/features/account`(원장 `/director/accounts`, 위쪽 막대 열쇠). 검색은 `src/features/search`, 이동 습관은 `entities/student/tabHabit.tsx`. `supabase.from()`은 모듈 `api.ts`와 `entities/class/base.ts`, `core/session.ts`에만. 평문 이름 예외 줄은 `{/* link-ok */}`. 계획 `docs/PLAN-modular.md` §5.0. 단어시험지는 `src/features/wordsheet`(출제, 인쇄 `/print/words`).
 
 ## src/core (완료)
 | 파일 | 내용 |
@@ -34,23 +34,23 @@
 | `src/entities/class` | `ClassPeek`, `ClassLink`, `TermPicker`, `ClassTermNav`(학기, 이전, 다음 반, 교재), `useTerms`, `createNextTerm` | |
 | `src/features/roster` | 반 명단 바꾸기, 새 학기 편성(`Placement`) | `/director/classes` |
 | `src/features/textbooks` | 교재 사용 이력(반, 옛 반 이름, 개인) | `/books?term=&class=&student=&teacher=` |
-| `src/ui` | `LoadError` `SaveFailed` `WeekGrid` `DayStrip` `pack` `tintOf` `dotOf` `weekDays` (새 공용 부품은 여기에) | |
+| `src/ui` | `kit.tsx`(버튼, 카드, 입력, 표 등 기본 부품) `SidePanel` `Skeleton` `LoadError` `SaveFailed` `WeekGrid` `DayStrip` `pack` `tintOf` `dotOf` `weekDays` (새 공용 부품은 여기에) | |
 | `app/PeekHost.tsx` | 모든 화면 위의 옆 패널 | `&peek=student:ID` |
 
-## 현재 화면 → 옮길 곳 (P1)
-| 지금 파일 | 테이블 | 라우트 | P1 목적지 |
-|---|---|---|---|
-| `app/teacher/class/page.tsx` | enrollments | `/teacher/class?id=&tab=` | `entities/class` (→ P2 `/c`) |
-| `…/class/StudentsTab.tsx` | students, credit_events | tab=students | `entities/class` 탭 |
-| `app/teacher/page.tsx` | 10개(오늘 수업 집계) | `/teacher` | 화면 껍데기 + 각 모듈 api |
-| `app/director/page.tsx` | attendance, calendar_events, enrollments, students | `/director` | 운영 개요 |
-| `app/director/classes/page.tsx` | (`features/roster`) | `/director/classes` | 반 편성, 학기 선택, 다음 학기 만들기 |
-| `app/calendar/page.tsx` | calendar_events | `/calendar` | `features/calendar` |
-| `app/print/handout/page.tsx` + `lib/handout.ts`(374줄) + `components/print/*` | lesson_items, word_tests, timetable_slots, enrollments, calendar_events | `/print/handout?class=&month=&doc=` | `features/handout` (분할) |
-| `components/StudentHome.tsx` | 7개 | `/student`, `/parent` | `entities/student` |
-| `components/{AppShell,ui/*,common}` | — | — | `src/ui` |
-| `lib/data.ts` | classes, teachers, rooms (`useBase(term)` 그 학기 반만, `useBaseFor(classId)`) | — | 타입·라벨 → 각 entities, `useBase` → entities api |
-| `lib/{supabase,session,useNow}.ts` | — | — | `@core` 재노출(P1에서 삭제) |
+## 화면 조립 (app/)
+| 파일 | 라우트 | 내용 |
+|---|---|---|
+| `app/teacher/class/page.tsx` | `/teacher/class?id=&tab=` | 반 화면. 탭마다 기능 모듈을 부른다 |
+| `app/teacher/page.tsx`, `app/director/page.tsx` | `/teacher`, `/director` | 홈. 블록은 `features/dashboard` |
+| `app/director/classes/page.tsx` | `/director/classes` | 반 편성, 학기 선택, 다음 학기 만들기 |
+| `app/calendar/page.tsx` | `/calendar?date=` | 학원 일정(`features/calendar`) |
+| `app/print/handout/page.tsx` | `/print/handout?class=&month=&doc=` | 유인물, 트래커, OX(`features/handout`) |
+| `src/apps/shell` | | `AppShell`(머리줄, 메뉴, 권한), 로고, 테마 |
+| `src/apps/home` | `/student`, `/parent` | `StudentHome` |
+
+## 함께 쓰는 자료
+- `src/core/model.ts`: 행 타입(`ClassRow` `Student` `CalEvent` 등)과 표시 규칙(`STATUS_LABEL` `DAYS_OF` `passScore`)
+- `useBase(term)` `useBaseFor(classId)`(`@entities/class`): 그 학기 반, 선생님, 교실
 
 ## 새 모듈
 | 모듈 | 테이블 | 라우트 | 비고 |

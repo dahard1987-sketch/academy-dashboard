@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { currentTermId, today, dropDrafts, saveDraft, supabase, useDrafts } from "@core";
-import type { WordResult, WordTest } from "@/lib/data";
+import { currentTermId, today, dropDrafts, saveDraft, supabase, useDrafts, type WordResult, type WordTest } from "@core";
 
 export const wordKeys = { class: (id: string) => ["class", id, "words"] as const };
 export type WordsData = { tests: WordTest[]; results: WordResult[] };

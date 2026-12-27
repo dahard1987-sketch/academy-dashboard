@@ -5,8 +5,7 @@ import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
 import { GraduationCap, Printer } from "lucide-react";
 import { addDays, mdLabel, supabase, to, today, useProfile } from "@core";
-import { Badge, Chip, EmptyState, Table } from "@/components/ui";
-import { LoadError } from "@ui";
+import { Badge, Chip, EmptyState, Table, LoadError } from "@ui";
 import { ClassLink } from "@entities/class";
 
 export type Upcoming = {

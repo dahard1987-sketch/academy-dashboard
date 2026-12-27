@@ -1,16 +1,12 @@
 "use client";
-import { ClassLink, groupClasses } from "@entities/class";
+import { ClassLink, groupClasses, useBase } from "@entities/class";
 import { RoomLink } from "@entities/room";
-import { to } from "@core";
+import { to, addDays, today, type ClassRow, type Profile } from "@core";
 import { useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
-import { AppShell, STAFF } from "@/components/AppShell";
-import { dotOf } from "@ui";
-import { Skeleton } from "@/components/common";
-import { Card, PageContainer, PageHeader, PageSection, Select, Table, buttonClass } from "@/components/ui";
-import { addDays, today, useBase, type ClassRow } from "@/lib/data";
-import type { Profile } from "@/lib/session";
+import { AppShell, STAFF } from "@apps/shell";
+import { dotOf, Skeleton, Card, PageContainer, PageHeader, PageSection, Select, Table, buttonClass } from "@ui";
 
 export default function HandoutsPage() {
   return <AppShell roles={STAFF} page="유인물">{(p) => <Handouts me={p} />}</AppShell>;

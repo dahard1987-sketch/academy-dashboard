@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { addDays, currentTermId, fetchAll, must, supabase, termIdOf, today, weekdayOf, type Tables } from "@core";
+import { addDays, currentTermId, fetchAll, must, supabase, termIdOf, today, weekdayOf, type Tables, passScore, type CalEvent, type ClassRow, type Student, type WordResult, type WordTest } from "@core";
 import { fetchReading, fetchReadingStats } from "@features/reading";
 import { wordState } from "@features/words";
-import { passScore, type CalEvent, type ClassRow, type Student, type WordResult, type WordTest } from "@/lib/data";
 
 /** 반별 오늘 현황: 인원, 출결, 오늘 마감 숙제, 최근 단어시험, 이번 주 독서 증가, 재시험 대기 */
 export type ClassPulse = {

@@ -1,13 +1,11 @@
 "use client";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { LoadError } from "@ui";
+import { LoadError, Skeleton, EmptyState, PageContainer, PageHeader } from "@ui";
 import { ClassLink } from "@entities/class";
 import { useRoom } from "@entities/room";
 import { SlotWeek } from "@features/timetable";
-import { AppShell, STAFF } from "@/components/AppShell";
-import { Skeleton } from "@/components/common";
-import { EmptyState, PageContainer, PageHeader } from "@/components/ui";
+import { AppShell, STAFF } from "@apps/shell";
 
 export default function RoomPage() {
   return <Suspense><Inner /></Suspense>;

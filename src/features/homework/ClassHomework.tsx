@@ -2,12 +2,9 @@
 import { useMemo, useState } from "react";
 import clsx from "clsx";
 import { Plus, Trash2 } from "lucide-react";
-import { addDays, getDraft, mdLabel, today } from "@core";
+import { addDays, getDraft, mdLabel, today, type ClassRow } from "@core";
 import { StudentLink } from "@entities/student";
-import { LoadError, SaveFailed } from "@ui";
-import { Skeleton } from "@/components/common";
-import { Button, Input, Select } from "@/components/ui";
-import type { ClassRow } from "@/lib/data";
+import { LoadError, SaveFailed, Skeleton, Button, Input, Select } from "@ui";
 import { useClassHomework, type HwStudent } from "./api";
 import { describe, homeworkDays, type HwRule } from "./occurrences";
 import { RuleForm, ruleKey } from "./RuleForm";

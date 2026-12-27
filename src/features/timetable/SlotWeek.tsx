@@ -2,11 +2,8 @@
 import { useState } from "react";
 import clsx from "clsx";
 import { DAY_LABEL, useNowMin } from "@core";
-import { LoadError, WeekGrid, weekDays } from "@ui";
-import { ClassLink, ClassPeek } from "@entities/class";
-import { Skeleton } from "@/components/common";
-import { Card, PageSection } from "@/components/ui";
-import { useBase } from "@/lib/data";
+import { LoadError, WeekGrid, weekDays, Skeleton, Card, PageSection } from "@ui";
+import { ClassLink, ClassPeek, useBase } from "@entities/class";
 import { useSlots, type Slot } from "./api";
 import { heat, occupancy } from "./occupancy";
 

@@ -1,11 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { currentTermId, mdLabel, to } from "@core";
-import { LoadError } from "@ui";
-import { Skeleton } from "@/components/common";
-import { Badge, Table } from "@/components/ui";
-import { passScore } from "@/lib/data";
+import { currentTermId, mdLabel, to, passScore } from "@core";
+import { LoadError, Skeleton, Badge, Table } from "@ui";
 import { fetchStudentWords } from "./api";
 import { LABEL, wordState, type WordState } from "./Status";
 

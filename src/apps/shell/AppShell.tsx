@@ -11,9 +11,7 @@ import { LogoMark } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 import { SearchButton } from "@features/search";
 import { MyPasswordButton } from "@features/account";
-import { Profile, Role, homeOf, signOut, useProfile } from "@/lib/session";
-import { mdLabel, today } from "@/lib/data";
-import { to } from "@core";
+import { Profile, Role, homeOf, signOut, useProfile, mdLabel, today, to } from "@core";
 
 export type { Role };
 export const ROLE_LABEL: Record<Role, string> = { teacher: "선생님", student: "학생", parent: "학부모", director: "원장" };

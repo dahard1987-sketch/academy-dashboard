@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchAll, insertOnce, must, saveDraft, supabase, useDrafts, type InsertResult, type Sent } from "@core";
-import type { Assessment, AssessmentResult, LessonItem } from "@/lib/data";
+import { fetchAll, insertOnce, must, saveDraft, supabase, useDrafts, type InsertResult, type Sent, type Assessment, type AssessmentResult, type LessonItem } from "@core";
 
 export type { LessonItem, Assessment };
 export type ExamPeriod = { id: number; class_id: string; start_date: string; end_date: string; note: string | null };

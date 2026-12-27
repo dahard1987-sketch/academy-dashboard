@@ -1,11 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Logo } from "@/components/Logo";
-import { ThemeToggle } from "@/components/ThemeToggle";
-import { Button, Field, Input } from "@/components/ui";
-import { loginEmail, supabase } from "@/lib/supabase";
-import { homeOf, loadProfile } from "@/lib/session";
+import { Logo, ThemeToggle } from "@apps/shell";
+import { Button, Field, Input } from "@ui";
+import { loginEmail, supabase, homeOf, loadProfile } from "@core";
 
 export default function Login() {
   const router = useRouter();

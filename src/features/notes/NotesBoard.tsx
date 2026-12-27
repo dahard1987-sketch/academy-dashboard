@@ -5,8 +5,7 @@ import { Trash2, X } from "lucide-react";
 import { dropDraft, getDraft, holdDraft, kstDate, kstTime, mdLabel, useDrafts } from "@core";
 import { StudentLink } from "@entities/student";
 import { TeacherLink } from "@entities/teacher";
-import { LoadError } from "@ui";
-import { Badge, Button, EmptyState, Tabs } from "@/components/ui";
+import { LoadError, Badge, Button, EmptyState, Tabs } from "@ui";
 import { ALREADY, contactName, RELATION, useNotes, type CNote, type Contact, type SentNote } from "./api";
 import { Contacts } from "./Contacts";
 

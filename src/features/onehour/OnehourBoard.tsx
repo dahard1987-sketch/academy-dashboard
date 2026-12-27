@@ -3,9 +3,7 @@ import { useState } from "react";
 import clsx from "clsx";
 import { addDays, draftKeys, mdLabel, today, weekdayOf } from "@core";
 import { StudentLink } from "@entities/student";
-import { LoadError, SaveFailed } from "@ui";
-import { Skeleton } from "@/components/common";
-import { Badge, Select } from "@/components/ui";
+import { LoadError, SaveFailed, Skeleton, Badge, Select } from "@ui";
 import { PARTS, useOnehour } from "./api";
 
 export function OnehourBoard({ classId, days, students }: { classId: string; days: number[]; students: { id: string; name_ko: string }[] }) {

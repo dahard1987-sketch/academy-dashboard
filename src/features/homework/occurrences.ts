@@ -1,5 +1,4 @@
-import { DAY_LABEL, addDays, mdLabel, weekdayOf } from "@core";
-import { DAYS_OF, type CalEvent, type ClassRow } from "@/lib/data";
+import { DAY_LABEL, addDays, mdLabel, weekdayOf, DAYS_OF, type CalEvent, type ClassRow } from "@core";
 
 export type HwRule = {
   id: number; class_id: string; title: string;

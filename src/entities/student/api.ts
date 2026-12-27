@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { currentTermId, supabase } from "@core";
-import type { Attendance, CreditEvent, ReadingLog, Student } from "@/lib/data";
+import { currentTermId, supabase, type Attendance, type CreditEvent, type ReadingLog, type Student } from "@core";
 
 export type ClassRef = { id: string; name: string };
 type Named = { classes: { name: string } | null };

@@ -2,7 +2,7 @@
 import { useSearchParams } from "next/navigation";
 import { OnehourBoard } from "@features/onehour";
 import { ReadingBoard } from "@features/reading";
-import { DAYS_OF } from "@/lib/data";
+import { DAYS_OF } from "@core";
 import type { TabProps } from "./types";
 
 export function HomeworkTab({ cls, students, me }: TabProps) {

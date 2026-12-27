@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { Student } from "@/lib/data";
-import { currentTermId, must as mustRows, supabase, termRange, today, type Tables } from "@core";
+import { type Student, currentTermId, must as mustRows, supabase, termRange, today, type Tables } from "@core";
 
 export type PeekSlot = Pick<Tables<"timetable_slots">, "id" | "weekday" | "start_time" | "end_time" | "teacher_id" | "room_id"> & {
   courses: { name: string } | null; teachers: { name: string } | null;

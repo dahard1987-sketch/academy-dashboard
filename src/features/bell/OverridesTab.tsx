@@ -2,7 +2,7 @@
 // 날짜 예외(휴일, 방학, 시험 기간)와 기본 예비종, 백업/가져오기
 import { useRef, useState } from "react";
 import { Download, Plus, Trash2, Upload } from "lucide-react";
-import { Button, Card, Chip } from "@/components/ui";
+import { Button, Card, Chip } from "@ui";
 import { today } from "@core";
 import type { BellConfig } from "./types.ts";
 import { validateConfig } from "./schedule.ts";

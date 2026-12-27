@@ -1,11 +1,8 @@
 "use client";
 import clsx from "clsx";
-import { addDays, isDate, mdLabel, today, weekdayOf } from "@core";
+import { addDays, isDate, mdLabel, today, weekdayOf, ATT_LABEL } from "@core";
 import { StudentLink } from "@entities/student";
-import { LoadError, SaveFailed } from "@ui";
-import { Skeleton } from "@/components/common";
-import { Button, EmptyState, Input, Select } from "@/components/ui";
-import { ATT_LABEL } from "@/lib/data";
+import { LoadError, SaveFailed, Skeleton, Button, EmptyState, Input, Select } from "@ui";
 import { useAttendanceDay, type Status } from "./api";
 
 type Student = { id: string; name_ko: string; name_en: string | null };

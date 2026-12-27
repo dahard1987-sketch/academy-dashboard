@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { draftKeys, dropDraft, fetchAll, getDraft, holdDraft, supabase, useDrafts } from "@core";
-import type { Attendance } from "@/lib/data";
+import { draftKeys, dropDraft, fetchAll, getDraft, holdDraft, supabase, useDrafts, type Attendance } from "@core";
 
 type Named = { id: string; name_ko: string; name_en: string | null };
 export type Status = Attendance["status"];

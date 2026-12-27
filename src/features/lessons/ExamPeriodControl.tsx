@@ -2,8 +2,7 @@
 import { useEffect, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { dropDraft, mdLabel, today } from "@core";
-import { LoadError, SaveFailed } from "@ui";
-import { Badge, Input } from "@/components/ui";
+import { LoadError, SaveFailed, Badge, Input } from "@ui";
 import { useExamPeriods } from "./api";
 
 /** 내신 대비 기간. 진행 중이거나 다가올 기간, 없으면 마지막 기간을 고친다 */

@@ -2,17 +2,14 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { to, type Profile, type StudentTab } from "@core";
-import { LoadError } from "@ui";
+import { to, type Profile, type StudentTab, STATUS_LABEL } from "@core";
+import { LoadError, Skeleton, Badge, Card, EmptyState, PageContainer, PageSection, Tabs } from "@ui";
 import { AttendanceList, ClassHistory, TabHabitBar, preferredTab, useTabHabit, CreditList, ReadingList, STUDENT_TABS, StudentSummary, useStudent } from "@entities/student";
 import { StudentHomework } from "@features/homework";
 import { NotesBoard } from "@features/notes";
 import { StudentWords } from "@features/words";
 import { ClassLink } from "@entities/class";
-import { AppShell, STAFF } from "@/components/AppShell";
-import { Skeleton } from "@/components/common";
-import { Badge, Card, EmptyState, PageContainer, PageSection, Tabs } from "@/components/ui";
-import { STATUS_LABEL } from "@/lib/data";
+import { AppShell, STAFF } from "@apps/shell";
 
 export default function StudentRecordPage() {
   return <Suspense><Inner /></Suspense>;

@@ -3,7 +3,7 @@ import { useState } from "react";
 import clsx from "clsx";
 import { ClassLink } from "@entities/class";
 import { StudentLink } from "@entities/student";
-import type { ClassRow, Student, StudentStatus } from "@/lib/data";
+import type { ClassRow, Student, StudentStatus } from "@core";
 
 const GROUPS: { label: string; has: (s: StudentStatus) => boolean }[] = [
   { label: "재원생", has: (s) => s !== "on_leave" }, { label: "신규", has: (s) => s === "new" }, { label: "반 이동", has: (s) => s === "moving" },

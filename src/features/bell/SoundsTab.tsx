@@ -2,7 +2,7 @@
 // 소리 탭: PC 미리듣기, 이름 변경, MP3 올리기(기기가 받아 감), 기기 시험 타종
 import { useEffect, useRef, useState } from "react";
 import { Bell, Loader2, Play, Square, Upload, X } from "lucide-react";
-import { Button, Card } from "@/components/ui";
+import { Button, Card } from "@ui";
 import type { BellConfig } from "./types.ts";
 import { online, sendCommand, useSounds, type Device, type Sound } from "./api.ts";
 import { preview, stopPreview } from "./sounds.ts";

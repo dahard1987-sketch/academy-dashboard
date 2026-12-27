@@ -1,8 +1,7 @@
 "use client";
 import { RotateCcw, Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Badge, Button, Chip, Input, PageContainer, PageHeader, Table } from "@/components/ui";
-import { LoadError } from "@ui";
+import { Badge, Button, Chip, Input, PageContainer, PageHeader, Table, LoadError } from "@ui";
 import { StudentLink } from "@entities/student";
 import { TeacherLink } from "@entities/teacher";
 import { useAccounts, type Account } from "./api";

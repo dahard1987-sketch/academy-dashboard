@@ -2,7 +2,7 @@
 // 종 시각표 탭: 요일마다 프리셋 지정, 프리셋 안 수업/단일종 편집
 import { Copy, Plus, Trash2 } from "lucide-react";
 import clsx from "clsx";
-import { Button, Card, Chip } from "@/components/ui";
+import { Button, Card, Chip } from "@ui";
 import type { BellConfig, BellItem, BellPreset } from "./types.ts";
 import { SoundPick, TextBox, TimeBox, Toggle, Volume } from "./bits.tsx";
 

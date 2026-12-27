@@ -1,4 +1,4 @@
-import { Handout, HLesson, READING_GOAL, dowLabel, roomLabel, shortDate } from "@/lib/handout";
+import { Handout, HLesson, READING_GOAL, dowLabel, roomLabel, shortDate } from "./model";
 import { HwText, ReadingMark } from "./brand";
 
 const subjCls = (s: string) => `s${s}`;

@@ -1,11 +1,8 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { mdLabel, today, useFormDraft, weekdayOf, type InsertResult, type Sent } from "@core";
+import { mdLabel, today, useFormDraft, weekdayOf, type InsertResult, type Sent, type ReadingLog } from "@core";
 import { StudentLink } from "@entities/student";
-import { LoadError, SaveFailed } from "@ui";
-import { Skeleton } from "@/components/common";
-import { Badge, Input } from "@/components/ui";
-import type { ReadingLog } from "@/lib/data";
+import { LoadError, SaveFailed, Skeleton, Badge, Input } from "@ui";
 import { readingStat, useReadingLogs } from "./api";
 
 type Student = { id: string; name_ko: string };

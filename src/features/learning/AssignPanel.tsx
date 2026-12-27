@@ -2,12 +2,9 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Eye, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { addDays, mdLabel, to, today } from "@core";
-import { LoadError } from "@ui";
+import { addDays, mdLabel, to, today, type Student } from "@core";
+import { LoadError, Skeleton, Admonition, Badge, Button, Card, CardHeader, Input, Select } from "@ui";
 import { StudentLink } from "@entities/student";
-import { Skeleton } from "@/components/common";
-import { Admonition, Badge, Button, Card, CardHeader, Input, Select } from "@/components/ui";
-import type { Student } from "@/lib/data";
 import { bestOf, progressOf, useAssignmentActions, useClassAssignments, type ClassAssignment } from "./api";
 
 export type ActivityOption = { key: string; label: string; group?: string; contentVersion: number; maxQuestions: number; defaults: { version: 1; questionCount: number; passCorrect: number; params?: Record<string, unknown> } };

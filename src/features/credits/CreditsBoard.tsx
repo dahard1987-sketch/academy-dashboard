@@ -2,12 +2,9 @@
 import { useState } from "react";
 import clsx from "clsx";
 import { CheckSquare, Undo2, Users } from "lucide-react";
-import { kstDate, mdLabel } from "@core";
+import { kstDate, mdLabel, type CreditEvent } from "@core";
 import { StudentLink, creditLabel } from "@entities/student";
-import { LoadError } from "@ui";
-import { Skeleton } from "@/components/common";
-import { Button, EmptyState } from "@/components/ui";
-import type { CreditEvent } from "@/lib/data";
+import { LoadError, Skeleton, Button, EmptyState } from "@ui";
 import { useClassCredits, useCreditActions, useReasons } from "./api";
 import { GivePanel } from "./GivePanel";
 

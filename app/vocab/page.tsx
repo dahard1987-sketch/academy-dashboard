@@ -3,8 +3,8 @@ import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { to } from "@core";
 import { CardEditor, TestHub } from "@features/vocab";
-import { AppShell, STAFF } from "@/components/AppShell";
-import { PageContainer, Tabs } from "@/components/ui";
+import { AppShell, STAFF } from "@apps/shell";
+import { PageContainer, Tabs } from "@ui";
 
 type Tab = "tests" | "cards";
 const TABS: { value: Tab; label: string }[] = [{ value: "tests", label: "단어시험" }, { value: "cards", label: "카드" }];

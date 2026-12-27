@@ -11,7 +11,7 @@
 - 모듈 간 import는 별칭 + index만: `@core`, `@ui`, `@entities/student`, `@features/attendance`. 깊은 경로·`@/src/...` 금지
 - 파일당 250줄 이하 (자동 생성 `src/core/db.types.ts` 제외, 이 파일은 읽지 말고 `Tables<"students">`로 쓴다)
 - URL은 `src/core/links.ts`의 `to.*`로만 만든다. 화면의 엔터티 이름은 `<StudentLink>` 등 Link 컴포넌트로 (P2부터)
-- `lib/*`, `components/*`는 P1 이사 전 옛 위치. 새 코드는 `src/`에
+- 코드는 `app/`(화면 조립)과 `src/`에만. 함께 쓰는 행 타입과 표시 규칙은 `@core`(model.ts), 공용 부품은 `@ui`, 반, 선생님, 교실 기준 정보는 `useBase`(`@entities/class`)
 
 ## 명령
 ```
@@ -20,7 +20,8 @@ env $(scripts/local-db.sh env) npm run build    # 로컬 DB에 붙은 out/ 빌�
 npx tsc --noEmit
 node scripts/check-imports.mjs                  # 모듈 경계·250줄
 node scripts/check-links.mjs                    # 평문 이름 표시 목록
-node scripts/smoke.mjs [--role r] [--route p] [--compare .local/smoke/base]
+scripts/smoke-all.sh .local/smoke/이름 [--compare .local/smoke/base]   # 전체 화면을 나눠 동시에
+node scripts/smoke.mjs [--role r] [--route p]   # 하나만
 node scripts/local-db/gen-types.mjs             # 스키마 변경 후 db.types.ts 재생성
 ```
 - 로컬 계정: 원격과 같은 아이디(director, student, parent, 선생님들), 비밀번호 `local`

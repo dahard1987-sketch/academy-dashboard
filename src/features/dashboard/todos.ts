@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { mdLabel, to, toMin, weekdayOf } from "@core";
-import { DAYS_OF, type ClassRow } from "@/lib/data";
+import { mdLabel, to, toMin, weekdayOf, DAYS_OF, type ClassRow } from "@core";
 import { fetchTodoData, type TodoData } from "./api";
 
 export type Todo = { key: string; tone: "warning" | "note"; title: string; detail: string; href: string };

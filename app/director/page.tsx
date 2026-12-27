@@ -1,19 +1,15 @@
 "use client";
 import { Fragment } from "react";
-import { to, useNowMin } from "@core";
-import { ClassLink } from "@entities/class";
-import { LoadError } from "@ui";
+import { to, useNowMin, Attendance, CalEvent, STATUS_LABEL, Student, addDays, mdLabel, startOfWeek, today, useQuery, weekdayOf } from "@core";
+import { ClassLink, useBase } from "@entities/class";
+import { LoadError, Skeleton, Admonition, Card, Meter, PageContainer, PageHeader, PageSection, Table, buttonClass } from "@ui";
 import { StudentLink } from "@entities/student";
 import { TeacherLink } from "@entities/teacher";
 import Link from "next/link";
-import { AppShell } from "@/components/AppShell";
-import { EventRows, Skeleton } from "@/components/common";
-import { Admonition, Card, Meter, PageContainer, PageHeader, PageSection, Table, buttonClass } from "@/components/ui";
+import { AppShell } from "@apps/shell";
+import { EventRows } from "@features/calendar";
 import { attendanceDue, StudentCounts, useTodaySlots, listDirectorStudents, listDirectorEnrollments, listDirectorEvents } from "@features/dashboard";
 import { listAttendanceSince } from "@features/attendance";
-import {
-  Attendance, CalEvent, STATUS_LABEL, Student, addDays, mdLabel, startOfWeek, today, useBase, useQuery, weekdayOf,
-} from "@/lib/data";
 
 export default function DirectorPage() {
   return <AppShell roles={["director"]} page="운영 개요">{() => <Overview />}</AppShell>;

@@ -5,4 +5,4 @@
 - 공개: `ClassPeek`, `useClassPeek(id)`, `classKeys`
 - 테이블: classes, timetable_slots, enrollments, students, lesson_items, word_tests
 - 패널 안 선생님·교실·반 이름은 `onPick`으로 화면 필터를 바꾼다(정보 상호 이동). 반 화면 이동은 `to.class`
-- 과도기: UI 부품은 아직 `@/components/ui`(P1에서 `@ui`)
+- `base.ts`: 기준 정보(반, 선생님, 교실) `useBase` `useBaseFor`

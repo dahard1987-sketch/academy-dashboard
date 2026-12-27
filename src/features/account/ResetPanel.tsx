@@ -1,7 +1,7 @@
 "use client";
 import { Check, Copy, Dices } from "lucide-react";
 import { useRef, useState } from "react";
-import { Button, Field, Input, SidePanel } from "@/components/ui";
+import { Button, Field, Input, SidePanel } from "@ui";
 import { pwProblem, resetPassword, tempPassword, type Account } from "./api";
 
 /** 원장: 한 계정의 비밀번호를 새로 정한다. 저장된 값만 복사할 수 있다 */

@@ -1,11 +1,10 @@
 "use client";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
-import { termName } from "@core";
+import { termName, type ClassRow } from "@core";
 import { ClassLink } from "@entities/class";
 import { StudentLink } from "@entities/student";
-import { Badge, Button, Card, CardHeader, Select } from "@/components/ui";
-import type { ClassRow } from "@/lib/data";
+import { Badge, Button, Card, CardHeader, Select } from "@ui";
 import { useRosterActions, type RosterRow } from "./api";
 
 type Props = { term: string; prevTerm: string; classes: ClassRow[]; prevClasses: ClassRow[]; prev: RosterRow[]; cur: RosterRow[]; onMsg: (m: string, ok: boolean) => void };

@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { Bell, BellOff } from "lucide-react";
-import { Admonition, Button, PageContainer, PageHeader, PageSection, Tabs } from "@/components/ui";
-import { Skeleton } from "@/components/common";
+import { Admonition, Button, PageContainer, PageHeader, PageSection, Tabs, Skeleton } from "@ui";
 import { online, useBell } from "./api.ts";
 import { useConfigEditor } from "./editor.ts";
 import { hm, nextBell, setSoundNames, warnings } from "./status.ts";

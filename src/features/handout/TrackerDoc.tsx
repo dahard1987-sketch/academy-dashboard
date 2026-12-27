@@ -1,5 +1,6 @@
 import { Fragment } from "react";
-import { Handout, READING_GOAL, Tracker, dowLabel, shortDate } from "@/lib/handout";
+import { Handout, READING_GOAL, dowLabel, shortDate } from "./model";
+import type { Tracker } from "./tracker";
 import { BookrMascot, ReadingMark } from "./brand";
 import { DocTop } from "./HandoutDoc";
 

@@ -2,10 +2,8 @@
 import { useRef, useState } from "react";
 import clsx from "clsx";
 import { BookOpen, BookX, Clock, EyeOff, Gift, Hand, Heart, Plus, RotateCw, Sparkles, Star, ThumbsUp, VolumeX } from "lucide-react";
-import { LoadError } from "@ui";
-import { Skeleton } from "@/components/common";
-import { Button, Field, Input, SidePanel, Tabs } from "@/components/ui";
-import type { CreditReason } from "@/lib/data";
+import { LoadError, Skeleton, Button, Field, Input, SidePanel, Tabs } from "@ui";
+import type { CreditReason } from "@core";
 import { SAME_REASON, type Grant, type GrantResult, type useReasons } from "./api";
 
 const ICONS: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number }>> = {

@@ -3,11 +3,8 @@ import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import clsx from "clsx";
 import { currentTermId, useNowMin } from "@core";
-import { LoadError, WeekGrid, weekDays } from "@ui";
-import { ClassPeek, TermPicker } from "@entities/class";
-import { Skeleton } from "@/components/common";
-import { Button, Card, PageContainer, PageHeader, PageSection, Select } from "@/components/ui";
-import { useBase } from "@/lib/data";
+import { LoadError, WeekGrid, weekDays, Skeleton, Button, Card, PageContainer, PageHeader, PageSection, Select } from "@ui";
+import { ClassPeek, TermPicker, useBase } from "@entities/class";
 import { useSlots, type Slot } from "./api";
 import { SlotEditor, type EditTarget } from "./SlotEditor";
 

@@ -2,11 +2,9 @@
 import { useState } from "react";
 import clsx from "clsx";
 import { DAY_LABEL, today, useNowMin, weekdayOf } from "@core";
-import { LoadError, weekDays } from "@ui";
+import { LoadError, weekDays, Skeleton, Card, CardHeader, PageContainer, PageHeader, PageSection } from "@ui";
 import { RoomLink } from "@entities/room";
-import { Skeleton } from "@/components/common";
-import { Card, CardHeader, PageContainer, PageHeader, PageSection } from "@/components/ui";
-import { useBase } from "@/lib/data";
+import { useBase } from "@entities/class";
 import { useSlots } from "./api";
 import { heat, occupancy } from "./occupancy";
 import { HourAxis, RoomDay } from "./RoomDay";

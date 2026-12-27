@@ -2,11 +2,8 @@
 import Link from "next/link";
 import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
-import { mdLabel, to, today } from "@core";
-import { LoadError } from "@ui";
-import { Skeleton } from "@/components/common";
-import { Badge } from "@/components/ui";
-import { HW_LABEL } from "@/lib/data";
+import { mdLabel, to, today, HW_LABEL } from "@core";
+import { LoadError, Skeleton, Badge } from "@ui";
 import { StudentAssignments } from "@features/learning";
 import { StudentVocab } from "@features/vocab";
 import { fetchStudentHomework, type StudentHw } from "./api";

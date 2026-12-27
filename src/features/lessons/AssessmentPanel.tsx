@@ -1,9 +1,7 @@
 "use client";
 import { mdLabel } from "@core";
 import { StudentLink } from "@entities/student";
-import { LoadError, SaveFailed } from "@ui";
-import { Skeleton } from "@/components/common";
-import { Field, Input, SidePanel } from "@/components/ui";
+import { LoadError, SaveFailed, Skeleton, Field, Input, SidePanel } from "@ui";
 import { useScores, type Assessment } from "./api";
 
 const num = (v: string) => (v === "" ? null : Number(v));

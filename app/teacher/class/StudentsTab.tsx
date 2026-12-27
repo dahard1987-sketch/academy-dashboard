@@ -1,11 +1,9 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
-import { saveDraft, useDrafts } from "@core";
+import { saveDraft, useDrafts, STATUS_LABEL, StudentStatus } from "@core";
 import { StudentLink, setStudentStatus } from "@entities/student";
 import { useClassCredits } from "@features/credits";
-import { SaveFailed } from "@ui";
-import { Badge, EmptyState, Select } from "@/components/ui";
-import { STATUS_LABEL, StudentStatus } from "@/lib/data";
+import { SaveFailed, Badge, EmptyState, Select } from "@ui";
 import type { TabProps } from "./types";
 
 const TONE: Record<StudentStatus, "default" | "success" | "warning" | "destructive" | "brand"> = {

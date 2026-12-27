@@ -1,21 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
-import { DayStrip, LoadError, WeekGrid } from "@ui";
-import { EventRows, Skeleton } from "./common";
-import { Card, CardHeader, Chip, PageContainer, PageHeader, PageSection } from "./ui";
+import { DayStrip, LoadError, WeekGrid, Skeleton, Card, CardHeader, Chip, PageContainer, PageHeader, PageSection } from "@ui";
+import { EventRows } from "@features/calendar";
 import { listHomeStudents, listHomeEnrollments, listHomeEvents } from "@features/dashboard";
 import { listClassSlots } from "@features/timetable";
-import {
-  CalEvent, ClassRow, Slot, Student, addDays, mdLabel, today, useBase, useQuery, weekdayOf,
-} from "@/lib/data";
+import { CalEvent, ClassRow, Slot, Student, addDays, mdLabel, today, useQuery, weekdayOf, useNowMin, type Profile, currentTermId } from "@core";
+import { useBase } from "@entities/class";
 import { AttendanceList, CreditList, useCredits, useReading } from "@entities/student";
 import { StudentHomework } from "@features/homework";
 import { useOnehourRate } from "@features/onehour";
 import { readingStat } from "@features/reading";
 import { StudentWords } from "@features/words";
-import { useNowMin } from "@/lib/useNow";
-import type { Profile } from "@/lib/session";
-import { currentTermId } from "@core";
 
 export function StudentHome({ me }: { me: Profile }) {
   const kids = useQuery<Student[]>(() => listHomeStudents(), [me.user_id]);

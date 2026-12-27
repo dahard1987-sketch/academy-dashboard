@@ -1,11 +1,8 @@
 "use client";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
-import { to, type StudentTab } from "@core";
-import { LoadError } from "@ui";
-import { Skeleton } from "@/components/common";
-import { SidePanel, buttonClass } from "@/components/ui";
-import { studentName } from "@/lib/data";
+import { to, type StudentTab, studentName } from "@core";
+import { LoadError, Skeleton, SidePanel, buttonClass } from "@ui";
 import { useStudent } from "./api";
 import { StudentSummary } from "./Summary";
 

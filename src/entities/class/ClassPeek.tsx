@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { StudentLink } from "@entities/student";
 import { ExternalLink, Pencil } from "lucide-react";
 import { DAY_LABEL, hhmm, mdLabel, to } from "@core";
-import { Badge, Button, SidePanel } from "@/components/ui";
+import { Badge, Button, SidePanel } from "@ui";
 import { RoomLink } from "@entities/room";
 import { TeacherLink } from "@entities/teacher";
 import { useClassPeek, type PeekLesson, type PeekSlot } from "./api";

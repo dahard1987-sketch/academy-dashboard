@@ -1,7 +1,7 @@
 "use client";
 import { RoomLink } from "@entities/room";
 // 교실 탭: 교실 목록은 rooms 표(강의실 설정)를 그대로 쓴다. 교실마다 자동 타종, 시간표 연계, 음량, 기기.
-import { Chip, Button, Card } from "@/components/ui";
+import { Chip, Button, Card } from "@ui";
 import type { BellRoom } from "./types.ts";
 import { Toggle, Volume } from "./bits.tsx";
 import { AddDevice, DeviceRow } from "./DeviceList.tsx";

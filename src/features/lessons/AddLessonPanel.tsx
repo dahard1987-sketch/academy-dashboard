@@ -1,6 +1,6 @@
 "use client";
 import { today, useFormDraft, type InsertResult, type Sent } from "@core";
-import { Admonition, Button, Field, Input, SidePanel } from "@/components/ui";
+import { Admonition, Button, Field, Input, SidePanel } from "@ui";
 import type { LessonInput } from "./api";
 
 const EMPTY = { date: "", lesson_no: "", course: "", progress: "", homework: "", homework_due: "" };

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import clsx from "clsx";
 import { Bell, DoorOpen, KeyRound, Locate, Plus, Square, Trash2, Megaphone } from "lucide-react";
-import { Badge, Button, Chip, Input } from "@/components/ui";
+import { Badge, Button, Chip, Input } from "@ui";
 import type { BellConfig } from "./types.ts";
 import { linkedDevicePlan, type Slot } from "./timetable.ts";
 import { issueToken, online, revokeToken, sendCommand, type Cmd, type Device, type Room } from "./api.ts";

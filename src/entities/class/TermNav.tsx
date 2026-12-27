@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
 import { currentTermId, termName, to, type ClassTab } from "@core";
-import { Badge } from "@/components/ui";
+import { Badge } from "@ui";
 import { ClassLink } from "./Link";
 import { fetchTermLinks } from "./api";
 

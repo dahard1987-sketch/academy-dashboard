@@ -1,8 +1,8 @@
 "use client";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { AppShell, STAFF } from "@/components/AppShell";
-import { PageContainer } from "@/components/ui";
+import { AppShell, STAFF } from "@apps/shell";
+import { PageContainer } from "@ui";
 import { Preview, Solve, metaOf } from "@apps/grammar";
 
 /** /learn?assignment=id: 학생이 과제를 푼다. /learn?activity=key: 직원 미리보기(기록 없음) */

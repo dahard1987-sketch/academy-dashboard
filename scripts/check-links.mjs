@@ -3,8 +3,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const DIRS = ["app", "components", "src"];
-const SKIP = [/^src\/entities\/[^/]+\/Link\.tsx$/, /^src\/features\/handout\//, /^components\/print\//, /^app\/print\//];
+const DIRS = ["app", "src"];
+const SKIP = [/^src\/entities\/[^/]+\/Link\.tsx$/, /^src\/features\/handout\//, /^app\/print\//];
 // JSX 중괄호 안의 이름 표시
 const PAT = /\{[^{}]*?(\.name_ko\b|\.name_en\b|studentName\(|teacherLabel\(|roomLabel\(|\b(?:cls|c|cl|klass|t|teacher|r|room|course|s|st|student)\??\.name\b|\.room_id\b|\.teacher_id\b)[^{}]*\}/g;
 

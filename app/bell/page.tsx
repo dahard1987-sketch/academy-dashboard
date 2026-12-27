@@ -1,5 +1,5 @@
 "use client";
-import { AppShell, STAFF } from "@/components/AppShell";
+import { AppShell, STAFF } from "@apps/shell";
 import { BellPage } from "@features/bell";
 
 export default function Page() {

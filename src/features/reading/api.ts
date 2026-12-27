@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { addDays, fetchAll, insertOnce, startOfWeek, supabase, type InsertResult, type Sent } from "@core";
-import type { ReadingLog } from "@/lib/data";
+import { addDays, fetchAll, insertOnce, startOfWeek, supabase, type InsertResult, type Sent, type ReadingLog } from "@core";
 
 type Log = Pick<ReadingLog, "books_total" | "recorded_on">;
 

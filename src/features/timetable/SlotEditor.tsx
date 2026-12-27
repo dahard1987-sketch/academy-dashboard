@@ -3,9 +3,8 @@ import clsx from "clsx";
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { DAY_LABEL, hhmm, useFormDraft } from "@core";
-import { SaveFailed } from "@ui";
-import { Button, Field, Input, Select, SidePanel } from "@/components/ui";
-import { useBase } from "@/lib/data";
+import { SaveFailed, Button, Field, Input, Select, SidePanel } from "@ui";
+import { useBase } from "@entities/class";
 import { formOf, useSlotActions, useSlots, type Slot, type SlotForm } from "./api";
 
 export type EditTarget = { slot: Slot } | { init: SlotForm };

@@ -2,11 +2,8 @@
 import Link from "next/link";
 import clsx from "clsx";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { kstDate, mdLabel, to, today, type ClassTab } from "@core";
-import { LoadError } from "@ui";
-import { Skeleton } from "@/components/common";
-import { Badge } from "@/components/ui";
-import { ATT_LABEL } from "@/lib/data";
+import { kstDate, mdLabel, to, today, type ClassTab, ATT_LABEL } from "@core";
+import { LoadError, Skeleton, Badge } from "@ui";
 import { creditLabel, useAttendance, useCredits, useReading, type ClassRef } from "./api";
 
 /** 조회 중, 실패, 없음을 구분하는 목록 틀 */

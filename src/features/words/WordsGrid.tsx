@@ -2,10 +2,9 @@
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { Plus } from "lucide-react";
-import { mdLabel, today } from "@core";
+import { mdLabel, today, passScore, type WordResult, type WordTest } from "@core";
 import { StudentLink } from "@entities/student";
 import { LoadError, SaveFailed } from "@ui";
-import { passScore, type WordResult, type WordTest } from "@/lib/data";
 import { StatusChip, wordState } from "./Status";
 import { useClassProgress, VocabBar, type Progress } from "@features/vocab";
 import { useWords } from "./api";

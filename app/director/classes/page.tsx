@@ -3,16 +3,13 @@ import { useState } from "react";
 import clsx from "clsx";
 import { useQueryClient } from "@tanstack/react-query";
 import { CalendarPlus, UserPlus, X } from "lucide-react";
-import { currentTermId, termName, termRange, termShift, today } from "@core";
-import { ClassLink, createNextTerm, TermPicker, termKeys, useTerms } from "@entities/class";
+import { currentTermId, termName, termRange, termShift, today, STATUS_LABEL, StudentStatus } from "@core";
+import { ClassLink, createNextTerm, TermPicker, termKeys, useTerms, dropBase, useBase } from "@entities/class";
 import { StudentLink } from "@entities/student";
 import { TeacherLink } from "@entities/teacher";
 import { addStudent, Placement, useRoster, useRosterActions, type RosterRow } from "@features/roster";
-import { LoadError } from "@ui";
-import { AppShell } from "@/components/AppShell";
-import { Skeleton } from "@/components/common";
-import { Admonition, Badge, Button, Card, CardHeader, Field, Input, Select, SidePanel } from "@/components/ui";
-import { STATUS_LABEL, StudentStatus, dropBase, useBase } from "@/lib/data";
+import { LoadError, Skeleton, Admonition, Badge, Button, Card, CardHeader, Field, Input, Select, SidePanel } from "@ui";
+import { AppShell } from "@apps/shell";
 
 export default function ClassesPage() {
   return <AppShell roles={["director"]} page="반 편성">{() => <Composition />}</AppShell>;

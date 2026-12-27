@@ -4,9 +4,7 @@ import clsx from "clsx";
 import { Plus, Trash2 } from "lucide-react";
 import { addDays, getDraft, mdLabel, today, useFormDraft, type InsertResult, type Sent } from "@core";
 import { StudentLink } from "@entities/student";
-import { LoadError, SaveFailed } from "@ui";
-import { Skeleton } from "@/components/common";
-import { Badge, Button, Chip, Field, Input } from "@/components/ui";
+import { LoadError, SaveFailed, Skeleton, Badge, Button, Chip, Field, Input } from "@ui";
 import { usePersonalHomework, type PersonalHw } from "./api";
 
 type Student = { id: string; name_ko: string; name_en: string | null };

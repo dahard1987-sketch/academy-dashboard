@@ -3,12 +3,10 @@ import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import clsx from "clsx";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { AppShell } from "@/components/AppShell";
-import { EVENT_LABEL, EventBadge, Skeleton } from "@/components/common";
-import { Button, Card, Chip, PageContainer, PageHeader, PageSection } from "@/components/ui";
-import { CalEvent, DAY_LABEL, addDays, iso, mdLabel, today, useQuery } from "@/lib/data";
-import { isDate } from "@core";
-import { DOT, MonthGrid, eventTitle, fetchMonthEvents, fetchWeeklyFocus, focusLines } from "@features/calendar";
+import { AppShell } from "@apps/shell";
+import { EVENT_LABEL, EventBadge, DOT, MonthGrid, eventTitle, fetchMonthEvents, fetchWeeklyFocus, focusLines } from "@features/calendar";
+import { Skeleton, Button, Card, Chip, PageContainer, PageHeader, PageSection } from "@ui";
+import { CalEvent, DAY_LABEL, addDays, iso, mdLabel, today, useQuery, isDate } from "@core";
 
 export default function CalendarPage() {
   return <AppShell roles={["teacher", "director", "student", "parent"]} page="학원 일정">{(me) => <Suspense><Calendar staff={me.role === "teacher" || me.role === "director"} /></Suspense>}</AppShell>;

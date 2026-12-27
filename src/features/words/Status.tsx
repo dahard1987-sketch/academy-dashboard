@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
-import type { WordResult } from "@/lib/data";
+import type { WordResult } from "@core";
 
 type R = Partial<WordResult>;
 export type WordState = "pass" | "retest" | "repass" | "refail" | "unable" | "leniency" | "ticket" | null;

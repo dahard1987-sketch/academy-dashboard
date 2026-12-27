@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { ThemeProvider } from "@/components/ThemeProvider";
+import { ThemeProvider } from "@apps/shell";
 import { PeekHost } from "./PeekHost";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";

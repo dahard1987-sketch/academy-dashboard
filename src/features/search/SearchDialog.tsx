@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { BookOpen, DoorOpen, GraduationCap, Search, Table2, User } from "lucide-react";
 import { to } from "@core";
 import { useStudentIndex } from "@entities/student";
-import { useBase } from "@/lib/data";
+import { useBase } from "@entities/class";
 import { listBookTitles } from "@features/textbooks";
 
 type Hit = { key: string; label: string; sub?: string; href: string; icon: typeof User };

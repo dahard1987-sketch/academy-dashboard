@@ -1,23 +1,15 @@
 "use client";
-import { ClassLink } from "@entities/class";
+import { ClassLink, useBase, ClassPeek } from "@entities/class";
 import { RoomLink } from "@entities/room";
 import { TeacherLink } from "@entities/teacher";
 import Link from "next/link";
-import { AppShell, STAFF } from "@/components/AppShell";
-import { DayStrip, LoadError } from "@ui";
-import { Card, PageContainer, PageHeader, PageSection, buttonClass } from "@/components/ui";
+import { AppShell, STAFF } from "@apps/shell";
+import { DayStrip, LoadError, Card, PageContainer, PageHeader, PageSection, buttonClass, Skeleton } from "@ui";
 import { listTeacherSlots } from "@features/timetable";
 import { listTeacherEvents } from "@features/dashboard";
-import {
-  CalEvent, Slot, addDays, hhmm, mdLabel, toMin, today, useBase, useQuery, weekdayOf,
-} from "@/lib/data";
-import { useNowMin } from "@/lib/useNow";
-import type { Profile } from "@/lib/session";
-import { Skeleton } from "@/components/common";
+import { CalEvent, Slot, addDays, hhmm, mdLabel, toMin, today, useQuery, weekdayOf, useNowMin, type Profile, currentTermId, to } from "@core";
 import { useState } from "react";
-import { ClassPeek } from "@entities/class";
 import { ClassCards, StaffBoard, TodoList, WeekStrip, weekSunday } from "@features/dashboard";
-import { currentTermId, to } from "@core";
 
 export default function TeacherHomePage() {
   return <AppShell roles={STAFF} page="홈">{(p) => <TeacherHome me={p} />}</AppShell>;

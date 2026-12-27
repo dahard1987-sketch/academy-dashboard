@@ -1,8 +1,7 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
-import { to } from "@core";
+import { to, DAYS_OF } from "@core";
 import { AttendanceBoard } from "@features/attendance";
-import { DAYS_OF } from "@/lib/data";
 import type { TabProps } from "./types";
 
 export function AttendanceTab({ cls, students, me }: TabProps) {

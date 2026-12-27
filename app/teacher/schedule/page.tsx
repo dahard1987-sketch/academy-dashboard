@@ -2,7 +2,7 @@
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { ScheduleBoard, type ScheduleFilter } from "@features/timetable";
-import { AppShell, STAFF } from "@/components/AppShell";
+import { AppShell, STAFF } from "@apps/shell";
 
 export default function SchedulePage() {
   return <Suspense><AppShell roles={STAFF} page="시간표">{(p) => <Inner myTeacher={p.teacher_id ?? ""} />}</AppShell></Suspense>;

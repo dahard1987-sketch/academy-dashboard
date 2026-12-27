@@ -1,8 +1,8 @@
 "use client";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { AppShell } from "@/components/AppShell";
-import { PageContainer } from "@/components/ui";
+import { AppShell } from "@apps/shell";
+import { PageContainer } from "@ui";
 import { Learn } from "@apps/vocab";
 import { staffLearner } from "@features/vocab";
 import type { Profile } from "@core";

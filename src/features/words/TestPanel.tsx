@@ -2,9 +2,8 @@
 import { useEffect, useState } from "react";
 import { FileText, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { mdLabel, to, today } from "@core";
-import { Button, Field, Input, SidePanel, buttonClass } from "@/components/ui";
-import { passScore, type WordTest } from "@/lib/data";
+import { mdLabel, to, today, passScore, type WordTest } from "@core";
+import { Button, Field, Input, SidePanel, buttonClass } from "@ui";
 import { DaysPicker } from "@features/vocab";
 import type { useWords } from "./api";
 

@@ -1,11 +1,8 @@
 "use client";
 import clsx from "clsx";
-import { kstDate, mdLabel } from "@core";
+import { kstDate, mdLabel, HW_LABEL, type LessonItem } from "@core";
 import { StudentLink } from "@entities/student";
-import { LoadError, SaveFailed } from "@ui";
-import { Skeleton } from "@/components/common";
-import { EmptyState, SidePanel } from "@/components/ui";
-import { HW_LABEL, type LessonItem } from "@/lib/data";
+import { LoadError, SaveFailed, Skeleton, EmptyState, SidePanel } from "@ui";
 import type { Completion, useHomeworkRecords } from "./api";
 
 const STYLE: Record<Completion, string> = {

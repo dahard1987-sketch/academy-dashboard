@@ -3,8 +3,7 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { Save, Trash2 } from "lucide-react";
 import { kstDate, useFormDraft } from "@core";
-import { LoadError, SaveFailed } from "@ui";
-import { Button, Field, Input, Select, SidePanel } from "@/components/ui";
+import { LoadError, SaveFailed, Button, Field, Input, Select, SidePanel } from "@ui";
 import { addTextbookUse, deleteTextbookUse, updateTextbookUse, type BookFilters, type TextbookInput, type TextbookUse } from "./api";
 
 type Option = { id: string; label: string };

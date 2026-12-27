@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { addDays, fetchAll, iso, must, saveDraft, supabase, useDrafts } from "@core";
-import type { CalEvent, OnehourCheck } from "@/lib/data";
+import { addDays, fetchAll, iso, must, saveDraft, supabase, useDrafts, type CalEvent, type OnehourCheck } from "@core";
 
 export const PARTS = [["word", "단어"], ["sentence", "문장"], ["speaking", "말하기"]] as const;
 export type Part = (typeof PARTS)[number][0];

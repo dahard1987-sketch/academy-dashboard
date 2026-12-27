@@ -1,4 +1,3 @@
-import type { ClassRow, Student } from "@/lib/data";
-import type { Profile } from "@/lib/session";
+import type { ClassRow, Student, Profile } from "@core";
 
 export type TabProps = { cls: ClassRow; students: Student[]; me: Profile };

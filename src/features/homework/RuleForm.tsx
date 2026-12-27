@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { DAY_LABEL, mdLabel, today, useFormDraft, type InsertResult, type Sent } from "@core";
-import { Badge, Button, Chip, Field, Input } from "@/components/ui";
+import { Badge, Button, Chip, Field, Input } from "@ui";
 import type { RuleInput } from "./api";
 import { KIND_LABEL, isHoliday, type HwContext, type HwRule } from "./occurrences";
 

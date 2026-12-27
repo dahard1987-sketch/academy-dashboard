@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { addDays, currentTermId, dropDraft, dropDrafts, fetchAll, insertOnce, must, saveDraft, supabase, useDrafts, type InsertResult, type Sent } from "@core";
-import type { CalEvent, ClassRow, HomeworkRecord, LessonItem } from "@/lib/data";
+import { addDays, currentTermId, dropDraft, dropDrafts, fetchAll, insertOnce, must, saveDraft, supabase, useDrafts, type InsertResult, type Sent, type CalEvent, type ClassRow, type HomeworkRecord, type LessonItem } from "@core";
 import { homeworkDays, type HwCheck, type HwRule, type HwSlot } from "./occurrences";
 
 export type Completion = HomeworkRecord["completion"];

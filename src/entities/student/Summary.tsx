@@ -2,8 +2,7 @@
 import Link from "next/link";
 import clsx from "clsx";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { mdLabel, to, type StudentTab } from "@core";
-import { ATT_LABEL, type Attendance } from "@/lib/data";
+import { mdLabel, to, type StudentTab, ATT_LABEL, type Attendance } from "@core";
 import { useAttendance, useCredits, useReading } from "./api";
 
 const DOT: Record<Attendance["status"], string> = { present: "bg-success", late: "bg-warning", early_leave: "bg-brand", absent: "bg-destructive" };
