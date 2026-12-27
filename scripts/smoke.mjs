@@ -1,6 +1,7 @@
 // 역할별 로그인 → 라우트 방문 → 스크린샷 + 콘솔 에러. 매 세션 Playwright 코드를 새로 쓰지 않는다.
 // 준비: scripts/local-db.sh start, 로컬 env로 npm run build (out/)
-// 사용: node scripts/smoke.mjs [--role teacher] [--route "/teacher/class/?id=X"] [--out .local/smoke/name] [--compare .local/smoke/base] [--url http://…]
+// 사용: node scripts/smoke.mjs [--role teacher] [--route "/teacher/class/?id=X"] [--out .local/smoke/name] [--compare .local/smoke/base] [--url http://…] [--shard 1/3]
+//       전부 빨리: scripts/smoke-all.sh <out 폴더> [--compare …] (역할과 조각을 동시에)
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import http from "node:http";
@@ -13,6 +14,7 @@ const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ?
 const OUT = arg("out", `.local/smoke/${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "")}`);
 const COMPARE = arg("compare"), ONLY_ROLE = arg("role"), ONLY_ROUTE = arg("route");
 const AS = arg("as"), CLICK = arg("click"); // --as 로그인 아이디, --click 셀렉터(누른 뒤 한 장 더)
+const [SHARD, SHARDS] = arg("shard", "1/1").split("/").map(Number); // 역할마다 화면을 나눠 맡는다
 const PW = process.env.LOCAL_PW || "local";
 const NOW = new Date("2026-12-10T16:30:00+09:00"); // 화면 비교용 고정 시각
 
@@ -28,7 +30,7 @@ const WT = sql("select id from word_tests order by id limit 1");
 const TABS = ["students", "attendance", "lessons", "extra", "personal", "homework", "words", "credits", "notes"];
 const cls = (tab) => `/teacher/class/?id=${CLS}&tab=${tab}`;
 const ROUTES = {
-  director: ["/director/", "/director/classes/", "/director/rooms/", "/bell/", "/calendar/", ...TABS.map(cls), "/teacher/schedule/", `/t/?id=${TCH}`, `/r/?id=${ROOM}`, "/teacher/handouts/", ...["overview", "words", "notes"].map((t) => `/s/?id=${STU}&tab=${t}`), `/print/handout/?class=${CLS}`, "/books/", "/learn/?activity=ing", "/learn/?activity=to-ii", "/learn/?activity=role", "/learn/?activity=parts", "/learn/?activity=prep", "/learn/?activity=verbs", "/vocab/", "/director/accounts/", ...(WT ? [`/print/words/?test=${WT}`] : [])],
+  director: ["/director/", "/director/classes/", "/director/rooms/", "/bell/", "/calendar/", ...TABS.map(cls), "/teacher/schedule/", `/t/?id=${TCH}`, `/r/?id=${ROOM}`, "/teacher/handouts/", ...["overview", "words", "notes"].map((t) => `/s/?id=${STU}&tab=${t}`), `/print/handout/?class=${CLS}`, "/books/", "/learn/?activity=ing", "/learn/?activity=to-ii", "/learn/?activity=role", "/learn/?activity=parts", "/learn/?activity=prep", "/learn/?activity=verbs", "/vocab/", "/vocab/?tab=cards&day=2", "/print/words/?test=999999", "/teacher/class/?id=none", "/director/accounts/", ...(WT ? [`/print/words/?test=${WT}`] : [])],
   teacher: ["/teacher/", cls("students"), "/teacher/schedule/", "/teacher/handouts/", "/calendar/"],
   student: ["/student/", "/calendar/"],
   parent: ["/parent/", "/calendar/"],
@@ -93,7 +95,7 @@ for (const role of Object.keys(ROUTES).filter((r) => !ONLY_ROLE || r === ONLY_RO
   await page.click("button[type=submit]");
   await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 15000 });
 
-  for (const route of ONLY_ROUTE ? [ONLY_ROUTE] : ROUTES[role]) {
+  for (const route of ONLY_ROUTE ? [ONLY_ROUTE] : ROUTES[role].filter((_, i) => i % SHARDS === SHARD - 1)) {
     errors = [];
     await page.goto(server.url + route);
     await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => errors.push(`networkidle 10초 초과: ${[...inflight].map((r) => r.url().slice(0, 80)).join(", ")}`));
@@ -125,6 +127,6 @@ for (const r of report) {
   console.log(`${bad ? "✗" : "✓"} ${r.role.padEnd(8)} ${r.route}${r.diff ? `  [${r.diff}]` : ""}${r.error ? `  ${r.error}` : ""}`);
   for (const e of r.errors ?? []) console.log(`    console: ${e.slice(0, 160)}`);
 }
-fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 1));
+fs.writeFileSync(path.join(OUT, `report${ONLY_ROLE ? `-${ONLY_ROLE}` : ""}${SHARDS > 1 ? `-${SHARD}` : ""}.json`), JSON.stringify(report, null, 1));
 console.log(`\n${report.length - fail}/${report.length} 통과 · 스크린샷 ${OUT}`);
 process.exit(fail ? 1 : 0);

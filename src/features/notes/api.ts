@@ -13,11 +13,11 @@ async function fetchAll(ids: string[]) {
   const [n, c, a] = await Promise.all([
     supabase.from("counseling_notes").select("*").in("student_id", ids).order("created_at", { ascending: false }),
     supabase.from("student_contacts").select("*").in("student_id", ids).order("is_primary", { ascending: false }).order("id"),
-    supabase.from("profiles").select("user_id,display_name"),
+    supabase.from("profiles").select("user_id,display_name,teacher_id"),
   ]);
   for (const r of [n, c]) if (r.error) throw new Error(r.error.message);
   // 작성자 이름만 실패하면 기록은 그대로 보인다
-  return { notes: n.data as CNote[], contacts: c.data as Contact[], authors: (a.data ?? []) as { user_id: string; display_name: string }[] };
+  return { notes: n.data as CNote[], contacts: c.data as Contact[], authors: (a.data ?? []) as { user_id: string; display_name: string; teacher_id: string | null }[] };
 }
 
 type NewNote = Pick<CNote, "student_id" | "kind" | "content" | "created_by"> & Partial<Pick<CNote, "contact_id" | "target" | "target_label" | "contacted_at">>;

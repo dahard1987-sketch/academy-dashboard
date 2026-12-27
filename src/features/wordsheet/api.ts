@@ -15,8 +15,11 @@ export const sheetKeys = { ctx: (test: number) => ["wordsheet", test] as const, 
 export const useSheetContext = (testId: number) => useQuery({
   queryKey: sheetKeys.ctx(testId),
   enabled: testId > 0,
-  queryFn: async (): Promise<SheetContext> => {
-    const test = must<SheetContext["test"]>(await supabase.from("word_tests").select("id,class_id,date,range").eq("id", testId).single());
+  queryFn: async (): Promise<SheetContext | null> => {
+    const found = await supabase.from("word_tests").select("id,class_id,date,range").eq("id", testId).maybeSingle();
+    if (found.error) throw new Error(found.error.message);
+    const test = found.data as SheetContext["test"] | null;
+    if (!test) return null; // 지워졌거나 없는 시험
     const [cls, books, uses, days, sheets] = await Promise.all([
       supabase.from("classes").select("name").eq("id", test.class_id).single(),
       supabase.from("vocab_books").select("id,title").order("sort"),

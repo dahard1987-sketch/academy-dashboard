@@ -3,6 +3,7 @@ import Link from "next/link";
 import clsx from "clsx";
 import { Play } from "lucide-react";
 import { mdLabel, to, today } from "@core";
+import { LoadError } from "@ui";
 import { Badge, buttonClass } from "@/components/ui";
 import { bestOf, useStudentAssignments } from "./api";
 
@@ -11,6 +12,7 @@ export function StudentAssignments({ id, solve }: { id: string; solve?: boolean 
   const q = useStudentAssignments(id);
   const t = today();
   const rows = (q.data ?? []).filter((r) => !r.revoked_at || r.learning_attempts.length);
+  if (q.isError && !q.data) return <LoadError onRetry={() => void q.refetch()} />;
   if (!rows.length) return null;
   return (
     <ul className="divide-y border-b">

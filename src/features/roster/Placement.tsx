@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { termName } from "@core";
+import { ClassLink } from "@entities/class";
 import { StudentLink } from "@entities/student";
 import { Badge, Button, Card, CardHeader, Select } from "@/components/ui";
 import type { ClassRow } from "@/lib/data";
@@ -41,7 +42,7 @@ export function Placement({ term, prevTerm, classes, prevClasses, prev, cur, onM
           const nexts = classes.filter((c) => c.prev_class_id === p.id);
           return (
             <div key={p.id} className="px-5 py-3">
-              <p className="mb-1.5 text-xs text-foreground-lighter">{p.name}</p>
+              <p className="mb-1.5 text-xs text-foreground-lighter"><ClassLink c={p} /></p>
               <ul className="flex flex-col gap-1.5">
                 {rows.map((r) => {
                   const k = `${r.class_id}|${r.student_id}`;

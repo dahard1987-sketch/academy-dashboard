@@ -123,7 +123,7 @@ function ClassWorkspace({ me, classId }: { me: Profile; classId: string | null }
             {cls.program === "middle" ? "중등" : "초등"} · {cls.days} · 담임 {teacher ? <TeacherLink t={teacher} /> : "-"}{cls.room_id && <> · <RoomLink r={{ id: cls.room_id, name: cls.room_id }} /></>}{cls.reading_platform ? ` · 독서 ${cls.reading_platform}` : ""}
           </span>
           <ClassTermNav cls={cls} />
-          <Link href={`/print/handout?class=${encodeURIComponent(cls.id)}&month=${today().slice(0, 7)}`} target="_blank" className={clsx(buttonClass("default", "tiny"), "ml-auto")}>유인물 생성</Link>
+          <Link href={to.print(cls.id, today().slice(0, 7))} target="_blank" className={clsx(buttonClass("default", "tiny"), "ml-auto")}>유인물 생성</Link>
           <div className="lg:hidden">
             <Select aria-label="반 선택" value={cls.id} onChange={(e) => router.replace(to.class(e.target.value, { tab }))} className="h-[26px] w-48 text-xs">
               {[...homeroom, ...base.classes.filter((c) => !homeroom.includes(c))].map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

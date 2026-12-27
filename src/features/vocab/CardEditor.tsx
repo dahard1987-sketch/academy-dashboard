@@ -1,31 +1,34 @@
 "use client";
 import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import clsx from "clsx";
 import { Eye, EyeOff } from "lucide-react";
+import { to } from "@core";
 import { LoadError, SaveFailed } from "@ui";
 import { useBooks, useCardSave, useDayCards, type EditCard as Card } from "./api";
 const BOX = "h-8 w-full rounded border border-transparent bg-transparent px-2 text-sm text-foreground outline-none hover:border-border-control focus:border-foreground-muted focus:bg-control";
 
-/** 직원 단어장: 교재와 Day를 골라 카드의 단어, 뜻, 발음(IPA)을 고치고 숨긴다. 칸을 벗어나면 저장 */
+/** 직원 단어장: 교재와 Day를 골라 카드의 단어, 뜻, 발음(IPA)을 고치고 숨긴다. 칸을 벗어나면 저장. 고른 교재와 Day는 주소에 남는다 */
 export function CardEditor() {
   const books = useBooks();
-  const [bookId, setBookId] = useState<number>();
-  const [dayId, setDayId] = useState<number>();
+  const router = useRouter();
+  const params = useSearchParams();
+  const go = (book: number, day?: number) => router.replace(to.wordbook({ tab: "cards", book, day }), { scroll: false });
   const list = books.data ?? [];
-  const book = list.find((b) => b.id === bookId) ?? list.find((b) => !b.hidden) ?? list[0];
-  const day = book?.vocab_days.find((d) => d.id === dayId) ?? book?.vocab_days[0];
+  const book = list.find((b) => b.id === Number(params.get("book"))) ?? list.find((b) => !b.hidden) ?? list[0];
+  const day = book?.vocab_days.find((d) => d.n === Number(params.get("day"))) ?? book?.vocab_days[0];
   if (books.isError) return <LoadError onRetry={() => void books.refetch()} />;
   if (!book || !day) return null;
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <select value={book.id} onChange={(e) => { setBookId(Number(e.target.value)); setDayId(undefined); }} aria-label="교재"
+        <select value={book.id} onChange={(e) => go(Number(e.target.value))} aria-label="교재"
           className="h-8 rounded-md border border-border-control bg-control px-2 text-sm text-foreground">
           {list.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
         </select>
         <div className="flex flex-wrap gap-1">
           {book.vocab_days.map((d) => (
-            <button key={d.id} type="button" onClick={() => setDayId(d.id)} aria-pressed={d.id === day.id}
+            <button key={d.id} type="button" onClick={() => go(book.id, d.n)} aria-pressed={d.id === day.id}
               className={clsx("tabular h-8 min-w-8 rounded-md border px-1.5 text-xs", d.id === day.id ? "border-brand bg-brand text-white" : "border-default bg-surface-100 text-foreground-light hover:border-brand")}>
               {d.n}
             </button>

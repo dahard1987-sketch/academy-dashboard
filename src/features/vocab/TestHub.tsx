@@ -72,10 +72,10 @@ function Row({ u }: { u: Upcoming }) {
       <td><ClassLink c={{ id: u.class_id, name: u.class_name }} /></td>
       <td>
         {u.days ? (
-          <span className="flex items-baseline gap-2">
+          <Link href={to.wordbook({ tab: "cards", book: u.book_id ?? undefined, day: u.day_from ?? undefined })} prefetch={false} className="flex items-baseline gap-2 underline-offset-2 hover:underline">
             <span className="tabular whitespace-nowrap font-medium text-foreground">{dayText(u)}</span>
             <span className="truncate text-xs text-foreground-lighter">{u.book_title}</span>
-          </span>
+          </Link>
         ) : (
           <Link href={to.class(u.class_id, { tab: "words", test: u.test_id })} prefetch={false}><Badge tone="warning">범위 없음</Badge></Link>
         )}

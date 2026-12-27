@@ -1,9 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { mdLabel, to, toMin, weekdayOf } from "@core";
-import { DAYS_OF } from "@/lib/data";
+import { DAYS_OF, type ClassRow } from "@/lib/data";
 import { fetchTodoData, type TodoData } from "./api";
 
 export type Todo = { key: string; tone: "warning" | "note"; title: string; detail: string; href: string };
+
+/** 오늘 첫 수업이 시작됐는지(시간표가 없으면 시작된 것으로 본다) */
+const startedOf = (id: string, slots: { class_id: string; start_time: string }[], nowMin: number) => {
+  const starts = slots.filter((s) => s.class_id === id).map((s) => toMin(s.start_time));
+  return !starts.length || nowMin >= Math.min(...starts);
+};
+/** 오늘 출결을 넣을 때가 된 반인지: 수업 요일이고, 휴일이 아니고, 첫 수업이 시작됐다. 강사 할 일과 원장 홈이 함께 쓴다 */
+export const attendanceDue = (c: Pick<ClassRow, "id" | "days">, wd: number, o: { slots: { class_id: string; start_time: string }[]; holiday: boolean; nowMin: number }) =>
+  DAYS_OF[c.days].includes(wd) && !o.holiday && startedOf(c.id, o.slots, o.nowMin);
 
 /** 담임반에서 지금 비어 있는 기록. nowMin(분)이 지나야 할 일이 되는 것이 있어 볼 때마다 고른다 */
 export function todosOf(d: TodoData, day: string, nowMin: number): Todo[] {
@@ -15,10 +24,9 @@ export function todosOf(d: TodoData, day: string, nowMin: number): Todo[] {
     if (!n) continue;
     /** 지금 이 반인 학생 가운데 기록이 있는 사람 수 */
     const count = (rows: { student_id: string }[]) => new Set(rows.map((r) => r.student_id).filter((id) => members.has(id))).size;
-    const starts = d.slots.filter((s) => s.class_id === c.id).map((s) => toMin(s.start_time));
-    const started = !starts.length || nowMin >= Math.min(...starts); // 오늘 첫 수업이 시작됐는지
+    const started = startedOf(c.id, d.slots, nowMin);
 
-    if (DAYS_OF[c.days].includes(wd) && started && !d.holiday) {
+    if (attendanceDue(c, wd, { slots: d.slots, holiday: d.holiday, nowMin })) {
       const k = count(d.attendance.filter((a) => a.class_id === c.id));
       if (k < n) out.push({ key: `att-${c.id}`, tone: "warning", title: `${c.name} 오늘 출결 ${k}/${n}`, detail: "출석 체크 미완료", href: to.class(c.id, { tab: "attendance" }) });
     }

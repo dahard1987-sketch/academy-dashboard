@@ -4,6 +4,7 @@ import Link from "next/link";
 import clsx from "clsx";
 import { ChevronDown, Layers } from "lucide-react";
 import { mdLabel, to, today } from "@core";
+import { LoadError } from "@ui";
 import { useMySets } from "./api";
 
 /** 학생 한 명의 단어 학습 세트(숙제 목록 위). learn이면 학습 링크. 지난 세트는 접는다 */
@@ -12,6 +13,7 @@ export function StudentVocab({ id, learn }: { id: string; learn?: boolean }) {
   const [past, setPast] = useState(false);
   const t = today();
   const sets = q.data ?? [];
+  if (q.isError && !q.data) return <LoadError onRetry={() => void q.refetch()} />;
   if (!sets.length) return null;
   const upcoming = sets.filter((s) => s.date >= t);
   const old = sets.filter((s) => s.date < t).reverse();

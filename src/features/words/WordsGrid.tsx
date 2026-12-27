@@ -17,7 +17,7 @@ type Student = { id: string; name_ko: string; name_en: string | null };
 /** 반의 모든 단어시험을 학생 × 시험 표 한 장에서 입력. focusTest는 링크로 들어온 시험 */
 export function WordsGrid({ classId, students, focusTest }: { classId: string; students: Student[]; focusTest?: number }) {
   const w = useWords(classId);
-  const vp = useClassProgress(classId).data;
+  const progress = useClassProgress(classId), vp = progress.data;
   const [edit, setEdit] = useState<WordTest | "new">();
   const scroller = useRef<HTMLDivElement>(null);
   const tests = w.data?.tests ?? [];
@@ -34,6 +34,7 @@ export function WordsGrid({ classId, students, focusTest }: { classId: string; s
 
   return (
     <div ref={scroller} className="overflow-x-auto pb-40">
+      {progress.isError && !vp && <LoadError onRetry={() => void progress.refetch()} />}
       <table className="border-separate border-spacing-0 text-sm">
         <thead>
           <tr className="text-xs text-foreground-lighter">

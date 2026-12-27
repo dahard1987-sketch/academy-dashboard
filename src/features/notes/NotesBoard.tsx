@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { Trash2, X } from "lucide-react";
 import { dropDraft, getDraft, holdDraft, kstDate, kstTime, mdLabel, useDrafts } from "@core";
 import { StudentLink } from "@entities/student";
+import { TeacherLink } from "@entities/teacher";
 import { LoadError } from "@ui";
 import { Badge, Button, EmptyState, Tabs } from "@/components/ui";
 import { ALREADY, contactName, RELATION, useNotes, type CNote, type Contact, type SentNote } from "./api";
@@ -23,7 +24,10 @@ export function NotesBoard({ students, me, single }: { students: Student[]; me: 
   const student = students.find((s) => s.id === sid);
   const contacts = (n.data?.contacts ?? []).filter((c) => c.student_id === sid);
   const mine = notes.filter((x) => x.student_id === sid);
-  const author = (id: string | null) => n.data?.authors.find((a) => a.user_id === id)?.display_name ?? "—";
+  const author = (id: string | null) => {
+    const a = n.data?.authors.find((x) => x.user_id === id);
+    return a?.teacher_id ? <TeacherLink t={{ id: a.teacher_id, name: a.display_name }} /> : a?.display_name ?? "—";
+  };
   // 쓰던 글, 상담 대상, 시작 시각은 학생과 종류마다 남는다
   const key = `note|${sid}|${kind}`;
   const d = draft<Memo>(key), text = d?.patch.text ?? "", call = d?.patch.call;

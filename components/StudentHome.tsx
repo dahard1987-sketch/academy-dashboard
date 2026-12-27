@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { DayStrip, WeekGrid } from "@ui";
+import { DayStrip, LoadError, WeekGrid } from "@ui";
 import { EventRows, Skeleton } from "./common";
 import { Card, CardHeader, Chip, PageContainer, PageHeader, PageSection } from "./ui";
 import { listHomeStudents, listHomeEnrollments, listHomeEvents } from "@features/dashboard";
@@ -22,7 +22,8 @@ export function StudentHome({ me }: { me: Profile }) {
   const [sid, setSid] = useState<string>();
   useEffect(() => { if (kids.data?.length && !sid) setSid(kids.data[0].id); }, [kids.data, sid]);
   if (kids.loading) return <div className="p-6"><Skeleton rows={6} /></div>;
-  if (!kids.data?.length) return <PageContainer><PageSection><p className="text-sm text-foreground-lighter">연결된 학생이 없습니다. 원장에게 문의하세요.</p></PageSection></PageContainer>;
+  if (kids.error) return <LoadError onRetry={() => void kids.reload()} />;
+  if (!kids.data?.length) return <PageContainer><PageSection><p className="text-sm text-foreground-lighter">연결된 학생 없음</p></PageSection></PageContainer>;
   const s = kids.data.find((k) => k.id === sid) ?? kids.data[0];
   return (
     <>
@@ -51,6 +52,8 @@ function Detail({ s, solve }: { s: Student; solve: boolean }) {
   const classById = new Map((base?.classes ?? []).map((c) => [c.id, c] as [string, ClassRow]));
   const label = (x: Slot) => ({ title: x.courses?.name ?? classById.get(x.class_id)?.name ?? "", sub: [classById.get(x.class_id)?.name, x.room_id].filter(Boolean).join(" · "), colorKey: x.courses?.name ?? x.class_id });
   const mySlots = slots.data ?? [];
+  const slotsLoading = enr.loading || slots.loading;
+  const slotsFailed = enr.error || slots.error ? <LoadError onRetry={() => { void enr.reload(); void slots.reload(); }} /> : null;
   const wd = weekdayOf(t);
   const days = [...new Set(mySlots.map((x) => x.weekday))].sort();
   const balance = (credits.data ?? []).reduce((a, c) => a + c.points, 0);
@@ -65,10 +68,10 @@ function Detail({ s, solve }: { s: Student; solve: boolean }) {
             <Cell label="크레딧" value={wait(credits) ?? String(balance)} />
             <Cell label="독서" value={wait(reading) ?? (book.last ? `${book.last.books_total}권` : "-")} sub={book.up == null ? undefined : `이번 주 ${book.up < 0 ? "" : "+"}${book.up}`} />
             <Cell label={`원아워 ${Number(t.slice(5, 7))}월`} value={wait(onehour) ?? (onehour.data == null ? "-" : `${onehour.data}%`)} />
-            <Cell label="반" value={cids.map((c) => classById.get(c)?.name).filter(Boolean).join(", ") || "-"} />
+            <Cell label="반" value={enr.error ? "불러오지 못함" : cids.map((c) => classById.get(c)?.name).filter(Boolean).join(", ") || "-"} />
           </div>
           <div className="border-t px-5 pb-4 pt-3">
-            {slots.loading ? <Skeleton /> : <DayStrip slots={mySlots.filter((x) => x.weekday === wd)} label={label} nowMin={nowMin} />}
+            {slotsFailed ?? (slotsLoading ? <Skeleton /> : <DayStrip slots={mySlots.filter((x) => x.weekday === wd)} label={label} nowMin={nowMin} />)}
           </div>
         </Card>
       </PageSection>
@@ -97,12 +100,12 @@ function Detail({ s, solve }: { s: Student; solve: boolean }) {
       </PageSection>
 
       <PageSection title="시간표">
-        <Card className="p-3 sm:p-4">{slots.loading ? <Skeleton /> : <WeekGrid slots={mySlots} days={days.length ? days : [1, 2, 3, 4, 5]} label={label} nowMin={nowMin} />}</Card>
+        <Card className="p-3 sm:p-4">{slotsFailed ?? (slotsLoading ? <Skeleton /> : <WeekGrid slots={mySlots} days={days.length ? days : [1, 2, 3, 4, 5]} label={label} nowMin={nowMin} />)}</Card>
       </PageSection>
 
       <PageSection title="학원 일정">
         <Card>
-          <EventRows events={events.data ?? []} max={10} loading={events.loading} />
+          {events.error ? <LoadError onRetry={() => void events.reload()} /> : <EventRows events={events.data ?? []} max={10} loading={events.loading} />}
         </Card>
       </PageSection>
     </PageContainer>

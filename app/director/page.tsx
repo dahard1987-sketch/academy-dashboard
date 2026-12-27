@@ -1,6 +1,6 @@
 "use client";
 import { Fragment } from "react";
-import { to } from "@core";
+import { to, useNowMin } from "@core";
 import { ClassLink } from "@entities/class";
 import { LoadError } from "@ui";
 import { StudentLink } from "@entities/student";
@@ -9,10 +9,10 @@ import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { EventRows, Skeleton } from "@/components/common";
 import { Admonition, Card, Meter, PageContainer, PageHeader, PageSection, Table, buttonClass } from "@/components/ui";
-import { listDirectorStudents, listDirectorEnrollments, listDirectorEvents } from "@features/dashboard";
+import { attendanceDue, StudentCounts, useTodaySlots, listDirectorStudents, listDirectorEnrollments, listDirectorEvents } from "@features/dashboard";
 import { listAttendanceSince } from "@features/attendance";
 import {
-  Attendance, CalEvent, STATUS_LABEL, Student, StudentStatus, addDays, mdLabel, startOfWeek, today, useBase, useQuery, weekdayOf, DAYS_OF,
+  Attendance, CalEvent, STATUS_LABEL, Student, addDays, mdLabel, startOfWeek, today, useBase, useQuery, weekdayOf,
 } from "@/lib/data";
 
 export default function DirectorPage() {
@@ -31,11 +31,14 @@ function Overview() {
   const ws = startOfWeek(t);
   const events = useQuery<CalEvent[]>(() => listDirectorEvents(t, addDays(ws, 13)), [t]);
 
+  const wd = weekdayOf(t);
+  const nowMin = useNowMin();
+  const slots = useTodaySlots(wd);
+
   // 조회 실패를 0명, 없음으로 보이지 않게: 실패하면 숫자와 할 일을 비우고 다시 시도를 띄운다
-  const failed = !!(students.error || enroll.error || att.error);
-  const retry = () => { void students.reload(); void enroll.reload(); void att.reload(); };
-  const loading = !base || students.loading || enroll.loading || att.loading || failed;
-  const count = (s: StudentStatus) => (students.data ?? []).filter((x) => x.status === s).length;
+  const failed = !!(students.error || enroll.error || att.error || events.error || slots.isError);
+  const retry = () => { void students.reload(); void enroll.reload(); void att.reload(); void events.reload(); void slots.refetch(); };
+  const loading = !base || students.loading || enroll.loading || att.loading || events.loading || slots.isPending || failed;
   // 집계는 지금 반 명단에 있는 학생만(전출생 기록은 빼고)
   const members = (cid: string) => new Set((enroll.data ?? []).filter((e) => e.class_id === cid).map((e) => e.student_id));
   const size = (cid: string) => members(cid).size;
@@ -45,13 +48,13 @@ function Overview() {
     if (!rows.length) return null;
     return Math.round((rows.filter((a) => a.status === "present" || a.status === "late").length / rows.length) * 100);
   };
-  const wd = weekdayOf(t);
-  const todayClasses = (base?.classes ?? []).filter((c) => DAYS_OF[c.days].includes(wd));
+  const holiday = (events.data ?? []).some((e) => e.kind === "holiday" && e.start_date <= t && t <= e.end_date);
+  const todayClasses = (base?.classes ?? []).filter((c) => attendanceDue(c, wd, { slots: slots.data ?? [], holiday, nowMin }));
   const missingAtt = todayClasses.filter((c) => attOf(c.id).filter((a) => a.date === t).length < size(c.id));
   const leaving = (students.data ?? []).filter((s) => s.status === "leaving" || s.status === "moving");
   const teacherOf = (id: string | null) => base?.teachers.find((x) => x.id === id);
   // 지금 학기 담임반(없으면 지금 학기 아무 반)
-  const homeroomOf = (sid: string) => { const mine = (enroll.data ?? []).filter((e) => e.student_id === sid && base?.classes.some((c) => c.id === e.class_id)); return (mine.find((e) => e.is_homeroom) ?? mine[0])?.class_id ?? null; };
+  const homeroomOf = (sid: string) => { const mine = (enroll.data ?? []).filter((e) => e.student_id === sid && base?.classes.some((c) => c.id === e.class_id)); const id = (mine.find((e) => e.is_homeroom) ?? mine[0])?.class_id; return base?.classes.find((c) => c.id === id); };
 
   return (
     <>
@@ -61,14 +64,7 @@ function Overview() {
         {failed && <LoadError onRetry={retry} />}
         <PageSection>
           <Card>
-            <div className="grid grid-cols-2 divide-x divide-y sm:grid-cols-5 sm:divide-y-0">
-              {[["재원생", (students.data ?? []).filter((x) => x.status !== "on_leave").length], ["신규", count("new")], ["반 이동", count("moving")], ["퇴원 예정", count("leaving")], ["휴원", count("on_leave")]].map(([l, v]) => (
-                <div key={l as string} className="px-5 py-4">
-                  <p className="text-xs text-foreground-lighter">{l}</p>
-                  <p className="tabular mt-1.5 text-2xl text-foreground">{loading ? "…" : v}</p>
-                </div>
-              ))}
-            </div>
+            <StudentCounts students={students.data ?? []} classOf={homeroomOf} loading={loading} />
           </Card>
         </PageSection>
 
@@ -81,8 +77,7 @@ function Overview() {
               {leaving.length > 0 && (
                 <Admonition type="note" title={`퇴원 예정 · 반 이동 ${leaving.length}명`} actions={<Link href={to.placement()} className={buttonClass("default", "tiny")}>반 편성</Link>}>
                   {leaving.map((s, i) => {
-                    const cid = homeroomOf(s.id);
-                    const c = base?.classes.find((c) => c.id === cid);
+                    const c = homeroomOf(s.id);
                     return <Fragment key={s.id}>{i > 0 && ", "}<StudentLink s={s} />({STATUS_LABEL[s.status]}, {c ? <ClassLink c={c} /> : "-"})</Fragment>;
                   })}
                 </Admonition>
@@ -122,7 +117,7 @@ function Overview() {
 
         <PageSection title="다가오는 일정">
           <Card>
-            <EventRows events={events.data ?? []} max={12} loading={events.loading} />
+            <EventRows events={events.data ?? []} max={12} loading={events.loading || !!events.error} />
           </Card>
         </PageSection>
       </PageContainer>

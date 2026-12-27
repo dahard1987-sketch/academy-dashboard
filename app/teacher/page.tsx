@@ -4,7 +4,7 @@ import { RoomLink } from "@entities/room";
 import { TeacherLink } from "@entities/teacher";
 import Link from "next/link";
 import { AppShell, STAFF } from "@/components/AppShell";
-import { DayStrip } from "@ui";
+import { DayStrip, LoadError } from "@ui";
 import { Card, PageContainer, PageHeader, PageSection, buttonClass } from "@/components/ui";
 import { listTeacherSlots } from "@features/timetable";
 import { listTeacherEvents } from "@features/dashboard";
@@ -54,13 +54,13 @@ function TeacherHome({ me }: { me: Profile }) {
         <PageSection>
           <Card>
             <div className="grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              <Stat label="지금" dot={!!live} value={liveClass ? <ClassLink c={liveClass} /> : live ? "" : "수업 없음"} sub={live ? `${live.courses?.name ?? ""} · ~${hhmm(live.end_time)}` : undefined} />
-              <Stat label="다음" value={nextClass ? <ClassLink c={nextClass} /> : next ? "" : "없음"}
+              <Stat label="지금" dot={!!live} value={liveClass ? <ClassLink c={liveClass} /> : live ? "" : slots.error ? "-" : "수업 없음"} sub={live ? `${live.courses?.name ?? ""} · ~${hhmm(live.end_time)}` : undefined} />
+              <Stat label="다음" value={nextClass ? <ClassLink c={nextClass} /> : next ? "" : slots.error ? "-" : "없음"}
                 sub={next ? <>{hhmm(next.start_time)} · {next.room_id && <RoomLink r={{ id: next.room_id }} />} · {toMin(next.start_time) - nowMin}분 뒤</> : undefined} />
               <Stat label="종료" value={last ? hhmm(last.end_time) : "-"} />
             </div>
             <div className="border-t px-5 pb-4 pt-3">
-              {slots.loading ? <Skeleton /> : <DayStrip slots={todaySlots} label={label} nowMin={nowMin} href={(s) => to.class(s.class_id)} />}
+              {slots.error ? <LoadError onRetry={() => void slots.reload()} /> : slots.loading ? <Skeleton /> : <DayStrip slots={todaySlots} label={label} nowMin={nowMin} href={(s) => to.class(s.class_id)} />}
             </div>
           </Card>
         </PageSection>
@@ -89,7 +89,7 @@ function TeacherHome({ me }: { me: Profile }) {
         </PageSection>
 
         <PageSection title="이번 주 학원 일정" actions={<Link href={to.calendar()} className={buttonClass("default", "tiny")}>달력</Link>}>
-          <Card>{events.loading ? <div className="p-5"><Skeleton /></div> : <WeekStrip events={events.data ?? []} />}</Card>
+          <Card>{events.error ? <LoadError onRetry={() => void events.reload()} /> : events.loading ? <div className="p-5"><Skeleton /></div> : <WeekStrip events={events.data ?? []} />}</Card>
         </PageSection>
       </PageContainer>
       <ClassPeek classId={peek} onClose={() => setPeek(undefined)} />

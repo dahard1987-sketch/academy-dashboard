@@ -3,7 +3,7 @@ import { ArrowLeft, Plus, Printer } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { to } from "@core";
-import { Button, Chip, Field, Input, Select } from "@/components/ui";
+import { Button, Chip, EmptyState, Field, Input, Select, buttonClass } from "@/components/ui";
 import { LoadError } from "@ui";
 import { N_EX, N_WORDS, createEngine, newCode, type Sheet } from "./engine";
 import { renderSheets, dateLabel, dayRange } from "./render";
@@ -53,6 +53,7 @@ export function SheetMaker({ testId }: { testId: number }) {
 
   if (ctx.isError) return <LoadError onRetry={() => void ctx.refetch()} />;
   const c = ctx.data;
+  if (c === null) return <NoTest />;
   if (!c) return null;
   const book = c.books.find((b) => b.id === bookId);
   const ready = !!engine && from >= 1 && toDay >= from && toDay <= maxDay && !busy;
@@ -115,6 +116,11 @@ export function SheetMaker({ testId }: { testId: number }) {
       </main>
     </div>
   );
+}
+
+/** 없는 단어시험 주소 */
+export function NoTest() {
+  return <EmptyState title="없는 단어시험" action={<Link href={to.wordbook()} className={buttonClass("default", "tiny")}>단어장</Link>} />;
 }
 
 function SheetList({ sheets, shown, onPick }: { sheets: SheetRow[]; shown: Sheet | null; onPick: (s: Sheet) => void }) {

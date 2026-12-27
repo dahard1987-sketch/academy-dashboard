@@ -6,6 +6,7 @@ import { CalendarPlus, UserPlus, X } from "lucide-react";
 import { currentTermId, termName, termRange, termShift, today } from "@core";
 import { ClassLink, createNextTerm, TermPicker, termKeys, useTerms } from "@entities/class";
 import { StudentLink } from "@entities/student";
+import { TeacherLink } from "@entities/teacher";
 import { addStudent, Placement, useRoster, useRosterActions, type RosterRow } from "@features/roster";
 import { LoadError } from "@ui";
 import { AppShell } from "@/components/AppShell";
@@ -54,6 +55,7 @@ function Composition() {
   const rows = roster.data ?? [];
   const cid = sel && ids.includes(sel) ? sel : ids[0];
   const cls = base.classes.find((c) => c.id === cid);
+  const homeroom = base.teachers.find((t) => t.id === cls?.homeroom_teacher_id);
   const size = (id: string) => rows.filter((r) => r.class_id === id).length;
   const inClass = rows.filter((r) => r.class_id === cid).sort((a, b) => a.students.name_ko.localeCompare(b.students.name_ko, "ko"));
   const run = async (sid: string, p: () => Promise<string | null>, ok: string) => {
@@ -108,7 +110,7 @@ function Composition() {
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                   <h1 className="heading-title"><ClassLink c={cls} /></h1>
-                  <p className="mt-1 text-sm text-foreground-light">{cls.program === "middle" ? "중등" : "초등"} · {cls.days} · 담임 {base.teachers.find((t) => t.id === cls.homeroom_teacher_id)?.name ?? "-"} · {inClass.length}명</p>
+                  <p className="mt-1 text-sm text-foreground-light">{cls.program === "middle" ? "중등" : "초등"} · {cls.days} · 담임 {homeroom ? <TeacherLink t={homeroom} /> : "-"} · {inClass.length}명</p>
                 </div>
                 <Button variant="primary" onClick={() => setAdding(true)}><UserPlus />학생 추가</Button>
               </div>
