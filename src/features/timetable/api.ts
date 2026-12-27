@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { changed, currentTermId, insertOnce, must, supabase, type InsertResult, type Sent, type Tables } from "@core";
+import { changed, currentTermId, fetchAll, insertOnce, must, supabase, type InsertResult, type Sent, type Tables } from "@core";
 
 export type Slot = Pick<Tables<"timetable_slots">, "id" | "class_id" | "weekday" | "start_time" | "end_time" | "course_id" | "teacher_id" | "room_id"> & {
   courses: { name: string; textbook: string | null } | null;
@@ -14,8 +14,8 @@ export const useSlots = (term?: string) => {
   const t = term ?? currentTermId();
   return useQuery({
     queryKey: ["timetable_slots", t],
-    queryFn: async () => must<Slot[]>(await supabase.from("timetable_slots").select(`${SELECT},classes!inner(term_id)`)
-      .eq("classes.term_id", t).order("weekday").order("start_time").order("id")),
+    queryFn: () => fetchAll<Slot>((a, b) => supabase.from("timetable_slots").select(`${SELECT},classes!inner(term_id)`)
+      .eq("classes.term_id", t).order("weekday").order("start_time").order("id").range(a, b)),
   });
 };
 

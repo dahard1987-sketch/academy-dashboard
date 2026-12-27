@@ -7,10 +7,13 @@ import { StudentLink, useStudentIndex } from "@entities/student";
 import { TeacherLink } from "@entities/teacher";
 import Link from "next/link";
 import { AppShell } from "@apps/shell";
-import { EventRows, isOpenEvent, useEvents } from "@features/calendar";
+import { EventRows, useEvents } from "@features/calendar";
 import { attendanceDue, StudentCounts } from "@features/dashboard";
 import { useAttendanceSince } from "@features/attendance";
 import { useSlots } from "@features/timetable";
+
+/** 다가오는 일정에 보일 종류 */
+const KINDS = ["holiday", "exam", "event", "session", "consultation"];
 
 export default function DirectorPage() {
   return <AppShell roles={["director"]} page="운영 개요">{() => <Overview />}</AppShell>;
@@ -115,7 +118,7 @@ function Overview() {
 
         <PageSection title="다가오는 일정">
           <Card>
-            <EventRows events={(events.data ?? []).filter(isOpenEvent)} max={12} loading={!events.data} />
+            <EventRows events={(events.data ?? []).filter((e) => KINDS.includes(e.kind))} max={12} loading={!events.data} />
           </Card>
         </PageSection>
       </PageContainer>

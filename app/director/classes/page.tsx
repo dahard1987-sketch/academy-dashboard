@@ -94,6 +94,7 @@ function Composition() {
             <Select aria-label="반 선택" value={cid} onChange={(e) => setSel(e.target.value)}>{base.classes.map((c) => <option key={c.id} value={c.id}>{c.name} ({size(c.id)})</option>)}</Select>
           </div>
           {msg && <Admonition type={msg.ok ? "success" : "destructive"} title={msg.text} />}
+          {roster.isError && <LoadError onRetry={() => void roster.refetch()} />}
           {future && prevRoster.error && <LoadError onRetry={() => void prevRoster.refetch()} />}
           {future && prevRoster.data && prevBase && (
             <Placement term={term} prevTerm={prevTerm} classes={base.classes} prevClasses={prevBase.classes} prev={prevRoster.data} cur={rows} onMsg={(text, ok) => setMsg({ text, ok })} />

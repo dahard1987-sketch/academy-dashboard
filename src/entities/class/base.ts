@@ -51,9 +51,10 @@ export const useAllClasses = () => useQuery({
   queryFn: () => fetchAll<ClassName>((a, b) => supabase.from("classes").select("id,name,term_id").order("name").order("id").range(a, b)),
 });
 
-const failed = () => queryClient.getQueryCache().findAll({ queryKey: KEY, predicate: (q) => q.state.status === "error" && !q.state.data });
-/** 기준 정보를 받지 못했으면 다시 시도하는 함수, 아니면 null */
+const failed = () => queryClient.getQueryCache().findAll({ queryKey: KEY, predicate: (q) => q.isActive() && q.state.status === "error" && !q.state.data });
+const watch = (f: () => void) => queryClient.getQueryCache().subscribe(notifyManager.batchCalls(f));
+/** 보고 있는 화면이 기준 정보를 받지 못했으면 다시 시도하는 함수, 아니면 null */
 export function useBaseRetry() {
-  const n = useSyncExternalStore((f) => queryClient.getQueryCache().subscribe(notifyManager.batchCalls(f)), () => failed().length, () => 0);
+  const n = useSyncExternalStore(watch, () => failed().length, () => 0);
   return n ? () => { for (const q of failed()) void queryClient.refetchQueries({ queryKey: q.queryKey, exact: true }); } : null;
 }

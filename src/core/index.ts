@@ -3,7 +3,7 @@ export { supabase, loginEmail } from "./supabase";
 export { type Role, type Profile, loadProfile, signOut, homeOf, useProfile } from "./session";
 export * from "./date";
 export * from "./links";
-export { queryClient, QueryProvider } from "./query";
+export { queryClient, QueryProvider, firstLoad } from "./query";
 export { changed } from "./changed";
 export type { Database, Tables, TablesInsert, TablesUpdate } from "./db.types";
 export { saveDraft, holdDraft, getDraft, draftKeys, dropDraft, dropDrafts, useDrafts, type Draft } from "./drafts";

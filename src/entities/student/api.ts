@@ -12,12 +12,12 @@ export async function fetchStudentClasses(id: string, term = currentTermId()) {
   const rows = must<{ classes: StudentClass | null }[]>(await supabase.from("enrollments").select("classes!inner(id,name,days,term_id)").eq("student_id", id).eq("classes.term_id", term));
   return rows.flatMap((r) => r.classes ?? []);
 }
-export const useStudentClasses = (id: string) => useQuery({ queryKey: [...key(id, "classes"), currentTermId()], queryFn: () => fetchStudentClasses(id) });
+export const useStudentClasses = (id: string, term = currentTermId()) => useQuery({ queryKey: [...key(id, "classes"), term], queryFn: () => fetchStudentClasses(id, term) });
 
-export const useStudent = (id: string) => useQuery({
-  queryKey: [...key(id, "card"), currentTermId()], enabled: !!id,
+export const useStudent = (id: string, term = currentTermId()) => useQuery({
+  queryKey: [...key(id, "card"), term], enabled: !!id,
   queryFn: async () => {
-    const [s, classes] = await Promise.all([supabase.from("students").select("*").eq("id", id).maybeSingle(), fetchStudentClasses(id)]);
+    const [s, classes] = await Promise.all([supabase.from("students").select("*").eq("id", id).maybeSingle(), fetchStudentClasses(id, term)]);
     const student = must<Student | null>(s);
     return student && { student, classes };
   },

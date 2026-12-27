@@ -6,7 +6,7 @@ import clsx from "clsx";
 import { Search, Table2 } from "lucide-react";
 import { AppShell, ProductMenuGroup, ProductMenuItem, STAFF } from "@apps/shell";
 import { Skeleton, EmptyState, Input, Select, Tabs, buttonClass, LoadError } from "@ui";
-import { to, ClassRow, Student, today, useProfile, type Profile } from "@core";
+import { firstLoad, to, ClassRow, Student, today, useProfile, type Profile } from "@core";
 import { useBaseFor, ClassTermNav, useClassStudents, groupClasses } from "@entities/class";
 import { RoomLink } from "@entities/room";
 import { TeacherLink } from "@entities/teacher";
@@ -127,7 +127,7 @@ function ClassWorkspace({ me, classId }: { me: Profile; classId: string | null }
         <Tabs items={TABS.map((t) => ({ ...t }))} value={tab} onChange={go} className="border-b-0" />
       </div>
       <div className={clsx("min-h-0 flex-1 overflow-auto")}>
-        {students.isPending ? <div className="p-6"><Skeleton rows={6} /></div> : students.isError && !students.data ? <LoadError onRetry={() => void students.refetch()} /> : (
+        {firstLoad(students) ? <div className="p-6"><Skeleton rows={6} /></div> : students.isError || !students.data ? <LoadError onRetry={() => void students.refetch()} /> : (
           <ClassTab tab={tab} cls={cls} students={students.data} me={me} />
         )}
       </div>

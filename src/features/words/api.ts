@@ -42,7 +42,7 @@ export function useWords(classId: string) {
   });
   const saveTest = async (id: number, p: Partial<Pick<WordTest, "max_score" | "pass_score" | "range" | "date">>) => {
     patch((d) => ({ ...d, tests: d.tests.map((x) => (x.id === id ? { ...x, ...p } : x)) }));
-    const { error } = await supabase.from("word_tests").update(p).eq("id", id);
+    const { error } = await supabase.from("word_tests").update(p).eq("id", id).eq("class_id", classId);
     if (error) { void q.refetch(); return error.code === "23505" ? "그 날짜에 이미 시험이 있습니다" : error.message; }
     void changed.wordTests(classId);
   };
@@ -53,7 +53,7 @@ export function useWords(classId: string) {
     await q.refetch();
   };
   const removeTest = async (id: number) => {
-    const { error } = await supabase.from("word_tests").delete().eq("id", id);
+    const { error } = await supabase.from("word_tests").delete().eq("id", id).eq("class_id", classId);
     if (error) return error.message;
     dropDrafts(`word|${id}|`);
     void changed.wordTests(classId);

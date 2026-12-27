@@ -5,5 +5,5 @@ import type { TabProps } from "./types";
 
 export function WordsTab({ cls, students }: TabProps) {
   const test = Number(useSearchParams().get("test")) || undefined;
-  return <WordsGrid classId={cls.id} students={students} focusTest={test} />;
+  return <WordsGrid key={cls.id} classId={cls.id} students={students} focusTest={test} />;
 }

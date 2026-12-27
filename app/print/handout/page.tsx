@@ -65,7 +65,7 @@ function HandoutView() {
         <button onClick={doc.reload} disabled={!cls}>다시 생성</button>
         <span className="msg">{doc.busy ? "생성 중…" : doc.error ? `실패: ${doc.error.message}` : `${doc.at.getHours()}:${String(doc.at.getMinutes()).padStart(2, "0")} 생성`}</span>
         <span className="sp" />
-        <button className="primary" onClick={() => window.print()} disabled={!doc.data}>PDF 저장</button>
+        <button className="primary" onClick={() => window.print()} disabled={!doc.data || doc.busy}>PDF 저장</button>
       </div>
       {baseRetry && <LoadError onRetry={baseRetry} />}
       <div className="ho-scroll">

@@ -39,8 +39,9 @@ export function useHandout(cls: ClassRow | undefined, teachers: Teacher[] | unde
       }),
     };
   }, [cls, teachers, month, rows.data, roster.data]);
+  const error = rows.error ?? roster.error;
   return {
-    data, error: rows.error ?? roster.error, busy: rows.isFetching || roster.isFetching, at: new Date(rows.dataUpdatedAt || Date.now()),
+    data: error ? undefined : data, error, busy: rows.isFetching || roster.isFetching, at: new Date(rows.dataUpdatedAt || Date.now()),
     reload: () => { void rows.refetch(); void roster.refetch(); },
   };
 }

@@ -59,7 +59,8 @@ function rest(req, res, url) {
     res.writeHead(r.statusCode, { ...r.headers, ...cors });
     r.pipe(res);
   });
-  p.on("error", (e) => send(res, 502, { message: String(e) }));
+  // 응답을 보내던 중에 끊기면 그 응답만 끊는다(다시 머리글을 쓰면 서버가 죽는다)
+  p.on("error", (e) => (res.headersSent ? res.destroy() : send(res, 502, { message: String(e) })));
   req.pipe(p);
 }
 

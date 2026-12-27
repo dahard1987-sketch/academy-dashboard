@@ -11,20 +11,20 @@ const students = (ids?: string[]): QueryKey[] => (ids ? [...new Set(ids)].map((i
 
 export const changed = {
   /** 반 명단, 학생 상태, 새 학생 */
-  roster: () => drop(["roster"], ["student-index"], ["class-peek"], ["dashboard"], ["vocab", "progress"], ...students()),
+  roster: () => drop(["roster"], ["student-index"], ["class-peek"], ["dashboard"], ["vocab", "progress"], ["vocab", "upcoming"], ["learning", "class"], ["textbooks", "uses"], ...students()),
   /** 출결 */
   attendance: (ids: string[]) => drop(["attendance"], ["dashboard"], ...students(ids)),
   /** 학생 기록(숙제 확인, 단어시험 점수, 독서, 원아워, 크레딧, 상담) */
   records: (ids?: string[]) => drop(["dashboard"], ...students(ids)),
   /** 반 진도와 숙제 */
-  lessons: (classId: string) => drop(["class-peek", classId], ["lessons", classId], ["dashboard"], ...students()),
+  lessons: (classId: string) => drop(["class-peek", classId], ["lessons", classId], ["handout", classId], ["dashboard"], ...students()),
   /** 시간표. 시간표로 날짜를 정하는 숙제까지 */
-  timetable: () => drop(["timetable_slots"], ["class-peek"], ["dashboard"], ["class-homework"], ...students()),
+  timetable: () => drop(["timetable_slots"], ["class-peek"], ["dashboard"], ["class-homework"], ["handout"], ...students()),
   /** 단어시험과 시험 범위 Day */
   wordTests: (classId: string) => drop(["class-peek", classId], ["vocab", "testDays", classId], ["vocab", "progress", classId], ["vocab", "upcoming"],
-    ["wordsheet"], ["class-homework", classId], ["dashboard"], ...students()),
+    ["wordsheet"], ["class-homework", classId], ["handout", classId], ["dashboard"], ...students()),
   /** 단어 카드 */
-  cards: () => drop(["wordsheet-book"], ["vocab", "progress"], ...students()),
+  cards: () => drop(["wordsheet-book"], ["vocab", "progress"], ["vocab", "upcoming"], ...students()),
   /** 만든 시험지 */
   sheets: (test: number) => drop(["wordsheet", test], ["vocab", "upcoming"]),
   /** 교재 사용 이력. 시험지가 고르는 교재도 여기서 나온다 */

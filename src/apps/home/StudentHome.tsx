@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { DayStrip, LoadError, WeekGrid, Skeleton, Card, CardHeader, Chip, PageContainer, PageHeader, PageSection } from "@ui";
 import { EventRows, useEvents } from "@features/calendar";
 import { useClassSlots, type Slot } from "@features/timetable";
-import { ClassRow, Student, addDays, today, weekdayOf, useNowMin, type Profile } from "@core";
+import { firstLoad, ClassRow, Student, addDays, today, weekdayOf, useNowMin, type Profile } from "@core";
 import { useBase } from "@entities/class";
 import { AttendanceList, CreditList, useCredits, useMyStudents, useReading, useStudentClasses } from "@entities/student";
 import { StudentHomework } from "@features/homework";
@@ -15,8 +15,8 @@ export function StudentHome({ me }: { me: Profile }) {
   const kids = useMyStudents(me.user_id);
   const [sid, setSid] = useState<string>();
   useEffect(() => { if (kids.data?.length && !sid) setSid(kids.data[0].id); }, [kids.data, sid]);
-  if (kids.isPending) return <div className="p-6"><Skeleton rows={6} /></div>;
-  if (kids.isError && !kids.data) return <LoadError onRetry={() => void kids.refetch()} />;
+  if (firstLoad(kids)) return <div className="p-6"><Skeleton rows={6} /></div>;
+  if (kids.isError) return <LoadError onRetry={() => void kids.refetch()} />;
   if (!kids.data?.length) return <PageContainer><PageSection><p className="text-sm text-foreground-lighter">연결된 학생 없음</p></PageSection></PageContainer>;
   const s = kids.data.find((k) => k.id === sid) ?? kids.data[0];
   return (
