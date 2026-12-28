@@ -28,6 +28,7 @@ const failText = (e: { message: string }) =>
   : e.message.includes("forbidden") ? "권한 없음"
   : e.message.includes("no_user") ? "없는 계정"
   : e.message.includes("taken") ? "이미 있는 아이디"
+  : e.message.includes("no_student") ? "이미 삭제됨"
   : e.message.includes("no_teacher") ? "이미 삭제됨" : e.message;
 
 /** 본인 비밀번호 바꾸기. 실패하면 이유 글자 */
@@ -70,6 +71,40 @@ export async function removeTeacher(id: string, next: string | null) {
   void changed.teachers();
   return null;
 }
+
+/** 원장: 학생이나 학부모의 로그인만 삭제 */
+export async function removeAccount(userId: string) {
+  const { error } = await supabase.rpc("account_remove", { p_user: userId });
+  if (error) return failText(error);
+  void changed.accounts();
+  return null;
+}
+
+/** 원장: 학생, 로그인, 기록 모두 삭제. 되돌릴 수 없다 */
+export async function removeStudent(id: string) {
+  const { error } = await supabase.rpc("student_remove", { p_id: id });
+  if (error) return failText(error);
+  void changed.accounts(); void changed.roster();
+  return null;
+}
+
+/** 함께 지워질 기록 수(있는 것만) */
+export const useRecordCounts = (id: string | null, on: boolean) => useQuery({
+  queryKey: ["student", id, "counts"], enabled: on && !!id, staleTime: 0,
+  queryFn: async () => {
+    const count = async (label: string, table: "attendance" | "homework_records" | "word_test_results" | "assessment_results" | "credit_events" | "counseling_notes" | "reading_logs" | "vocab_runs") => {
+      const { count: n, error } = await supabase.from(table).select("*", { count: "exact", head: true }).eq("student_id", id!);
+      if (error) throw new Error(error.message);
+      return [label, n ?? 0] as const;
+    };
+    const [who, ...counts] = await Promise.all([
+      supabase.from("students").select("name_ko").eq("id", id!).single(),
+      count("출결", "attendance"), count("숙제", "homework_records"), count("단어시험", "word_test_results"), count("평가", "assessment_results"),
+      count("크레딧", "credit_events"), count("상담", "counseling_notes"), count("독서", "reading_logs"), count("단어 학습", "vocab_runs"),
+    ]);
+    return { name: must<{ name_ko: string }>(who).name_ko, counts: counts.filter(([, n]) => n > 0) };
+  },
+});
 
 /** 끝나지 않은 학기에서 맡은 반(담임 여부, 수업 칸 수) */
 export const useTeacherLoad = (id: string) => useQuery({

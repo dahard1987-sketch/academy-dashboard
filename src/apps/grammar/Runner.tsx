@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { ArrowRight, Check, X } from "lucide-react";
+import { FocusButton } from "@apps/shell";
 import { useClock } from "@features/study";
 import type { AnyActivity, Result } from "./types";
 
@@ -57,6 +58,7 @@ export function Runner({ activity, items, answers, spent, left, onAnswer, onSpen
         <div className="flex-1"><Steps marks={marks} at={at} /></div>
         {left && <span className="tabular text-sm font-semibold text-brand-600">{left}</span>}
         <span className="tabular text-sm text-foreground-light">{at + 1}<span className="text-foreground-lighter">/{items.length}</span></span>
+        <FocusButton className="-ml-2 -mr-2" />
       </div>
       <div className="flex flex-1 flex-col justify-center gap-8">
         <A.Question key={item.id} item={item} answered={answered} onAnswer={answer} />

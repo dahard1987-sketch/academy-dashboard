@@ -2,8 +2,10 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { to, type Profile, type StudentTab, STATUS_LABEL } from "@core";
-import { LoadError, Skeleton, Badge, Card, EmptyState, PageContainer, PageSection, Tabs } from "@ui";
+import { Trash2 } from "lucide-react";
+import { Button, LoadError, Skeleton, Badge, Card, EmptyState, PageContainer, PageSection, Tabs } from "@ui";
 import { AttendanceList, ClassHistory, TabHabitBar, preferredTab, useTabHabit, CreditList, ReadingList, STUDENT_TABS, StudentSummary, useStudent } from "@entities/student";
+import { StudentRemove } from "@features/account";
 import { StudentHomework } from "@features/homework";
 import { NotesBoard } from "@features/notes";
 import { StudyTime } from "@features/study";
@@ -29,6 +31,7 @@ function Workspace({ id, me }: { id: string; me: Profile }) {
   const [fresh] = useState(() => !param);
   const [auto] = useState(() => (!param ? preferredTab() : undefined));
   useEffect(() => { if (auto && auto !== "overview") router.replace(to.student(id, auto)); }, [auto, id, router]);
+  const [removing, setRemoving] = useState(false);
   const habit = useTabHabit(fresh && !auto);
   const q = useStudent(id);
   if (id && q.isPending) return <div className="p-6"><Skeleton rows={6} /></div>;
@@ -43,6 +46,8 @@ function Workspace({ id, me }: { id: string; me: Profile }) {
           <span className="text-sm text-foreground-lighter">{[s.name_en, s.grade, s.school].filter(Boolean).join(", ")}{/* link-ok */}</span>
           {s.status !== "active" && <Badge tone="warning">{STATUS_LABEL[s.status]}</Badge>}
           {classes.map((c) => <ClassLink key={c.id} c={c} className="text-sm text-brand-600" />)}
+          {me.role === "director" && <Button variant="text" className="ml-auto self-center text-foreground-light hover:text-destructive" aria-label="학생 삭제" onClick={() => setRemoving(true)}><Trash2 /></Button>}
+          {removing && <StudentRemove student={id} name={s.name_ko} onClose={() => setRemoving(false)} onDone={() => router.replace(to.placement())} />}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Tabs items={STUDENT_TABS} value={tab} onChange={(t) => { if (t === tab) return; habit.pick(t); router.replace(to.student(id, t)); }} className="border-b-0" />

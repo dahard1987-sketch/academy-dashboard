@@ -5,10 +5,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   BookOpen, CalendarDays, Home, Users, LayoutGrid, DoorOpen, CalendarRange, FileText, Menu, X, PanelLeftDashed, LogOut, BellRing,
-  Layers, Library, UserCog, Maximize, Minimize,
+  Layers, Library, UserCog,
 } from "lucide-react";
 import { LogoMark } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
+import { FocusContext } from "./FocusButton";
 import { useFocus } from "./useFocus";
 import { useKeyboardFit } from "./useKeyboardFit";
 import { SearchButton } from "@features/search";
@@ -54,7 +55,7 @@ function activeHref(pathname: string, groups: NavItem[][]) {
 
 /**
  * 로그인한 계정의 역할로만 화면을 연다.
- * focusable: 학습 화면. 메뉴와 막대를 치우는 전체화면 단추가 생긴다
+ * focusable: 학습 화면. 화면 안의 FocusButton이 메뉴와 막대를 치운다
  * roles: 이 화면을 볼 수 있는 역할. 로그인 전이면 로그인으로, 권한 밖이면 자기 첫 화면으로.
  */
 export function AppShell({
@@ -65,7 +66,7 @@ export function AppShell({
   const profile = useProfile();
   const [mobileOpen, setMobileOpen] = useState(false);
   const baseRetry = useBaseRetry();
-  const [focus, toggleFocus] = useFocus(focusable);
+  const focus = useFocus(focusable);
   const frame = useRef<HTMLDivElement>(null);
   useKeyboardFit(focusable, frame);
   const ok = !!profile && roles.includes(profile.role);
@@ -83,11 +84,7 @@ export function AppShell({
 
   return (
     <div ref={frame} className="flex h-dvh flex-col overflow-hidden bg-background">
-      {focus ? (
-        <div className="flex h-10 shrink-0 items-center justify-end px-2">
-          <button type="button" onClick={toggleFocus} aria-label="전체화면 끝내기" title="전체화면 끝내기" className="inline-flex size-9 items-center justify-center rounded-full text-foreground-muted hover:bg-surface-200 hover:text-foreground"><Minimize size={16} strokeWidth={STROKE} /></button>
-        </div>
-      ) : <header className="flex h-12 shrink-0 items-center border-b bg-background-sidebar">
+      {!focus?.on && <header className="flex h-12 shrink-0 items-center border-b bg-background-sidebar">
         <button onClick={() => setMobileOpen(true)} className="flex aspect-square h-full items-center justify-center border-r text-foreground-lighter hover:text-foreground md:hidden" aria-label="메뉴 열기">
           <Menu size={18} strokeWidth={STROKE} />
         </button>
@@ -106,7 +103,6 @@ export function AppShell({
         </nav>
         <div className="flex items-center gap-2 pr-3">
           <span className="tabular hidden text-xs text-foreground-lighter lg:inline">{mdLabel(today())}</span>
-          {focusable && <button type="button" onClick={toggleFocus} aria-label="전체화면" title="전체화면" className="inline-flex size-[26px] items-center justify-center rounded-md text-foreground-lighter transition-colors hover:bg-surface-300 hover:text-foreground"><Maximize size={15} strokeWidth={STROKE} /></button>}
           {STAFF.includes(profile.role) && <SearchButton />}
           <MyPasswordButton />
           <ThemeToggle />
@@ -118,7 +114,7 @@ export function AppShell({
       </header>}
 
       <div className="flex min-h-0 flex-1">
-        <div className={clsx("relative hidden w-12 shrink-0", !focus && "md:block")}>
+        <div className={clsx("relative hidden w-12 shrink-0", !focus?.on && "md:block")}>
           <aside className="group/sb absolute inset-y-0 left-0 z-40 flex w-12 flex-col overflow-hidden border-r bg-background-sidebar transition-[width] duration-200 ease-out hover:w-52 hover:shadow-overlay">
             <nav className="flex-1 py-2" aria-label="주 메뉴">
               {groups.map((g, gi) => (
@@ -137,7 +133,7 @@ export function AppShell({
           <aside className="hidden w-64 shrink-0 flex-col overflow-y-auto border-r bg-background-sidebar lg:flex">{productMenu}</aside>
         )}
 
-        <main className="min-w-0 flex-1 overflow-y-auto">{baseRetry && <LoadError onRetry={baseRetry} />}{children(profile)}</main>
+        <main className="min-w-0 flex-1 overflow-y-auto">{baseRetry && <LoadError onRetry={baseRetry} />}<FocusContext.Provider value={focus}>{children(profile)}</FocusContext.Provider></main>
       </div>
 
       {mobileOpen && (

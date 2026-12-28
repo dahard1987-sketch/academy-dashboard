@@ -3,6 +3,7 @@ import { useMemo, type CSSProperties } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { minutesLabel, perCard, type Pace } from "@features/study";
 import { NextUp } from "@features/todo";
+import { FocusButton } from "@apps/shell";
 import { nextStep, type Mode, type Result, type Step } from "@features/vocab";
 import { modeLabel } from "./engine";
 import { ModeIcon } from "./ModeIcon";
@@ -25,7 +26,8 @@ export function Done({ results, whole, mode, steps, pace, busy, error, student, 
   const next = steps && nextStep(steps);
   const all = !!steps?.length && !next; // 세트의 단계를 모두 끝냄
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-md flex-col items-center justify-center gap-10 py-6">
+    <div className="relative mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-md flex-col items-center justify-center gap-10 py-6">
+      <FocusButton className="absolute right-0 top-0" />
       {whole && results.length > 0 && <Confetti count={all ? 110 : again.length ? 28 : 64} />}
       {results.length > 0 && (
         <div className="flex flex-col items-center gap-4">

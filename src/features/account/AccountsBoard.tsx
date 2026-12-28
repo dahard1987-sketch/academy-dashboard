@@ -6,6 +6,7 @@ import { StudentLink } from "@entities/student";
 import { TeacherLink } from "@entities/teacher";
 import { useAccounts, type Account } from "./api";
 import { ResetPanel } from "./ResetPanel";
+import { StudentRemove } from "./StudentRemove";
 import { TeacherAdd } from "./TeacherAdd";
 import { TeacherRemove } from "./TeacherRemove";
 
@@ -14,12 +15,13 @@ const FILTERS = [["all", "전체"], ["staff", "직원"], ["student", "학생"], 
 type Filter = (typeof FILTERS)[number][0];
 const pass = (f: Filter, r: string) => f === "all" || (f === "staff" ? r === "director" || r === "teacher" : r === f);
 
-/** 원장: 계정 목록, 비밀번호 초기화, 선생님 추가와 삭제 */
+/** 원장: 계정 목록, 비밀번호 초기화, 추가(선생님)와 삭제 */
 export function AccountsBoard() {
   const q = useAccounts();
   const [filter, setFilter] = useState<Filter>("all");
   const [text, setText] = useState("");
   const [target, setTarget] = useState<Account | null>(null);
+  const [leaving, setLeaving] = useState<Account | null>(null);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
 
@@ -54,6 +56,9 @@ export function AccountsBoard() {
                       <Button variant="text" className="mr-1 text-foreground-light hover:text-destructive" aria-label={`${a.display_name} 삭제`}
                         onClick={() => setRemoving({ id: a.teacher_id!, name: a.display_name })}><Trash2 /></Button>
                     )}
+                    {(a.role === "student" || a.role === "parent") && (
+                      <Button variant="text" className="mr-1 text-foreground-light hover:text-destructive" aria-label={`${a.display_name} 삭제`} onClick={() => setLeaving(a)}><Trash2 /></Button>
+                    )}
                     <Button onClick={() => setTarget(a)}><RotateCcw />초기화</Button>
                   </td>
                 </tr>
@@ -64,6 +69,7 @@ export function AccountsBoard() {
       )}
       {target && <ResetPanel account={target} onClose={() => setTarget(null)} />}
       {adding && <TeacherAdd onClose={() => setAdding(false)} />}
+      {leaving && <StudentRemove user={leaving.user_id} student={leaving.role === "student" ? leaving.student_id : null} name={leaving.display_name} onClose={() => setLeaving(null)} />}
       {removing && <TeacherRemove {...removing} onClose={() => setRemoving(null)} />}
     </PageContainer>
   );

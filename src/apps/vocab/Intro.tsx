@@ -1,6 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import type { Step, StepMode } from "@features/vocab";
+import { FocusButton } from "@apps/shell";
 import { minutesLabel } from "@features/study";
 import { modeLabel } from "./engine";
 import { ModeIcon } from "./ModeIcon";
@@ -17,7 +18,9 @@ export function Intro({ steps, mode, count, left, onGo }: { steps: Step[]; mode:
     return () => { clearTimeout(t); window.removeEventListener("keydown", on); };
   }, [onGo]);
   return (
-    <button type="button" onClick={onGo} className="mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-2xl flex-col items-center justify-center gap-12 text-center">
+    <div className="relative mx-auto w-full max-w-2xl">
+    <FocusButton className="absolute right-0 top-0" />
+    <button type="button" onClick={onGo} className="flex min-h-[calc(100dvh-9rem)] w-full flex-col items-center justify-center gap-12 text-center">
       <span className="vocab-intro flex flex-col items-center gap-5">
         <span className="inline-flex size-28 items-center justify-center rounded-[2rem] bg-brand text-white"><ModeIcon mode={mode} size={60} /></span>
         <span className="text-4xl font-extrabold text-foreground">{modeLabel[mode]}</span>
@@ -25,5 +28,6 @@ export function Intro({ steps, mode, count, left, onGo }: { steps: Step[]; mode:
       </span>
       <span className="pointer-events-none w-full"><PathSteps steps={steps} now={mode} /></span>
     </button>
+    </div>
   );
 }

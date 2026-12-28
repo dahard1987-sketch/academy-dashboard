@@ -5,6 +5,7 @@ import { ArrowRight, Check, CheckCheck, RotateCcw, SlidersHorizontal, Star } fro
 import { today } from "@core";
 import { minutesLabel, perCard, type Pace } from "@features/study";
 import { DueChip } from "@features/todo";
+import { FocusButton } from "@apps/shell";
 import { dayNames, nextStep, setStar, type CardState, type Dir, type Mode, type Run, type Step, type VocabCard, type VocabSet } from "@features/vocab";
 import { examplesOf, modeLabel } from "./engine";
 import { hasAudio } from "./ListenQuiz";
@@ -59,6 +60,7 @@ export function SetView({ set, cards, verbs, state, stars, open, steps, pace, bu
         <div className="flex items-center gap-3">
           {set.date >= today() && <DueChip due={set.date} />}
           <h1 className="min-w-0 truncate text-2xl font-extrabold text-foreground">{dayNames(set.days)}</h1>
+          <FocusButton className="-mr-2 ml-auto" />
         </div>
         {steps.length > 0 && <PathSteps steps={steps} now={next?.mode} onPick={onStep} />}
         {next ? (

@@ -5,6 +5,7 @@ import { changed, type Profile } from "@core";
 import { LoadError, Skeleton, Admonition, Button } from "@ui";
 import { submitAttempt, useAssignment } from "@features/learning";
 import { minutesLabel, NO_PACE, perCard, usePace } from "@features/study";
+import { FocusButton } from "@apps/shell";
 import { NextUp } from "@features/todo";
 import { useActivity } from "./registry";
 import { Runner, Steps } from "./Runner";
@@ -83,7 +84,8 @@ function PreviewRun({ A }: { A: AnyActivity }) {
 
 function ResultCard({ r, items, passed, children }: { r: Result; items: { id: string }[]; passed?: boolean; children: React.ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-md flex-col items-center justify-center gap-6">
+    <div className="relative mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-md flex-col items-center justify-center gap-6">
+      <FocusButton className="absolute right-0 top-0" />
       {passed !== undefined && (
         <span className={passed ? "inline-flex size-16 items-center justify-center rounded-full bg-success text-white" : "inline-flex size-16 items-center justify-center rounded-full bg-warning text-white"}>
           {passed ? <Check size={34} strokeWidth={3} /> : <X size={34} strokeWidth={3} />}

@@ -29,6 +29,8 @@ export const changed = {
   sheets: () => drop(["wordsheet"], ["vocab", "upcoming"]),
   /** 교재 사용 이력. 시험지가 고르는 교재도 여기서 나온다 */
   textbooks: () => drop(["textbooks"], ["wordsheet"]),
+  /** 학생, 학부모 계정 삭제 */
+  accounts: () => drop(["accounts"]),
   /** 선생님 추가와 삭제(담임과 시간표 칸도 바뀐다) */
   teachers: () => drop(["base"], ["accounts"], ["teacher"], ["class-peek"], ["timetable_slots"], ["dashboard"], ["handout"], ...students()),
   /** 새 학기(반과 시간표 복사) */

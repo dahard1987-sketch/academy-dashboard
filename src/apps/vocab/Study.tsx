@@ -14,6 +14,7 @@ import { hasAudio, ListenQuiz } from "./ListenQuiz";
 import { PathBar } from "./PathBar";
 import { muted, usePrefs } from "./prefs";
 import { onType } from "./sfx";
+import { FocusButton } from "@apps/shell";
 import { SoundMenu } from "./SoundMenu";
 import { Streak } from "./Streak";
 import { VerbQuiz } from "./VerbQuiz";
@@ -103,9 +104,8 @@ export function Study({ run, cards, levels, user, pace, steps, onDone, onExit, o
           <span className="text-foreground">{modeLabel[mode]}</span>
           <span className="tabular text-foreground-light">{done}/{total}</span>
           <span className="tabular ml-auto inline-flex items-center gap-1 text-foreground-light" aria-label="남은 시간"><Clock3 size={15} />{minutesLabel(left)}</span>
-          {mode !== "flash" && (
-            <SoundMenu />
-          )}
+          {mode !== "flash" && <SoundMenu />}
+          <FocusButton className="-ml-2 -mr-2" />
         </div>
       </div>
       {saveError && <button type="button" onClick={() => void retry()} className="self-start rounded-md border border-destructive/40 px-2 py-1 text-xs text-destructive">저장 안 됨</button>}
