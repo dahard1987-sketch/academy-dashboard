@@ -1,11 +1,11 @@
 // 불규칙동사 140개(헷갈리는 규칙동사 lie, hang, found, wound 포함)를 7개씩 20회로 나눈 표. 1회는 Day 1과 2 … 20회는 Day 39와 40.
 // 번호 V001에서 V140은 이 순서다. 배포용 표와 같으므로 순서를 바꾸지 않는다. 괄호는 원형이 같은 동사를 가르는 뜻.
-import { makeRng, shuffle, type Exam, type Verb } from "./engine";
+import { makeRng, shuffle, type Exam, type Sheet, type Verb } from "./engine";
 
 /** 불규칙동사를 섞는 교재 */
 const BOOKS = new Set(["더블보카 Core"]);
-/** 시험지마다 7문항: 이번 회에서 4, 앞에서 배운 전체에서 3(누적). 1회는 모두 이번 회 */
-const N = 7, N_NOW = 4;
+/** 시험지마다 7문항: 이번 회에서 4, 앞 회 전체에서 아무거나 1, 앞 회에서 그 반 시험에 아직 안 나온 것 2(누적). 1회는 모두 이번 회 */
+const N = 7, N_NOW = 4, N_ANY = 1;
 const SETS = [
   "be|was/were|been; have|had|had; do|did|done; put|put|put; go|went|gone; come|came|come; get|got|gotten/got",
   "make|made|made; see|saw|seen; say|said|said; let|let|let; take|took|taken; know|knew|known; give|gave|given",
@@ -36,9 +36,25 @@ const clash = (a: Verb, b: Verb) => {
   return x !== y && ([...b.p, ...b.pp].includes(x) || [...a.p, ...a.pp].includes(y) || x.endsWith(y) || y.endsWith(x));
 };
 
-/** 그 교재, 그 Day 범위의 불규칙 문항. 같은 코드면 같은 문항. 섞지 않는 교재면 빈 목록 */
-export function pickVerbs(book: string, exam: Exam, code: string): Verb[] {
-  if (!BOOKS.has(book)) return [];
+/** 전에 만든 시험지에서 필요한 것 */
+export type PastSheet = { test: number; date: string; book: number } & Pick<Sheet, "exam" | "irregular">;
+const daysOf = (e: Exam) => (e.only ?? Array.from({ length: e.to - e.from + 1 }, (_, i) => e.from + i)).join();
+
+/**
+ * 그 교재, 그 Day 범위의 불규칙 문항. 섞지 않는 교재면 빈 목록.
+ * sheets는 그 반의 반 시험지(최근 것부터, 재시험지 빼고). 재시험은 같은 시험, 같은 Day의 반 시험지에 나온 동사를 다시 낸다.
+ */
+export function pickVerbs(title: string, exam: Exam, code: string, o: { test: number; book: number; retest: boolean; sheets: PastSheet[] }): Verb[] {
+  if (!BOOKS.has(title)) return [];
+  const mine = o.sheets.filter((s) => s.book === o.book);
+  if (o.retest) {
+    const again = mine.find((s) => s.test === o.test && daysOf(s.exam) === daysOf(exam))?.irregular;
+    if (again?.length) return shuffle(again, makeRng(`${code}/irregular`));
+  }
+  // 이번 시험일보다 앞선 시험마다 마지막 시험지 한 장만 본 것으로 친다
+  const last = new Map<number, PastSheet>();
+  for (const s of mine) if (s.date < exam.date && !last.has(s.test)) last.set(s.test, s);
+  const seen = new Set([...last.values()].flatMap((s) => (s.irregular ?? []).map((v) => v.n)));
   const inExam = (d: number) => (exam.only ? exam.only.includes(d) : d >= exam.from && d <= exam.to);
   const isNow = SETS.map((_, i) => inExam(i * 2 + 1) || inExam(i * 2 + 2));
   const rng = makeRng(`${code}/irregular`);
@@ -47,6 +63,8 @@ export function pickVerbs(book: string, exam: Exam, code: string): Verb[] {
   const out: Verb[] = [];
   const take = (from: Verb[], upTo: number) => { for (const v of from) if (out.length < upTo && !out.includes(v) && !out.some((o) => clash(o, v))) out.push(v); };
   take(now, past.length ? N_NOW : N);
+  if (past.length) take(past, N_NOW + N_ANY);
+  take(past.filter((v) => !seen.has(v.n)), N);
   take(past, N);
   take(now, N);
   return shuffle(out, rng);

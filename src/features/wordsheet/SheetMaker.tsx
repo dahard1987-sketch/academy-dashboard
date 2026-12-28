@@ -56,7 +56,7 @@ export function SheetMaker({ testId }: { testId: number }) {
   if (c === null) return <NoTest />;
   if (!c) return null;
   const book = c.books.find((b) => b.id === bookId);
-  const ready = !!engine && from >= 1 && toDay >= from && toDay <= maxDay && !busy;
+  const ready = !!engine && from >= 1 && toDay >= from && toDay <= maxDay && !busy && !ctx.isFetching; // 방금 만든 시험지까지 읽은 뒤에
 
   const make = async () => {
     if (!engine || !book) return;
@@ -66,7 +66,7 @@ export function SheetMaker({ testId }: { testId: number }) {
     if (!s) {
       const exam = { date: c.test.date, from, to: toDay, ...(only ? { only } : {}) };
       const code = newCode();
-      s = { ...engine.make(exam, code, pickVerbs(book.title, exam, code)), className: c.className, book: book.title };
+      s = { ...engine.make(exam, code, pickVerbs(book.title, exam, code, { test: testId, book: book.id, retest: kind === "retest", sheets: c.past })), className: c.className, book: book.title };
       const n = sheetSize(s);
       if (!(s.words.length + s.examples.length)) { setErr("출제할 단어 없음"); return; }
       if (n < FULL) { setShort(n); setPending(s); return; }
@@ -99,8 +99,8 @@ export function SheetMaker({ testId }: { testId: number }) {
           </span>
         </Field>
         <div className="flex gap-2">
-          <Chip selected={kind === "class"} onClick={() => setKind("class")}>반</Chip>
-          <Chip selected={kind === "retest"} onClick={() => setKind("retest")}>재시험</Chip>
+          <Chip selected={kind === "class"} onClick={() => { setKind("class"); setPending(null); setShort(null); }}>반</Chip>
+          <Chip selected={kind === "retest"} onClick={() => { setKind("retest"); setPending(null); setShort(null); }}>재시험</Chip>
         </div>
         <div className="flex gap-2">
           <Button variant="primary" size="small" onClick={make} disabled={!ready} loading={busy || words.isLoading}><Plus />{pending ? "그대로 만들기" : "새로 만들기"}</Button>

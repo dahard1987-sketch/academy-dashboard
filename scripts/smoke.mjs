@@ -13,7 +13,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const OUT = arg("out", `.local/smoke/${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "")}`);
 const COMPARE = arg("compare"), ONLY_ROLE = arg("role"), ONLY_ROUTE = arg("route");
-const AS = arg("as"), CLICK = arg("click"); // --as 로그인 아이디, --click 셀렉터(누른 뒤 한 장 더)
+const AS = arg("as"), CLICK = arg("click"); // --as 로그인 아이디, --click 셀렉터(누른 뒤 한 장 더, 여럿이면 " ;; "로 이어 차례로)
 const [SHARD, SHARDS] = arg("shard", "1/1").split("/").map(Number); // 역할마다 화면을 나눠 맡는다
 const PW = process.env.LOCAL_PW || "local";
 const NOW = new Date("2026-12-10T16:30:00+09:00"); // 화면 비교용 고정 시각
@@ -108,7 +108,7 @@ for (const role of Object.keys(ROUTES).filter((r) => !ONLY_ROLE || r === ONLY_RO
       diff = !fs.existsSync(base) ? "기준 없음" : await pixelDiff(base, path.join(OUT, name));
     }
     if (CLICK) {
-      await page.locator(CLICK).first().click({ button: arg("button", "left") });
+      for (const c of CLICK.split(" ;; ")) await page.locator(c).first().click({ button: arg("button", "left") });
       await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
       await page.waitForTimeout(Number(arg("wait", 300)));  // --wait ms: 누른 뒤 저장 등을 기다림
       await page.screenshot({ path: path.join(OUT, name.replace(".png", "_click.png")), fullPage: true, animations: "disabled" });

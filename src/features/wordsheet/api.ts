@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { changed, fetchAll, must, supabase, type Tables } from "@core";
 import type { Seg, Sheet, Word } from "./engine";
+import type { PastSheet } from "./irregular";
 
 export type SheetRow = Pick<Tables<"word_test_sheets">, "id" | "code" | "kind" | "book_id" | "day_from" | "day_to" | "created_at"> & { sheet: Sheet };
 export type Book = Pick<Tables<"vocab_books">, "id" | "title">;
@@ -9,6 +10,8 @@ export type SheetContext = {
   test: Pick<Tables<"word_tests">, "id" | "class_id" | "date" | "range">;
   className: string; books: Book[]; bookId: number | null;
   days: { n: number; book_id: number }[]; sheets: SheetRow[];
+  /** 그 반이 그날까지 본 시험의 반 시험지(최근 것부터). 불규칙동사가 이미 나왔는지 본다 */
+  past: PastSheet[];
 };
 export const sheetKeys = { ctx: (test: number) => ["wordsheet", test] as const, book: (id: number) => ["wordsheet-book", id] as const };
 
@@ -20,18 +23,22 @@ export const useSheetContext = (testId: number) => useQuery({
     if (found.error) throw new Error(found.error.message);
     const test = found.data as SheetContext["test"] | null;
     if (!test) return null; // 지워졌거나 없는 시험
-    const [cls, books, uses, days, sheets] = await Promise.all([
+    const [cls, books, uses, days, sheets, past] = await Promise.all([
       supabase.from("classes").select("name").eq("id", test.class_id).single(),
       supabase.from("vocab_books").select("id,title").order("sort"),
       supabase.from("textbook_uses").select("vocab_book_id,start_date,end_date").eq("class_id", test.class_id).is("student_id", null)
         .not("vocab_book_id", "is", null).lte("start_date", test.date).order("start_date", { ascending: false }),
       supabase.from("word_test_days").select("vocab_days(n,book_id)").eq("test_id", testId),
       supabase.from("word_test_sheets").select("id,code,kind,book_id,day_from,day_to,created_at,sheet").eq("test_id", testId).order("created_at", { ascending: false }),
+      supabase.from("word_test_sheets").select("test_id,book_id,exam:sheet->exam,irregular:sheet->irregular,word_tests!inner(class_id,date)")
+        .eq("kind", "class").eq("word_tests.class_id", test.class_id).lte("word_tests.date", test.date).order("created_at", { ascending: false }),
     ]);
+    type PastRow = { test_id: number; book_id: number; exam: Sheet["exam"]; irregular: Sheet["irregular"] | null; word_tests: { date: string } };
     const use = must<{ vocab_book_id: number | null; end_date: string | null }[]>(uses).find((u) => !u.end_date || u.end_date >= test.date);
     const d = must<{ vocab_days: { n: number; book_id: number } | null }[]>(days).map((r) => r.vocab_days).filter((x): x is { n: number; book_id: number } => !!x);
     return {
       test, className: must<{ name: string }>(cls).name, books: must<Book[]>(books), sheets: must<SheetRow[]>(sheets),
+      past: must<PastRow[]>(past).map((r) => ({ test: r.test_id, date: r.word_tests.date, book: r.book_id, exam: r.exam, irregular: r.irregular ?? undefined })),
       bookId: d[0]?.book_id ?? use?.vocab_book_id ?? null, days: d,
     };
   },
@@ -70,7 +77,7 @@ export function useSaveSheet(testId: number) {
     const { error } = await supabase.from("word_test_sheets").insert({
       test_id: testId, code: s.code, kind, book_id: bookId, day_from: s.exam.from, day_to: s.exam.to, sheet: s as never,
     });
-    void changed.sheets(testId);
+    void changed.sheets();
     return error ? (error.code === "23505" ? "같은 코드가 이미 있음" : error.message) : null;
   };
 }

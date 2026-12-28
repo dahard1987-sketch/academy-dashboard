@@ -26,7 +26,7 @@ export const changed = {
   /** 단어 카드 */
   cards: () => drop(["wordsheet-book"], ["vocab", "progress"], ["vocab", "upcoming"], ...students()),
   /** 만든 시험지 */
-  sheets: (test: number) => drop(["wordsheet", test], ["vocab", "upcoming"]),
+  sheets: () => drop(["wordsheet"], ["vocab", "upcoming"]),
   /** 교재 사용 이력. 시험지가 고르는 교재도 여기서 나온다 */
   textbooks: () => drop(["textbooks"], ["wordsheet"]),
   /** 선생님 추가와 삭제(담임과 시간표 칸도 바뀐다) */
