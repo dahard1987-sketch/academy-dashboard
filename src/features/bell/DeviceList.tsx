@@ -9,7 +9,7 @@ import { linkedDevicePlan, type Slot } from "./timetable.ts";
 import { issueToken, online, revokeToken, sendCommand, type Cmd, type Device, type Room } from "./api.ts";
 import { IconButton, TextBox } from "./bits.tsx";
 
-type Props = { d: BellConfig; slots: Slot[]; rooms: Room[]; devices: Device[]; commands: Cmd[]; now: number;
+type Props = { canEdit: boolean; d: BellConfig; slots: Slot[]; rooms: Room[]; devices: Device[]; commands: Cmd[]; now: number;
   update: (f: (d: BellConfig) => BellConfig | void) => void; onCommand: () => void };
 
 const STATE: Record<string, string> = { queued: "대기", sent: "전송", received: "수신", playing: "재생 중", done: "완료", failed: "실패", blocked: "차단됨", stopped: "멈춤", timeout: "응답 없음" };
@@ -30,7 +30,8 @@ export function DeviceRow({ id, ...p }: Props & { id: string }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t px-4 py-2.5 first:border-t-0">
       <span className={clsx("h-2 w-2 shrink-0 rounded-full", on ? "bg-brand" : "bg-surface-300")} aria-label={on ? "연결됨" : "연결 안 됨"} />
-      <TextBox value={set?.name || id} label="기기 이름" className="w-28" onChange={(v) => p.update((d) => { d.deviceSettings[id] = { name: v, roomId: set?.roomId ?? null }; })} />
+      {p.canEdit ? <TextBox value={set?.name || id} label="기기 이름" className="w-28" onChange={(v) => p.update((d) => { d.deviceSettings[id] = { name: v, roomId: set?.roomId ?? null }; })} />
+        : <span className="w-28 px-1.5 text-sm text-foreground">{set?.name || id}</span>}
       <span className="tabular text-xs text-foreground-muted">{id}</span>
       {dev?.state?.fw && <span className="text-xs text-foreground-lighter">{dev.state.fw}</span>}
       <span className="text-xs text-foreground-lighter">{ago(dev?.seen_at ?? null, p.now)}</span>
@@ -43,9 +44,9 @@ export function DeviceRow({ id, ...p }: Props & { id: string }) {
         <IconButton label="예비종 시험" disabled={!on} onClick={() => cmd("play", 16)}><Megaphone /></IconButton>
         <IconButton label="기기 찾기" disabled={!on} onClick={() => cmd("identify")}><Locate /></IconButton>
         {dev?.state?.playing && <IconButton label="멈춤" onClick={() => cmd("stop")}><Square /></IconButton>}
-        <IconButton label="교실 바꾸기" aria-expanded={moving} onClick={() => setMoving(!moving)}><DoorOpen /></IconButton>
+        {p.canEdit && <><IconButton label="교실 바꾸기" aria-expanded={moving} onClick={() => setMoving(!moving)}><DoorOpen /></IconButton>
         <TokenButton id={id} />
-        {dev?.active && <IconButton label="기기 연결 끊기" onClick={async () => { if (confirm(`${set?.name || id} 기기 연결을 끊을까요?`)) { await revokeToken(id); p.onCommand(); } }}><Trash2 /></IconButton>}
+        {dev?.active && <IconButton label="기기 연결 끊기" onClick={async () => { if (confirm(`${set?.name || id} 기기 연결을 끊을까요?`)) { await revokeToken(id); p.onCommand(); } }}><Trash2 /></IconButton>}</>}
       </span>
       {moving && (
         <span className="flex w-full flex-wrap gap-1 pl-5">

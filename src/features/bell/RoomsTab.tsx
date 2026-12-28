@@ -1,7 +1,7 @@
 "use client";
 import { RoomLink } from "@entities/room";
 // 교실 탭: 교실 목록은 rooms 표(강의실 설정)를 그대로 쓴다. 교실마다 자동 타종, 시간표 연계, 음량, 기기.
-import { Chip, Button, Card } from "@ui";
+import { Badge, Chip, Button, Card } from "@ui";
 import type { BellRoom } from "./types.ts";
 import { Toggle, Volume } from "./bits.tsx";
 import { AddDevice, DeviceRow } from "./DeviceList.tsx";
@@ -11,7 +11,7 @@ type Props = Omit<ComponentProps<typeof DeviceRow>, "id">;
 const NEW: BellRoom = { name: "", enabled: true, volume: 80, link: true, idle: "mute", quiet: 8 };
 
 export function RoomsTab(p: Props) {
-  const { d, rooms, devices, slots, update } = p;
+  const { d, rooms, devices, slots, update, canEdit } = p;
   const ids = [...new Set([...Object.keys(d.deviceSettings), ...devices.filter((x) => x.active).map((x) => x.id)])].sort();
   const inRoom = (rid: string | null) => ids.filter((id) => (d.deviceSettings[id]?.roomId ?? null) === rid);
   const setRoom = (rid: string, f: (r: BellRoom) => void) => update((c) => { f(c.rooms[rid]); });
@@ -21,11 +21,12 @@ export function RoomsTab(p: Props) {
     <div className="space-y-3">
       {rooms.map((room) => {
         const r = d.rooms[room.id];
+        if (!canEdit && !inRoom(room.id).length) return null;
         return (
           <Card key={room.id}>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
               <RoomLink r={room} className="min-w-[72px] text-sm font-medium text-foreground" />
-              {!r ? (
+              {!canEdit ? r && !r.enabled && <Badge tone="warning">자동 타종 꺼짐</Badge> : !r ? (
                 <Button onClick={() => update((c) => { c.rooms[room.id] = { ...NEW, name: room.name }; })}>종 사용{/* link-ok */}</Button>
               ) : (
                 <>
@@ -47,12 +48,12 @@ export function RoomsTab(p: Props) {
           </Card>
         );
       })}
-      <Card>
+      {(canEdit || inRoom(null).length > 0) && <Card>
         <div className="px-4 py-3 text-sm font-medium text-foreground">미배정 기기</div>
         {inRoom(null).map((id) => <DeviceRow key={id} id={id} {...p} />)}
-        <AddDevice update={update} onAdded={p.onCommand} />
-      </Card>
-      {Object.keys(d.rooms).filter((id) => !rooms.some((x) => x.id === id)).length > 0 && (
+        {canEdit && <AddDevice update={update} onAdded={p.onCommand} />}
+      </Card>}
+      {canEdit && Object.keys(d.rooms).some((id) => !rooms.some((x) => x.id === id)) && (
         <Card>
           <div className="flex flex-wrap items-center gap-2 px-4 py-3 text-xs text-foreground-light">
             강의실 설정에 없는 교실

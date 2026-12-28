@@ -16,8 +16,10 @@ if (typeof window !== "undefined") supabase.auth.onAuthStateChange((e) => { if (
 
 const none: Snapshot = { state: "saved", notice: "" };
 
-export function useConfigEditor(server: Saved | undefined, user: string) {
+/** canEdit이 아니면 받은 설정을 보여 주기만 한다(못 보낸 수정 보관본도 건드리지 않는다) */
+export function useConfigEditor(server: Saved | undefined, user: string, canEdit: boolean) {
   const s = useSyncExternalStore(sync.subscribe, sync.snapshot, () => none);
-  useEffect(() => { if (server) sync.receive(server, user); }, [server, user]);
+  useEffect(() => { if (server && canEdit) sync.receive(server, user); }, [server, user, canEdit]);
+  if (!canEdit) return { ...none, draft: server?.config, update: () => {}, dismiss: () => {} };
   return { ...s, update: sync.update, dismiss: sync.dismiss };
 }

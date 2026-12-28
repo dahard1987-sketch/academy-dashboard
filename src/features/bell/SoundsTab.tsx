@@ -15,7 +15,7 @@ const mb = (n: number) => (n / 1_000_000).toFixed(2);
 const info = (s: Sound) => s.audio_hash ? `MP3 / ${((s.audio_size ?? 0) / (KBPS * 125)).toFixed(1)}초`
   : `${s.notes?.length ?? 0}성부 / ${secs(s.notes).toFixed(1)}초`;
 
-export function SoundsTab({ d, devices, now, onCommand }: { d: BellConfig; devices: Device[]; now: number; onCommand: () => void }) {
+export function SoundsTab({ canEdit, d, devices, now, onCommand }: { canEdit: boolean; d: BellConfig; devices: Device[]; now: number; onCommand: () => void }) {
   const { data, rename, setAudio, error } = useSounds();
   const [playing, setPlaying] = useState("");
   const [busy, setBusy] = useState<string[]>([]);
@@ -38,6 +38,7 @@ export function SoundsTab({ d, devices, now, onCommand }: { d: BellConfig; devic
   };
   // 여러 파일을 한 번에 끌어 놓으면 이름의 CHIME 번호로 짝짓는다
   const drop = (files: FileList, row?: string) => {
+    if (!canEdit) return;
     const list = [...files].filter((f) => /\.mp3$/i.test(f.name) || f.type === "audio/mpeg");
     if (row && list.length === 1) return void put(row, list[0]);
     for (const f of list) { const m = f.name.match(/CHIME(\d{1,2})(?!\d)/i); if (m && Number(m[1]) <= 15) void put(`CHIME${Number(m[1])}`, f); }
@@ -58,11 +59,11 @@ export function SoundsTab({ d, devices, now, onCommand }: { d: BellConfig; devic
                   {playing === s.id ? <Square /> : <Play />}
                 </Button>
               </td>
-              <td><TextBox value={s.name} label="소리 이름" className="w-48" onChange={(v) => void rename(s.id, v.slice(0, 40))} /></td>
+              <td>{canEdit ? <TextBox value={s.name} label="소리 이름" className="w-48" onChange={(v) => void rename(s.id, v.slice(0, 40))} /> : s.name}</td>
               <td className="tabular whitespace-nowrap text-xs text-foreground-lighter">{info(s)}</td>
               <td className="text-xs text-foreground-light">{uses(s.id).join(", ")}</td>
               <td className="w-24 whitespace-nowrap text-right">
-                {(busy.includes(s.id) ? <Loader2 className="inline size-4 animate-spin" /> : <>
+                {canEdit && (busy.includes(s.id) ? <Loader2 className="inline size-4 animate-spin" /> : <>
                   {s.audio_hash && s.notes && <Button variant="text" aria-label="MP3 빼기" onClick={() => confirm(`${s.name}: MP3 빼기`) && void setAudio(s.id, null)}><X /></Button>}
                   <Button variant="text" aria-label="MP3 올리기" onClick={() => { setTarget(s.id); file.current?.click(); }}><Upload /></Button>
                 </>)}

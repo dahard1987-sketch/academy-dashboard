@@ -18,13 +18,14 @@ type Tab = "rooms" | "presets" | "overrides" | "sounds";
 const SAVE: Record<string, string> = { saving: "저장 중", offline: "연결 끊김, 다시 시도 중" };
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
-export function BellPage({ userId }: { userId: string }) {
+/** canEdit: 설정, 기기, 소리를 바꿀 수 있는지(원장). 아니면 상태와 시험 타종만 */
+export function BellPage({ userId, canEdit }: { userId: string; canEdit: boolean }) {
   const [tab, setTab] = useState<Tab>("rooms");
   const [fastUntil, setFastUntil] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);  // 화면을 벗어나면 함께 멈춘다
   const { base, live, refreshLive } = useBell(now < fastUntil);
-  const ed = useConfigEditor(base.data, userId);
+  const ed = useConfigEditor(base.data, userId, canEdit);
   const sounds = useSounds().data;
   if (sounds) setSoundNames(Object.fromEntries(sounds.map((x) => [x.id, x.name])));
   const d = ed.draft;
@@ -40,7 +41,7 @@ export function BellPage({ userId }: { userId: string }) {
 
   return (
     <>
-      <PageHeader title="종" actions={
+      <PageHeader title="종" actions={canEdit &&
         <div className="flex items-center gap-3">
           {ed.state !== "saved" && SAVE[ed.state] && <span className={clsx("text-xs", ed.state === "saving" ? "text-foreground-lighter" : "text-warning-600")}>{SAVE[ed.state]}</span>}
           <span className="flex items-center gap-2 text-xs text-foreground-light">전체 음량 <Volume value={d.volume} max={128} label="전체 음량" onChange={(v) => ed.update((c) => { c.volume = v; })} /></span>
@@ -59,21 +60,20 @@ export function BellPage({ userId }: { userId: string }) {
           {(warn.length > 0 || ed.notice) && (
             <div className="mt-3 space-y-1.5">
               {ed.notice && <Admonition type="destructive" title={ed.notice} actions={<Button onClick={ed.dismiss}>닫기</Button>} />}
-              {warn.map((w) => <Admonition key={w.text} type="warning" title={w.text} actions={w.tab && w.tab !== tab ? <Button onClick={() => setTab(w.tab!)}>{w.tab === "rooms" ? "교실 보기" : "시각표 보기"}</Button> : undefined} />)}
+              {warn.map((w) => <Admonition key={w.text} type="warning" title={w.text} actions={canEdit && w.tab && w.tab !== tab ? <Button onClick={() => setTab(w.tab!)}>{w.tab === "rooms" ? "교실 보기" : "시각표 보기"}</Button> : undefined} />)}
             </div>
           )}
         </PageSection>
         <PageSection>
           <Tabs value={tab} onChange={setTab} className="mb-4" items={[
-            { value: "rooms", label: "교실", count: Object.keys(d.rooms).length },
-            { value: "presets", label: "종 시각표", count: d.Presets.length },
-            { value: "overrides", label: "예외 일정", count: d.Overrides.length },
+            { value: "rooms", label: "교실", count: canEdit ? Object.keys(d.rooms).length : undefined },
+            ...(canEdit ? [{ value: "presets" as const, label: "종 시각표", count: d.Presets.length }, { value: "overrides" as const, label: "예외 일정", count: d.Overrides.length }] : []),
             { value: "sounds", label: "소리" },
           ]} />
-          {tab === "rooms" && <RoomsTab d={d} update={ed.update} rooms={rooms} slots={slots} devices={devices} commands={commands} now={now} onCommand={onCommand} />}
+          {tab === "rooms" && <RoomsTab canEdit={canEdit} d={d} update={ed.update} rooms={rooms} slots={slots} devices={devices} commands={commands} now={now} onCommand={onCommand} />}
           {tab === "presets" && <PresetsTab d={d} update={ed.update} />}
           {tab === "overrides" && <OverridesTab d={d} update={ed.update} />}
-          {tab === "sounds" && <SoundsTab d={d} devices={devices} now={now} onCommand={onCommand} />}
+          {tab === "sounds" && <SoundsTab canEdit={canEdit} d={d} devices={devices} now={now} onCommand={onCommand} />}
         </PageSection>
       </PageContainer>
     </>

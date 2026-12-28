@@ -31,7 +31,7 @@ const TABS = ["students", "attendance", "lessons", "extra", "personal", "homewor
 const cls = (tab) => `/teacher/class/?id=${CLS}&tab=${tab}`;
 const ROUTES = {
   director: ["/director/", "/director/classes/", "/director/rooms/", "/bell/", "/calendar/", ...TABS.map(cls), "/teacher/schedule/", `/t/?id=${TCH}`, `/r/?id=${ROOM}`, "/teacher/handouts/", ...["overview", "words", "notes"].map((t) => `/s/?id=${STU}&tab=${t}`), `/print/handout/?class=${CLS}`, "/books/", "/learn/?activity=ing", "/learn/?activity=to-ii", "/learn/?activity=role", "/learn/?activity=parts", "/learn/?activity=prep", "/learn/?activity=verbs", "/vocab/", "/vocab/?tab=cards&day=2", "/print/words/?test=999999", "/teacher/class/?id=none", "/director/accounts/", ...(WT ? [`/print/words/?test=${WT}`] : [])],
-  teacher: ["/teacher/", cls("students"), "/teacher/schedule/", "/teacher/handouts/", "/calendar/"],
+  teacher: ["/teacher/", cls("students"), "/teacher/schedule/", "/teacher/handouts/", "/calendar/", "/bell/"],
   student: ["/student/", "/calendar/"],
   parent: ["/parent/", "/calendar/"],
 };

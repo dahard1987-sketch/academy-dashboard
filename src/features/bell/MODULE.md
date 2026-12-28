@@ -3,7 +3,7 @@
 교실 종. 종 시각표(프리셋)와 교실별 설정을 편집하고, 기기(M5 Atom VoiceS3R, 펌웨어 4.0)가 Edge Function `bell-sync`로 일정을 받아 스스로 울린다.
 
 - 공개: `BellPage`, `makePlan`, `devicePlan`, `validateConfig`, `linkRoom`, `linkedDevicePlan`
-- 라우트: `/bell` (`to.bell()`), 원장/선생님
+- 라우트: `/bell` (`to.bell()`). 원장은 전부, 선생님은 상태 보기, 시험 타종, 멈춤, 기기 찾기, 소리 미리듣기만(`canEdit`, DB는 022_bell_director.sql)
 - 테이블: bell_config(설정 jsonb + revision), bell_config_history, bell_devices(토큰 해시, 상태), bell_commands(시험 타종)
 - 읽기만: rooms(교실 목록), timetable_slots(시간표 연계)
 - 함수: `bell_save`(리비전 비교 저장), `bell_issue_token`, `bell_command` (supabase/migrations/004_bell.sql)
