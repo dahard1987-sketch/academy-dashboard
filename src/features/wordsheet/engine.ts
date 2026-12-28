@@ -88,10 +88,15 @@ export function createEngine(WORDS: Word[]) {
     }
     return false;
   }
-  /** 철자 쓰기에 보일 뜻: 하나로 답이 정해지면 하나만, 아니면 둘. 관련어까지 가려지는 뜻을 먼저 찾고, 둘로도 안 되면 뜻 쓰기로 낸다 */
+  /** 문제칸(44mm) 한 줄에 드는지: 설명 괄호를 뺀 글자 폭 어림(한글 0.92, 나머지 0.45, 8.8pt) */
+  const oneLine = (p: { t: string }[]) => {
+    const text = p.map((x) => withoutNotes(x.t)).join(", ");
+    return [...text].reduce((w, c) => w + (/[가-힣]/.test(c) ? 0.92 : 0.45), 0) <= 13.8;
+  };
+  /** 한 줄에 드는 것만. 철자 쓰기에 보일 뜻: 하나로 답이 정해지면 하나만, 아니면 둘. 관련어까지 가려지는 뜻을 먼저 찾고, 둘로도 안 되면 뜻 쓰기로 낸다 */
   function pickMeanings(wordIdx: number, rng: () => number) {
     const items = shuffle(allItems(WORDS[wordIdx]), rng);
-    const picks = [...items.map((it) => [it]), ...items.flatMap((x, a) => items.slice(a + 1).map((y) => [x, y]))];
+    const picks = [...items.map((it) => [it]), ...items.flatMap((x, a) => items.slice(a + 1).map((y) => [x, y]))].filter(oneLine);
     return picks.find((p) => !ambiguous(wordIdx, p, true)) ?? picks.find((p) => !ambiguous(wordIdx, p)) ?? null;
   }
   function profile(q: Q): Profile {

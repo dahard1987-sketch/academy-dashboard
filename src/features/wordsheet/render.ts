@@ -84,20 +84,23 @@ function fitsWithin(el: HTMLElement, basePt: number) {
   for (let pt = basePt - 0.25; pt >= basePt - 1; pt -= 0.25) { el.style.fontSize = pt + "pt"; if (!over()) return true; }
   return false;
 }
-/** 철자 쓰기 문제의 뜻: 설명 괄호는 작게, 넘치면 빼고, 그래도 넘치면 두 줄 */
+/** 철자 쓰기 문제의 뜻: 설명 괄호는 작게, 넘치면 빼고, 그래도 넘치면 글자를 줄인다 */
 function fitPrompt(el: HTMLElement, basePt: number, items: string[]) {
   el.style.whiteSpace = "nowrap";
   el.innerHTML = items.map((t) => splitNotes(t).map(([note, s]) => (note ? `<small>${esc(s)}</small>` : esc(s))).join("")).join(", ");
   el.style.fontSize = basePt + "pt"; el.style.letterSpacing = "";
   if (el.scrollWidth <= el.clientWidth + 0.5) return;
   el.textContent = [...new Set(items.map(withoutNotes))].join(", ");
-  if (fitsWithin(el, basePt)) return;
-  el.style.whiteSpace = ""; el.style.fontSize = basePt + "pt"; el.style.letterSpacing = "";
+  shrink(el, basePt);
+}
+/** 두 줄로 넘기지 않고 6.5pt까지 줄인다 */
+function shrink(el: HTMLElement, basePt: number) {
+  for (let pt = basePt; pt >= 6.5; pt -= 1) if (fitsWithin(el, pt)) return;
 }
 function fitTexts(root: HTMLElement) {
   root.querySelectorAll<HTMLElement>(".prompt").forEach((el) => {
     if (el.dataset.items) fitPrompt(el, 9.8, JSON.parse(el.dataset.items));
-    else { el.style.whiteSpace = "nowrap"; if (!fitsWithin(el, 11)) { el.style.whiteSpace = ""; el.style.fontSize = "11pt"; el.style.letterSpacing = ""; } }
+    else { el.style.whiteSpace = "nowrap"; shrink(el, 11); }
   });
   root.querySelectorAll<HTMLElement>(".key-ans").forEach((el) => fitAnswer(el, JSON.parse(el.dataset.items!)));
 }
