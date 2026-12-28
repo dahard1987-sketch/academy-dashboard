@@ -20,6 +20,7 @@ export const ROLE_LABEL: Record<Role, string> = { teacher: "선생님", student:
 
 type Icon = React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
 type NavItem = { href: string; label: string; icon: Icon };
+const BELL: NavItem = { href: to.bell(), label: "종", icon: BellRing };
 const TEACHER_NAV: NavItem[] = [
   { href: to.schedule(), label: "시간표", icon: CalendarDays },
   { href: to.classList(), label: "반", icon: Users },
@@ -29,10 +30,10 @@ const TEACHER_NAV: NavItem[] = [
   { href: to.calendar(), label: "학원 일정", icon: CalendarRange },
 ];
 const NAV: Record<Role, NavItem[][]> = {
-  teacher: [[{ href: to.teacherHome(), label: "홈", icon: Home }], TEACHER_NAV],
+  teacher: [[{ href: to.teacherHome(), label: "홈", icon: Home }], [...TEACHER_NAV, BELL]],
   director: [
     [{ href: to.director(), label: "운영 개요", icon: Home }],
-    [{ href: to.rooms(), label: "강의실 점유", icon: DoorOpen }, { href: to.placement(), label: "반 편성", icon: LayoutGrid }, { href: to.bell(), label: "종", icon: BellRing }, { href: to.accounts(), label: "계정", icon: UserCog }],
+    [{ href: to.rooms(), label: "강의실 점유", icon: DoorOpen }, { href: to.placement(), label: "반 편성", icon: LayoutGrid }, BELL, { href: to.accounts(), label: "계정", icon: UserCog }],
     TEACHER_NAV,
   ],
   student: [[{ href: to.studentHome(), label: "홈", icon: Home }], [{ href: to.calendar(), label: "학원 일정", icon: CalendarRange }]],
