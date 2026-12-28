@@ -2,7 +2,7 @@
 .ws-root { --key-ink: #d0021b; --font-print: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; --font-sans: "SUIT Variable", "SUIT", system-ui, sans-serif; }
 .ws-sheets { display: flex; flex-direction: column; gap: 24px; width: max-content; margin: 0 auto; }
 .ws-root .sheet { width: 210mm; min-height: 297mm; background: #ffffff; color: #1d1b1f; padding: 9mm 14mm 6mm;
-  font-family: var(--font-print); font-size: 10.5pt; line-height: 1.45; display: flex; flex-direction: column; gap: 4mm;
+  font-family: var(--font-print); font-size: 10.5pt; line-height: 1.45; display: flex; flex-direction: column; gap: var(--gap, 4mm);
   -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .ws-root .sheet-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4mm; align-items: end; border-bottom: 1.4pt solid #1d1b1f; padding-bottom: 2.5mm; }
 .ws-root .head-left { display: flex; align-items: center; gap: 3.5mm; min-width: 0; }
@@ -19,7 +19,6 @@
 .ws-root .sheet-code { font-size: 8.5pt; color: #5b5560; }
 .ws-root .sheet-code b { font-family: var(--font-sans); font-feature-settings: "tnum", "ss17"; color: #1d1b1f; font-weight: 700; letter-spacing: 0.06em; margin-left: 1mm; }
 .ws-root .sec-title { display: flex; gap: 3mm; align-items: baseline; margin: 0 0 1mm; font-size: 11.5pt; font-weight: 700; }
-.ws-root .sec-title .note { font-size: 8.5pt; font-weight: 400; color: #8d8692; }
 
 .ws-root .words { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(15, auto); column-gap: 8mm; }
 .ws-root .word { display: grid; grid-template-columns: 7mm minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: last baseline; gap: 2mm; min-height: var(--row, 6.8mm);
@@ -30,11 +29,21 @@
 .ws-root .prompt { min-width: 0; line-height: 1.3; word-break: keep-all; }
 .ws-root .prompt.en { font-size: 11pt; font-weight: 500; }
 .ws-root .prompt.ko { font-size: 9.8pt; }
+.ws-root .prompt.ko small { font-size: 0.75em; color: #5b5560; }
 .ws-root .write { align-self: end; position: relative; z-index: 2; border-bottom: 0.7pt solid #1d1b1f; height: 5mm; }
 .ws-root .write .key-ans { display: none; position: absolute; left: 0; right: 0; bottom: 0.8mm; font-size: 9pt; line-height: 1.2; font-weight: 700; color: var(--key-ink); white-space: nowrap; }
 
+/* 불규칙동사: 원형, 과거형, 과거분사 */
+.ws-root .verbs { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; column-gap: 8mm; }
+.ws-root .verb { display: grid; grid-template-columns: 7mm minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); align-items: last baseline; gap: 2mm; min-height: var(--row, 6.8mm); padding: 0.8mm 0 0.6mm; break-inside: avoid; position: relative; }
+/* 답이 둘인 칸의 힌트, 표 번호는 답 밑줄 오른쪽 끝 위 */
+.ws-root .verb .or { position: absolute; left: 0; right: 0; bottom: 0.6mm; text-align: center; font-size: 10pt; line-height: 1; color: #5b5560; }
+.ws-root .verb .src { right: 0; bottom: 1.2mm; z-index: 0; }
+
+.ws-root .verb .prompt small { font-size: 7pt; font-weight: 400; color: #5b5560; margin-left: 1mm; }
+
 .ws-root .examples { display: flex; flex-direction: column; }
-.ws-root .ex { display: grid; grid-template-columns: 7mm minmax(0, 1fr); align-items: first baseline; gap: 2mm; padding: 1.2mm 0 1.2mm; border-bottom: 0.4pt solid #e2dfe5; break-inside: avoid; }
+.ws-root .ex { display: grid; grid-template-columns: 7mm minmax(0, 1fr); align-items: first baseline; gap: 2mm; padding: var(--expad, 1.2mm) 0; border-bottom: 0.4pt solid #e2dfe5; break-inside: avoid; }
 .ws-root .ex-en { font-size: 11pt; line-height: var(--exlh, 1.75); }
 .ws-root .ex-ko { font-size: 9.2pt; color: #5b5560; line-height: 1.4; padding-right: 8mm; }
 /* 출처 단어 번호(0047): 밑줄 길이는 그대로 두고 칸 밖에 띄운다. 단어는 답 밑줄 바로 오른쪽, 예문은 구분선 바로 위 오른쪽 끝 */

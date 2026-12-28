@@ -1,5 +1,5 @@
 // 시험지 그리기와 A4 맞춤 (voca-test에서 옮김, 특집 모양은 뺌). 문제지와 정답지는 같은 마크업, 정답지만 .key
-import type { Seg, Sheet } from "./engine";
+import { sheetSize, splitNotes, withoutNotes, type Seg, type Sheet } from "./engine";
 
 const WEEK = "일월화수목금토";
 const STRETCH = 2.2;
@@ -23,7 +23,7 @@ function sentenceHtml(en: Seg[]) {
 const koHtml = (ko: Seg[]) => ko.map(([b, t]) => (b ? `<b>${esc(t)}</b>` : esc(t))).join("");
 
 export function sheetHtml(s: Sheet, isKey: boolean, logo: string) {
-  const total = s.words.length + s.examples.length;
+  const total = sheetSize(s), irr = s.irregular ?? [];
   const uniq = (arr: string[]) => [...new Set(arr)];
   const words = s.words.map((q0, i) => {
     const q = q0.k === "m" ? { ...q0, a: uniq(q0.a) } : { ...q0, shown: uniq(q0.shown) };
@@ -32,10 +32,13 @@ export function sheetHtml(s: Sheet, isKey: boolean, logo: string) {
     const ansItems = q.k === "m" ? q.a : [q.w];
     return `<div class="word"><span class="num">${i + 1}</span>${prompt}<div class="write">${isKey ? `<span class="key-ans" data-items="${esc(JSON.stringify(ansItems))}">${esc(ansItems.join(", "))}</span>` : ""}</div><span class="src">${esc(q.n || "")}</span></div>`;
   }).join("");
-  const exs = s.examples.map((q, i) => `<div class="ex"><span class="num">${s.words.length + i + 1}</span><div>
+  const exs = s.examples.map((q, i) => `<div class="ex"><span class="num">${s.words.length + irr.length + i + 1}</span><div>
       <div class="ex-en">${sentenceHtml(q.en)}</div><div class="ex-ko"><span>${koHtml(q.ko)}</span><span class="src">${esc(q.n || "")}</span></div></div></div>`).join("");
+  const cell = (forms: string[]) => `<div class="write">${isKey ? `<span class="key-ans" data-items="${esc(JSON.stringify([forms.join(" / ")]))}">${esc(forms.join(" / "))}</span>` : forms.length > 1 ? `<span class="or">/</span>` : ""}</div>`;
+  const irrSection = irr.length ? `<section><h3 class="sec-title">B. 불규칙동사</h3>
+      <div class="verbs" style="grid-template-rows:repeat(${Math.ceil(irr.length / 2)},auto)">${irr.map((v, i) => `<div class="verb"><span class="num">${s.words.length + i + 1}</span><div class="prompt en">${esc(v.w).replace(/\((.*)\)/, "<small>$1</small>")}</div>${cell(v.p)}${cell(v.pp)}<span class="src">${esc(v.n)}</span></div>`).join("")}</div></section>` : "";
   const exSection = s.examples.length
-    ? `<section><h3 class="sec-title">B. 예문<span class="note">답은 맞았지만 형태가 틀리면 0.5점</span></h3><div class="examples">${exs}</div></section>` : "";
+    ? `<section><h3 class="sec-title">${irr.length ? "C" : "B"}. 예문</h3><div class="examples">${exs}</div></section>` : "";
   return `<article class="sheet${isKey ? " key" : ""}">
     <header class="sheet-head">
       <div class="head-left"><img class="sheet-logo" src="${logo}" alt="M-Pick"><div><p class="book">${esc(s.book ?? "")}</p><h2>단어 시험${isKey ? ' <span class="key-mark">정답</span>' : ""}<small>${dateLabel(s.exam.date)} ${dayRange(s.exam)}</small></h2></div></div>
@@ -44,7 +47,8 @@ export function sheetHtml(s: Sheet, isKey: boolean, logo: string) {
         <div class="sheet-code">시험지 코드 <b>${esc(s.code)}</b></div>
       </div>
     </header>
-    <section><h3 class="sec-title">A. 단어</h3><div class="words">${words}</div></section>
+    <section><h3 class="sec-title">A. 단어</h3><div class="words"${irr.length ? ` style="grid-template-rows:repeat(${Math.ceil(s.words.length / 2)},auto)"` : ""}>${words}</div></section>
+    ${irrSection}
     ${exSection}
   </article>`;
 }
@@ -60,10 +64,11 @@ export function renderSheets(root: HTMLElement, s: Sheet, logo: string) {
 function layout(root: HTMLElement) {
   const sheets = [...root.querySelectorAll<HTMLElement>(".sheet")];
   const A4 = 291 * 96 / 25.4;
-  const steps: [number, number][] = [[6.8, 1.75], [6.6, 1.65], [6.4, 1.55], [6.2, 1.45], [6.0, 1.35]];
+  // 단어 줄 높이, 예문 줄 간격, 예문 위아래 여백(mm), 구역 사이(mm)
+  const steps: [number, number, number, number][] = [[6.8, 1.75, 1.2, 4], [6.6, 1.65, 1.2, 4], [6.4, 1.55, 1.2, 4], [6.2, 1.45, 1.2, 4], [6.0, 1.35, 1.2, 4], [6.0, 1.35, 0.9, 3], [6.0, 1.3, 0.7, 2.5]];
   fitTexts(root);
-  for (const [row, lh] of steps) {
-    sheets.forEach((el) => { el.style.setProperty("--row", row + "mm"); el.style.setProperty("--exlh", String(lh)); el.style.minHeight = "0"; });
+  for (const [row, lh, pad, gap] of steps) {
+    sheets.forEach((el) => { el.style.setProperty("--row", row + "mm"); el.style.setProperty("--exlh", String(lh)); el.style.setProperty("--expad", pad + "mm"); el.style.setProperty("--gap", gap + "mm"); el.style.minHeight = "0"; });
     sizeBlanks(root);
     const tallest = Math.max(...sheets.map((el) => el.getBoundingClientRect().height));
     if (tallest <= A4 + 0.5) break;
@@ -71,7 +76,6 @@ function layout(root: HTMLElement) {
   sheets.forEach((el) => (el.style.minHeight = ""));
 }
 
-const stripParen = (t: string) => t.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s*\[[^\]]*\]\s*/g, " ").trim() || t;
 function fitsWithin(el: HTMLElement, basePt: number) {
   const over = () => el.scrollWidth > el.clientWidth + 0.5;
   el.style.fontSize = basePt + "pt"; el.style.letterSpacing = "";
@@ -80,36 +84,32 @@ function fitsWithin(el: HTMLElement, basePt: number) {
   for (let pt = basePt - 0.25; pt >= basePt - 1; pt -= 0.25) { el.style.fontSize = pt + "pt"; if (!over()) return true; }
   return false;
 }
-function fitUnits(el: HTMLElement, basePt: number, items: string[], keepAll: boolean) {
+/** 철자 쓰기 문제의 뜻: 설명 괄호는 작게, 넘치면 빼고, 그래도 넘치면 두 줄 */
+function fitPrompt(el: HTMLElement, basePt: number, items: string[]) {
   el.style.whiteSpace = "nowrap";
-  const plain = [...new Set(items.map(stripParen))];
-  const tries = [items, plain];
-  if (!keepAll) for (let n = plain.length - 1; n >= 1; n--) tries.push(plain.slice(0, n));
-  for (const list of tries) {
-    el.textContent = list.join(", ");
-    if (fitsWithin(el, basePt)) return;
-  }
-  el.textContent = (keepAll ? items : tries[tries.length - 1]).join(", ");
+  el.innerHTML = items.map((t) => splitNotes(t).map(([note, s]) => (note ? `<small>${esc(s)}</small>` : esc(s))).join("")).join(", ");
   el.style.fontSize = basePt + "pt"; el.style.letterSpacing = "";
-  if (keepAll) el.style.whiteSpace = "";
+  if (el.scrollWidth <= el.clientWidth + 0.5) return;
+  el.textContent = [...new Set(items.map(withoutNotes))].join(", ");
+  if (fitsWithin(el, basePt)) return;
+  el.style.whiteSpace = ""; el.style.fontSize = basePt + "pt"; el.style.letterSpacing = "";
 }
 function fitTexts(root: HTMLElement) {
   root.querySelectorAll<HTMLElement>(".prompt").forEach((el) => {
-    if (el.dataset.items) fitUnits(el, 9.8, JSON.parse(el.dataset.items), true);
+    if (el.dataset.items) fitPrompt(el, 9.8, JSON.parse(el.dataset.items));
     else { el.style.whiteSpace = "nowrap"; if (!fitsWithin(el, 11)) { el.style.whiteSpace = ""; el.style.fontSize = "11pt"; el.style.letterSpacing = ""; } }
   });
-  root.querySelectorAll<HTMLElement>(".key-ans").forEach((el) => fitSqueeze(el, 9, JSON.parse(el.dataset.items!)));
+  root.querySelectorAll<HTMLElement>(".key-ans").forEach((el) => fitAnswer(el, JSON.parse(el.dataset.items!)));
 }
-function fitSqueeze(el: HTMLElement, basePt: number, items: string[]) {
-  el.textContent = items.join(", ");
-  el.style.whiteSpace = "nowrap"; el.style.transform = ""; el.style.width = ""; el.style.right = "";
-  if (fitsWithin(el, basePt)) return;
-  const over = () => el.scrollWidth > el.clientWidth + 0.5;
-  el.style.letterSpacing = "-0.02em";
-  for (let pt = basePt - 1.25; pt >= 7; pt -= 0.25) { el.style.fontSize = pt + "pt"; if (!over()) return; }
-  const box = el.clientWidth, full = el.scrollWidth;
-  el.style.right = "auto"; el.style.width = full + "px";
-  el.style.transformOrigin = "left bottom"; el.style.transform = `scaleX(${box / full})`;
+/** 정답: 설명 괄호는 빼고 뜻 셋까지. 넘치면 뒤의 뜻부터 뺀다. 글자를 옆으로 누르지 않는다 */
+function fitAnswer(el: HTMLElement, all: string[]) {
+  const items = [...new Set(all.map(withoutNotes))].slice(0, 3);
+  el.style.whiteSpace = "nowrap";
+  for (let n = items.length; n >= 1; n--) {
+    el.textContent = items.slice(0, n).join(", ");
+    if (fitsWithin(el, 9)) return;
+  }
+  fitsWithin(el, 8);
 }
 function sizeBlanks(root: HTMLElement) {
   const q = [...root.querySelectorAll<HTMLElement>(".sheet:not(.key) .blank")];

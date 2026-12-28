@@ -1,0 +1,53 @@
+// 불규칙동사 140개(헷갈리는 규칙동사 lie, hang, found, wound 포함)를 7개씩 20회로 나눈 표. 1회는 Day 1과 2 … 20회는 Day 39와 40.
+// 번호 V001에서 V140은 이 순서다. 배포용 표와 같으므로 순서를 바꾸지 않는다. 괄호는 원형이 같은 동사를 가르는 뜻.
+import { makeRng, shuffle, type Exam, type Verb } from "./engine";
+
+/** 불규칙동사를 섞는 교재 */
+const BOOKS = new Set(["더블보카 Core"]);
+/** 시험지마다 7문항: 이번 회에서 4, 앞에서 배운 전체에서 3(누적). 1회는 모두 이번 회 */
+const N = 7, N_NOW = 4;
+const SETS = [
+  "be|was/were|been; have|had|had; do|did|done; put|put|put; go|went|gone; come|came|come; get|got|gotten/got",
+  "make|made|made; see|saw|seen; say|said|said; let|let|let; take|took|taken; know|knew|known; give|gave|given",
+  "think|thought|thought; eat|ate|eaten; run|ran|run; read|read|read; find|found|found; tell|told|told; write|wrote|written",
+  "buy|bought|bought; leave|left|left; begin|began|begun; cut|cut|cut; feel|felt|felt; speak|spoke|spoken; drink|drank|drunk",
+  "bring|brought|brought; drive|drove|driven; keep|kept|kept; hit|hit|hit; hear|heard|heard; swim|swam|swum; send|sent|sent",
+  "sing|sang|sung; break|broke|broken; meet|met|met; set|set|set; become|became|become; sleep|slept|slept; build|built|built",
+  "fly|flew|flown; lose|lost|lost; sit|sat|sat; cost|cost|cost; choose|chose|chosen; win|won|won; teach|taught|taught",
+  "grow|grew|grown; stand|stood|stood; pay|paid|paid; hurt|hurt|hurt; forget|forgot|forgotten/forgot; catch|caught|caught; fall|fell|fallen",
+  "spend|spent|spent; draw|drew|drawn; hold|held|held; shut|shut|shut; wear|wore|worn; sell|sold|sold; ride|rode|ridden",
+  "mean|meant|meant; show|showed|shown/showed; throw|threw|thrown; quit|quit/quitted|quit/quitted; fight|fought|fought; understand|understood|understood; wake|woke|woken",
+  "hide|hid|hidden; lead|led|led; steal|stole|stolen; spread|spread|spread; feed|fed|fed; rise|rose|risen; lend|lent|lent",
+  "bite|bit|bitten; hang(걸다, 매달다)|hung|hung; shake|shook|shaken; split|split|split; shoot|shot|shot; blow|blew|blown; ring|rang|rung",
+  "deal|dealt|dealt; freeze|froze|frozen; stick|stuck|stuck; burst|burst|burst; lie(거짓말하다)|lied|lied; bend|bent|bent; tear|tore|torn",
+  "light|lit|lit; forgive|forgave|forgiven; dig|dug|dug; bet|bet|bet; lie(눕다, 놓여 있다)|lay|lain; strike|struck|struck; beat|beat|beaten",
+  "seek|sought|sought; sink|sank|sunk; shine|shone|shone; upset|upset|upset; overcome|overcame|overcome; sweep|swept|swept; lay|laid|laid",
+  "arise|arose|arisen; slide|slid|slid; swear|swore|sworn; broadcast|broadcast|broadcast; bleed|bled|bled; breed|bred|bred; swing|swung|swung",
+  "shrink|shrank|shrunk; overtake|overtook|overtaken; bear|bore|borne/born; cast|cast|cast; flee|fled|fled; forbid|forbade|forbidden; spin|spun|spun",
+  "sew|sewed|sewn/sewed; bind|bound|bound; found|founded|founded; bid|bid|bid; kneel|knelt/kneeled|knelt/kneeled; weave|wove|woven; wind|wound|wound",
+  "spring|sprang|sprung; creep|crept|crept; speed|sped/speeded|sped/speeded; shed|shed|shed; weep|wept|wept; stink|stank|stunk; grind|ground|ground",
+  "swell|swelled|swollen/swelled; sting|stung|stung; hang(교수형에 처하다)|hanged|hanged; spit|spat/spit|spat/spit; sow|sowed|sown/sowed; cling|clung|clung; wound|wounded|wounded",
+].map((s, i) => s.split("; ").map((v, j): Verb => { const [w, p, pp] = v.split("|"); return { n: `V${String(i * 7 + j + 1).padStart(3, "0")}`, w, p: p.split("/"), pp: pp.split("/") }; }));
+
+const base = (v: Verb) => v.w.split("(")[0];
+/** 한 시험지에 함께 내면 답이 보이는 짝: found와 find, lay와 lie, take와 overtake */
+const clash = (a: Verb, b: Verb) => {
+  const x = base(a), y = base(b);
+  return x !== y && ([...b.p, ...b.pp].includes(x) || [...a.p, ...a.pp].includes(y) || x.endsWith(y) || y.endsWith(x));
+};
+
+/** 그 교재, 그 Day 범위의 불규칙 문항. 같은 코드면 같은 문항. 섞지 않는 교재면 빈 목록 */
+export function pickVerbs(book: string, exam: Exam, code: string): Verb[] {
+  if (!BOOKS.has(book)) return [];
+  const inExam = (d: number) => (exam.only ? exam.only.includes(d) : d >= exam.from && d <= exam.to);
+  const isNow = SETS.map((_, i) => inExam(i * 2 + 1) || inExam(i * 2 + 2));
+  const rng = makeRng(`${code}/irregular`);
+  const now = shuffle(SETS.filter((_, i) => isNow[i]).flat(), rng);
+  const past = shuffle(SETS.slice(0, isNow.indexOf(true)).flat(), rng);
+  const out: Verb[] = [];
+  const take = (from: Verb[], upTo: number) => { for (const v of from) if (out.length < upTo && !out.includes(v) && !out.some((o) => clash(o, v))) out.push(v); };
+  take(now, past.length ? N_NOW : N);
+  take(past, N);
+  take(now, N);
+  return shuffle(out, rng);
+}
