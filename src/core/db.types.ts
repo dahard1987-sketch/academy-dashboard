@@ -406,6 +406,30 @@ export type Database = {
         }
         Relationships: []
       }
+      class_homerooms: {
+        Row: {
+          id: number
+          class_id: string
+          teacher_id: string
+          started_at: string
+          ended_at: string | null
+        }
+        Insert: {
+          id?: number
+          class_id: string
+          teacher_id: string
+          started_at: string
+          ended_at?: string | null
+        }
+        Update: {
+          id?: number
+          class_id?: string
+          teacher_id?: string
+          started_at?: string
+          ended_at?: string | null
+        }
+        Relationships: []
+      }
       class_homework_checks: {
         Row: {
           rule_id: number
@@ -1055,6 +1079,7 @@ export type Database = {
           kind: string
           room_id: string | null
           honorific: string | null
+          removed_at: string | null
         }
         Insert: {
           id: string
@@ -1062,6 +1087,7 @@ export type Database = {
           kind: string
           room_id?: string | null
           honorific?: string | null
+          removed_at?: string | null
         }
         Update: {
           id?: string
@@ -1069,6 +1095,7 @@ export type Database = {
           kind?: string
           room_id?: string | null
           honorific?: string | null
+          removed_at?: string | null
         }
         Relationships: []
       }

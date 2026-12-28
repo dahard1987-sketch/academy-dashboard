@@ -66,6 +66,7 @@ function rest(req, res, url) {
 
 if (process.argv[2] === "--anon-key") { console.log(ANON_KEY); process.exit(0); }
 if (process.argv[2] === "--service-key") { console.log(SERVICE_KEY); process.exit(0); }
+if (process.argv[2] === "--service-key") { console.log(SERVICE_KEY); process.exit(0); }
 http.createServer((req, res) => {
   const url = new URL(req.url, "http://x");
   if (req.method === "OPTIONS") return send(res, 204);

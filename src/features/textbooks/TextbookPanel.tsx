@@ -6,7 +6,8 @@ import { kstDate, useFormDraft } from "@core";
 import { LoadError, SaveFailed, Button, Field, Input, Select, SidePanel } from "@ui";
 import { addTextbookUse, deleteTextbookUse, updateTextbookUse, type BookFilters, type TextbookInput, type TextbookUse } from "./api";
 
-type Option = { id: string; label: string };
+/** gone: 삭제한 선생님. 이미 고른 값일 때만 보인다 */
+type Option = { id: string; label: string; gone?: boolean };
 export type BookOptions = { classes: Option[]; students: Option[]; teachers: Option[]; vocab: Option[] };
 
 export function BookSelect({ label, value, options, empty, onChange, className }: {
@@ -16,7 +17,7 @@ export function BookSelect({ label, value, options, empty, onChange, className }
     <Select aria-label={label} className={className} value={value ?? ""} onChange={(e) => onChange(e.target.value)}>
       <option value="">{empty}</option>
       {value && !options.some((o) => o.id === value) && <option value={value}>{value}</option>}
-      {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+      {options.filter((o) => !o.gone || o.id === value).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
     </Select>
   );
 }

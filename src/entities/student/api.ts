@@ -52,15 +52,23 @@ export const useReading = (id: string) => useQuery({
   queryFn: async () => must(await supabase.from("reading_logs").select("*").eq("student_id", id).order("recorded_on", { ascending: false }).order("created_at", { ascending: false }).order("id", { ascending: false })) as ReadingLog[],
 });
 
-/** 학기별 수강 반 이력(최근부터). 끝은 반 학기 끝을 넘지 않는다 */
-export type ClassStint = { id: number; class_id: string; name: string; term_id: string; started_at: string; ended_at: string | null };
-type HistoryRow = Omit<ClassStint, "name" | "term_id"> & { classes: { name: string; term_id: string } | null };
+/** 학기별 수강 반 이력(최근부터)과 그 기간의 담임(삭제한 선생님 포함, 바뀌었으면 순서대로). 끝은 반 학기 끝을 넘지 않는다 */
+export type ClassStint = { id: number; class_id: string; name: string; term_id: string; started_at: string; ended_at: string | null; teachers: { id: string; name: string }[] };
+type Homeroom = { teacher_id: string; started_at: string; ended_at: string | null; teachers: { name: string } | null };
+type HistoryRow = Omit<ClassStint, "name" | "term_id" | "teachers"> & { classes: { name: string; term_id: string; terms: { end_date: string } | null; class_homerooms: Homeroom[] } | null };
 export const useClassHistory = (id: string) => useQuery({
   queryKey: key(id, "class-history"),
   queryFn: async () => {
-    const rows = must<HistoryRow[]>(await supabase.from("enrollment_history").select("id,class_id,started_at,ended_at,classes(name,term_id)")
+    const rows = must<HistoryRow[]>(await supabase.from("enrollment_history").select("id,class_id,started_at,ended_at,classes(name,term_id,terms(end_date),class_homerooms(teacher_id,started_at,ended_at,teachers(name)))")
       .eq("student_id", id).order("started_at", { ascending: false }).order("id", { ascending: false }));
-    return rows.map(({ classes, ...r }): ClassStint => ({ ...r, name: classes?.name ?? r.class_id, term_id: classes?.term_id ?? "" }));
+    return rows.map(({ classes, ...r }): ClassStint => {
+      const at = (s: string) => Date.parse(s);
+      const until = Math.min(r.ended_at ? at(r.ended_at) : Infinity, classes?.terms ? at(`${classes.terms.end_date}T00:00:00+09:00`) : Infinity);
+      const during = (classes?.class_homerooms ?? []).filter((h) => at(h.started_at) < until && (!h.ended_at || at(h.ended_at) > at(r.started_at)))
+        .sort((a, b) => a.started_at.localeCompare(b.started_at));
+      const teachers = [...new Map(during.map((h) => [h.teacher_id, { id: h.teacher_id, name: h.teachers?.name ?? h.teacher_id }])).values()];
+      return { ...r, name: classes?.name ?? r.class_id, term_id: classes?.term_id ?? "", teachers };
+    });
   },
 });
 

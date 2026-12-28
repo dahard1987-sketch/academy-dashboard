@@ -46,7 +46,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
     return [
       ...(students.data ?? []).filter((s) => has(s.name_ko, s.name_en)).map((s) => ({ key: `s${s.id}`, label: s.name_ko, sub: s.name_en ?? undefined, href: to.student(s.id), icon: User })),
       ...(base?.classes ?? []).filter((c) => has(c.name)).map((c) => ({ key: `c${c.id}`, label: c.name, href: to.class(c.id), icon: Table2 })),
-      ...(base?.teachers ?? []).filter((t) => has(t.name)).map((t) => ({ key: `t${t.id}`, label: t.name, sub: t.kind, href: to.teacher(t.id), icon: GraduationCap })),
+      ...(base?.staff ?? []).filter((t) => has(t.name)).map((t) => ({ key: `t${t.id}`, label: t.name, sub: t.kind, href: to.teacher(t.id), icon: GraduationCap })),
       ...(base?.rooms ?? []).filter((r) => has(r.name, r.id)).map((r) => ({ key: `r${r.id}`, label: r.name, href: to.room(r.id), icon: DoorOpen })),
       ...(books.data ?? []).filter((b) => has(b)).map((b) => ({ key: `b${b}`, label: b, href: to.books({ term: "all", title: b }), icon: BookOpen })),
     ].slice(0, 30);

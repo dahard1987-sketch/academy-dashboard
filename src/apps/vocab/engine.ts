@@ -1,6 +1,6 @@
 // 단어 학습 진행 규칙(화면 없음). 상태는 그대로 서버(vocab_runs.state)와 localStorage에 저장한다.
 import type { Dir, Mode, Result, VocabCard } from "@features/vocab";
-import { displayMeaning } from "./senses";
+import { displayMeaning, parseMeaning } from "./senses";
 
 export type RunState = {
   queue: string[];   // 이번 라운드에 남은 카드(맨 앞이 지금)
@@ -68,18 +68,23 @@ export function typingOk(input: string, word: string) {
 export const promptOf = (c: VocabCard, dir: Dir) => (dir === "en" ? c.word : displayMeaning(c.meaning));
 export const answerOf = (c: VocabCard, dir: Dir) => (dir === "en" ? displayMeaning(c.meaning) : c.word);
 
-/** 뜻을 낱낱이(1. 2. 번호, 쉼표, 세미콜론, 슬래시로 나눔). 겹치면 서로 정답이 될 수 있다 */
-const senses = (t: string) => new Set(norm(t).replace(/\d+\.\s*/g, ",").split(/[,;/]/).map((x) => x.replace(/\([^)]*\)/g, "").trim()).filter(Boolean));
+/** 유의어("유")나 반의어("반"). 파생어에 딸린 것(of)은 빼고, 여러 뜻에 걸친 같은 단어는 한 번 */
+export const relatedOf = (c: VocabCard, t: "유" | "반") =>
+  [...new Set(((c.related as { w: string; t?: string; of?: string }[] | null) ?? []).filter((r) => r.t === t && !r.of).map((r) => r.w))];
+const synonymOf = (a: VocabCard, b: VocabCard) => relatedOf(a, "유").some((w) => norm(w) === norm(b.word));
+
+/** 뜻을 낱낱이. 겹치면 서로 정답이 될 수 있다 */
+const senses = (t: string) => new Set(parseMeaning(t).flat().flatMap((x) => x.keys));
 const overlaps = (a: Set<string>, b: Set<string>) => [...a].some((x) => b.has(x));
 
-/** 객관식 보기 4개(정답 포함). 정답이 될 수 있는 카드(같은 단어, 뜻이 하나라도 겹침)는 빼고, 부족하면 있는 만큼 */
+/** 객관식 보기 4개(정답 포함). 정답이 될 수 있는 카드(같은 단어, 뜻이 하나라도 겹침, 유의어)는 빼고, 부족하면 있는 만큼 */
 export function choicesFor(c: VocabCard, pool: VocabCard[], dir: Dir, rand = Math.random) {
   const mine = senses(c.meaning);
   const words = new Set([norm(c.word)]);
   const taken: Set<string>[] = [mine];
   const others = shuffle(pool, rand).filter((x) => {
     const m = senses(x.meaning);
-    if (x.id === c.id || words.has(norm(x.word)) || taken.some((t) => overlaps(t, m))) return false;
+    if (x.id === c.id || words.has(norm(x.word)) || synonymOf(c, x) || synonymOf(x, c) || taken.some((t) => overlaps(t, m))) return false;
     words.add(norm(x.word));
     taken.push(m);
     return true;

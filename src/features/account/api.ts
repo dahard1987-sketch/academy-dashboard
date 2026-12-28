@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetchAll, supabase, type Tables } from "@core";
+import { changed, fetchAll, must, supabase, today, type Tables, type Teacher } from "@core";
 
 export type Account = Pick<Tables<"profiles">, "user_id" | "login_id" | "role" | "display_name" | "student_id" | "teacher_id">;
 
@@ -7,13 +7,13 @@ const RANK = ["director", "teacher", "student", "parent"];
 /** 사람이 아닌 연동용 계정(독서 기록 자동 연동). 초기화하면 연동이 끊긴다 */
 const HIDDEN = new Set(["bookr-sync"]);
 
-/** 모든 계정(원장 화면). 역할 순서, 그 안에서 아이디 순 */
+/** 삭제한 선생님을 뺀 모든 계정(원장 화면). 역할 순서, 그 안에서 아이디 순 */
 export const useAccounts = () =>
   useQuery({
     queryKey: ["accounts"],
-    queryFn: () => fetchAll<Account>((a, b) => supabase.from("profiles")
-      .select("user_id,login_id,role,display_name,student_id,teacher_id").order("login_id").range(a, b))
-      .then((r) => r.filter((x) => !HIDDEN.has(x.login_id)).sort((x, y) => RANK.indexOf(x.role) - RANK.indexOf(y.role))),
+    queryFn: () => fetchAll<Account & { teachers: { removed_at: string | null } | null }>((a, b) => supabase.from("profiles")
+      .select("user_id,login_id,role,display_name,student_id,teacher_id,teachers(removed_at)").order("login_id").range(a, b))
+      .then((r) => r.filter((x) => !HIDDEN.has(x.login_id) && !x.teachers?.removed_at).sort((x, y) => RANK.indexOf(x.role) - RANK.indexOf(y.role))),
   });
 
 export const MIN_PW = 6;
@@ -26,7 +26,9 @@ const failText = (e: { message: string }) =>
   e.message.includes("wrong_password") ? WRONG
   : e.message.includes("password_rule") ? "규칙에 맞지 않음"
   : e.message.includes("forbidden") ? "권한 없음"
-  : e.message.includes("no_user") ? "없는 계정" : e.message;
+  : e.message.includes("no_user") ? "없는 계정"
+  : e.message.includes("taken") ? "이미 있는 아이디"
+  : e.message.includes("no_teacher") ? "이미 삭제됨" : e.message;
 
 /** 본인 비밀번호 바꾸기. 실패하면 이유 글자 */
 export async function changeMyPassword(oldPw: string, newPw: string) {
@@ -46,3 +48,37 @@ export function tempPassword(n = 8) {
   const r = crypto.getRandomValues(new Uint32Array(n));
   return Array.from(r, (v) => abc[v % abc.length]).join("");
 }
+
+export type NewTeacher = Pick<Teacher, "id" | "name" | "kind" | "room_id"> & { honorific: Teacher["honorific"] };
+/** DB teacher_add와 같은 규칙 */
+export const idProblem = (id: string) => (/^[a-z][a-z0-9._-]{1,19}$/.test(id) ? null : "영문 소문자로 시작, 2자 이상");
+
+/** 원장: 선생님과 계정 추가. 삭제한 선생님과 아이디, 이름이 같으면 되살아난다 */
+export async function addTeacher(t: NewTeacher, pw: string) {
+  const { error } = await supabase.rpc("teacher_add", {
+    p_id: t.id, p_name: t.name.trim(), p_kind: t.kind, p_room: t.room_id as string, p_honorific: t.honorific as string, p_pw: pw,
+  });
+  if (error) return failText(error);
+  void changed.teachers();
+  return null;
+}
+
+/** 원장: 선생님 삭제. 지금부터의 담임과 수업은 next에게(없으면 비움) */
+export async function removeTeacher(id: string, next: string | null) {
+  const { error } = await supabase.rpc("teacher_remove", { p_id: id, p_to: next as string });
+  if (error) return failText(error);
+  void changed.teachers();
+  return null;
+}
+
+/** 끝나지 않은 학기에서 맡은 반(담임 여부, 수업 칸 수) */
+export const useTeacherLoad = (id: string) => useQuery({
+  queryKey: ["teacher", id, "load"], staleTime: 0,
+  queryFn: async () => {
+    type Row = { id: string; name: string; term_id: string; homeroom_teacher_id: string | null; timetable_slots: { teacher_id: string | null }[] };
+    const rows = must<Row[]>(await supabase.from("classes").select("id,name,term_id,homeroom_teacher_id,terms!inner(end_date),timetable_slots(teacher_id)")
+      .gt("terms.end_date", today()).order("term_id").order("sort"));
+    return rows.map((c) => ({ id: c.id, name: c.name, term_id: c.term_id, homeroom: c.homeroom_teacher_id === id, slots: c.timetable_slots.filter((s) => s.teacher_id === id).length }))
+      .filter((c) => c.homeroom || c.slots);
+  },
+});

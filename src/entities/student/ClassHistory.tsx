@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BookOpen } from "lucide-react";
 import { addDays, kstDate, termName, termRange, to, today } from "@core";
 import { ClassLink } from "@entities/class";
+import { TeacherLink } from "@entities/teacher";
 import { LoadError, Skeleton } from "@ui";
 import { useClassHistory, type ClassStint } from "./api";
 
@@ -14,7 +15,7 @@ const endOf = (r: ClassStint) => {
   return e < last ? e : last;
 };
 
-/** 학생 화면 "수강 반": 학기별 반과 기간 */
+/** 학생 화면 "수강 반": 학기별 반, 담임, 기간 */
 export function ClassHistory({ id }: { id: string }) {
   const q = useClassHistory(id);
   if (q.isPending) return <div className="p-5"><Skeleton rows={3} /></div>;
@@ -33,6 +34,7 @@ export function ClassHistory({ id }: { id: string }) {
             {rows.filter((r) => r.term_id === t).map((r) => (
               <li key={r.id} className="flex flex-wrap items-baseline gap-x-3 text-sm">
                 <ClassLink c={{ id: r.class_id, name: r.name }} className="text-foreground" />
+                {r.teachers.map((t) => <TeacherLink key={t.id} t={t} className="text-foreground-light" />)}
                 <span className="tabular text-xs text-foreground-lighter">{kstDate(r.started_at)} – {endOf(r)}</span>
               </li>
             ))}

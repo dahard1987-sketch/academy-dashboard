@@ -28,7 +28,7 @@ export function TextbookBoard({ filters, me }: { filters: BookFilters; me: strin
   const options: BookOptions = {
     classes: (classes.data ?? []).map((c) => ({ id: c.id, label: `${c.name} (${termName(c.term_id)})` })),
     students: (students.data ?? []).map((s) => ({ id: s.id, label: s.name_en ? `${s.name_ko} (${s.name_en})` : s.name_ko })),
-    teachers: (teacherList ?? []).map((t) => ({ id: t.id, label: t.name })),
+    teachers: (teacherList ?? []).map((t) => ({ id: t.id, label: t.name, gone: !!t.removed_at })),
     vocab: (vocab.data ?? []).map((b) => ({ id: String(b.id), label: b.title })),
   };
   const classById = new Map(classes.data?.map((c) => [c.id, c]));

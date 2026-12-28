@@ -27,7 +27,9 @@ function Editor({ slot, init, term, onClose }: { slot?: Slot; init: SlotForm; te
   const f = d.form;
   const classById = new Map(base?.classes.map((c) => [c.id, c]) ?? []);
   const teacherById = new Map(base?.teachers.map((t) => [t.id, t]) ?? []);
-  const ok = !!f.class_id && !!f.start_time && !!f.end_time && f.end_time > f.start_time;
+  // 초안을 쓰는 사이 삭제된 선생님은 새로 배정하지 않는다(원래 담당이면 그대로)
+  const gone = !!teacherById.get(f.teacher_id)?.removed_at && f.teacher_id !== slot?.teacher_id;
+  const ok = !gone && !!f.class_id && !!f.start_time && !!f.end_time && f.end_time > f.start_time;
   const busy = d.saving || !!del.busy;
 
   const save = async () => { if (ok && !del.busy && (await d.submit())) onClose(); };
@@ -81,7 +83,7 @@ function Editor({ slot, init, term, onClose }: { slot?: Slot; init: SlotForm; te
               d.set({ teacher_id: e.target.value, room_id: c?.program === "middle" ? t?.room_id ?? f.room_id : f.room_id });
             }}>
               <option value="">없음</option>
-              {base.teachers.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.kind})</option>)}
+              {base.teachers.filter((t) => !t.removed_at || t.id === slot?.teacher_id).map((t) => <option key={t.id} value={t.id}>{t.name} ({t.kind})</option>)}
             </Select>
           </Field>
           <Field label="교실">

@@ -2,7 +2,7 @@
 /* ───────── 타입 ───────── */
 export type Program = "elementary" | "middle";
 export type Room = { id: string; name: string; capacity: number | null };
-export type Teacher = { id: string; name: string; kind: "KT" | "FT"; room_id: string | null; honorific?: "Mr." | "Ms." | null };
+export type Teacher = { id: string; name: string; kind: "KT" | "FT"; room_id: string | null; honorific?: "Mr." | "Ms." | null; removed_at?: string | null };
 /** 유인물 등 대외용 표기: "Mr. Aleksei" (호칭 없으면 이름만) */
 export const teacherLabel = (t: Pick<Teacher, "name" | "honorific">) => (t.honorific ? `${t.honorific} ${t.name}` : t.name);
 export type ClassRow = {

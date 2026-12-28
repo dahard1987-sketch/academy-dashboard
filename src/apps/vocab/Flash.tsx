@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { Dir, VocabCard } from "@features/vocab";
+import { Related } from "./Related";
 import { Speak } from "./Speak";
 import { displayMeaning } from "./senses";
 
@@ -50,7 +51,7 @@ export function Flash({ card, dir, onSort }: { card: VocabCard; dir: Dir; onSort
           style={{ transform: `translateX(${x}px) rotate(${x / 30}deg)`, opacity: leaving ? 0 : 1 }}>
           <div className={clsx("relative size-full transition-transform duration-300 [transform-style:preserve-3d]", flipped && "[transform:rotateX(180deg)]")}>
             <Face text={front} lang={dir === "en" ? "en" : "ko"} />
-            <Face text={back} lang={dir === "en" ? "ko" : "en"} back />
+            <Face text={back} lang={dir === "en" ? "ko" : "en"} back={card} />
           </div>
           <span className="pointer-events-none absolute left-5 top-5 rounded-md border-2 border-destructive px-2 py-0.5 text-sm font-semibold text-destructive"
             style={{ opacity: dx < 0 ? hint : 0 }}>몰라요</span>
@@ -75,14 +76,16 @@ export function Flash({ card, dir, onSort }: { card: VocabCard; dir: Dir; onSort
   );
 }
 
-function Face({ text, lang, back }: { text: string; lang: "en" | "ko"; back?: boolean }) {
+function Face({ text, lang, back }: { text: string; lang: "en" | "ko"; back?: VocabCard }) {
   return (
-    <div className={clsx("absolute inset-0 flex items-center justify-center overflow-y-auto rounded-2xl border border-default bg-surface-100 p-8 shadow-sm [backface-visibility:hidden]",
+    <div className={clsx("absolute inset-0 flex flex-col items-center overflow-y-auto rounded-2xl border border-default bg-surface-100 p-8 shadow-sm [backface-visibility:hidden]",
       back && "[transform:rotateX(180deg)]")}>
-      <span lang={lang} className={clsx("whitespace-pre-line text-center leading-snug text-foreground",
+      <span lang={lang} className={clsx("mt-auto whitespace-pre-line text-center leading-snug text-foreground",
         lang === "en" ? "text-4xl font-semibold" : text.length > 24 ? "text-xl" : "text-3xl")}>
         {lang === "ko" ? text.replace(/;\s*/g, ";\n") : text}
       </span>
+      {back && <Related card={back} />}
+      <span className="mb-auto" />
     </div>
   );
 }

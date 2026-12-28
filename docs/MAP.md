@@ -51,7 +51,7 @@
 
 ## 함께 쓰는 자료
 - `src/core/model.ts`: 행 타입(`ClassRow` `Student` `CalEvent` 등)과 표시 규칙(`STATUS_LABEL` `DAYS_OF` `passScore`)
-- `useBase(term)` `useBaseFor(classId)`(`@entities/class`): 그 학기 반, 선생님, 교실. 실패는 `AppShell`이 `useBaseRetry`로 알린다. 모든 학기의 반 이름은 `useAllClasses`
+- `useBase(term)` `useBaseFor(classId)`(`@entities/class`): 그 학기 반, 선생님, 교실. 선생님은 이름 찾기용 `teachers`(삭제한 선생님 포함)와 고르기용 `staff`로 나뉜다. 실패는 `AppShell`이 `useBaseRetry`로 알린다. 모든 학기의 반 이름은 `useAllClasses`
 - 반 명단 `useRoster(ids)` `useClassStudents(id)`(`@entities/class`), 학생 이름 목록 `useStudentIndex`, 한 학생이 듣는 반 `useStudentClasses` `fetchStudentClasses`(`@entities/student`)
 - 시간표 `useSlots(term)` `useClassSlots(ids)`(`@features/timetable`), 일정 `useEvents(from, to)`와 휴일 `fetchHolidays` `isHoliday`(`@features/calendar`), 단어 교재 `useBooks`(`@features/vocab`)
 - 같은 표를 새로 조회하기 전에 위에 있는지 본다. 저장한 뒤 다른 화면 갱신은 `changed.*`

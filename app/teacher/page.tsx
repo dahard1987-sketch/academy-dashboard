@@ -58,7 +58,7 @@ function TeacherHome({ me }: { me: Profile }) {
         </PageSection>
 
         <PageSection title="선생님 위치">
-          {base && <StaffBoard teachers={base.teachers} rooms={base.rooms} classes={base.classes} me={tid} />}
+          {base && <StaffBoard teachers={base.staff} rooms={base.rooms} classes={base.classes} me={tid} />}
         </PageSection>
 
         {todaySlots.length > 0 && (

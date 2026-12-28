@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { ChevronLeft, ChevronRight, Shuffle, Star } from "lucide-react";
 import type { Dir, VocabCard } from "@features/vocab";
 import { shuffle } from "./engine";
+import { Related } from "./Related";
 import { Speak } from "./Speak";
 import { displayMeaning } from "./senses";
 
@@ -33,11 +34,13 @@ export function Preview({ cards, dir, starred, onStar }: {
   return (
     <div className="flex flex-col gap-3">
       <div role="button" tabIndex={0} onClick={() => setFlipped((f) => !f)} aria-label="뒤집기"
-        className="relative flex h-64 cursor-pointer select-none items-center justify-center rounded-2xl border border-default bg-surface-100 p-8 shadow-sm sm:h-72">
-        <span lang={show} className={clsx("whitespace-pre-line text-center leading-snug text-foreground",
+        className="relative flex h-64 cursor-pointer select-none flex-col items-center overflow-y-auto rounded-2xl border border-default bg-surface-100 p-8 shadow-sm sm:h-72">
+        <span lang={show} className={clsx("mt-auto whitespace-pre-line text-center leading-snug text-foreground",
           show === "en" ? "text-4xl font-semibold" : text.length > 24 ? "text-xl" : "text-3xl")}>
           {show === "ko" ? text.replace(/;\s*/g, ";\n") : text}
         </span>
+        {flipped && <Related card={c} />}
+        <span className="mb-auto" />
         <div className="absolute right-3 top-3 flex items-center" onClick={(e) => e.stopPropagation()}>
           <Speak card={c} />
           <button type="button" onClick={() => onStar(c.id)} aria-label="별표" aria-pressed={starred.has(c.id)}

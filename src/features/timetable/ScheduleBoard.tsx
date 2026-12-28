@@ -52,7 +52,7 @@ export function ScheduleBoard({ initial, myTeacher }: { initial: ScheduleFilter;
           </div>
           <Select aria-label="대상 선택" value={filter.id} onChange={(e) => setFilter({ ...filter, id: e.target.value })} className="h-[26px] w-56 text-xs">
             <option value="">전체</option>
-            {filter.kind === "teacher" && base?.teachers.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.kind})</option>)}
+            {filter.kind === "teacher" && base?.staff.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.kind})</option>)}
             {filter.kind === "class" && base?.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             {filter.kind === "room" && base?.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </Select>

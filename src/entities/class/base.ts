@@ -2,8 +2,11 @@ import { useSyncExternalStore } from "react";
 import { notifyManager, useQuery } from "@tanstack/react-query";
 import { currentTermId, fetchAll, must, queryClient, supabase, type ClassRow, type Room, type Teacher } from "@core";
 
-/** 기준 정보(반, 선생님, 교실). 화면 어디서나 쓰므로 한 번만 불러 둔다. 반은 그 학기 반만 */
-type Base = { term: string; classes: ClassRow[]; teachers: Teacher[]; rooms: Room[] };
+/**
+ * 기준 정보(반, 선생님, 교실). 화면 어디서나 쓰므로 한 번만 불러 둔다. 반은 그 학기 반만.
+ * teachers는 삭제한 선생님까지(이름 찾기용), staff는 지금 있는 선생님만(고르기용)
+ */
+type Base = { term: string; classes: ClassRow[]; teachers: Teacher[]; staff: Teacher[]; rooms: Room[] };
 const KEY = ["base"] as const;
 const keep = { staleTime: Infinity, gcTime: Infinity };
 
@@ -15,7 +18,8 @@ const usePlaces = () => useQuery({
   queryKey: [...KEY, "places"], ...keep,
   queryFn: async () => {
     const [t, r] = await Promise.all([supabase.from("teachers").select("*").order("name").order("id"), supabase.from("rooms").select("*").order("id")]);
-    return { teachers: must<Teacher[]>(t), rooms: must<Room[]>(r) };
+    const teachers = must<Teacher[]>(t);
+    return { teachers, staff: teachers.filter((x) => !x.removed_at), rooms: must<Room[]>(r) };
   },
 }).data;
 

@@ -1,23 +1,27 @@
 "use client";
-import { RotateCcw, Search } from "lucide-react";
+import { Plus, RotateCcw, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Badge, Button, Chip, Input, PageContainer, PageHeader, Table, LoadError } from "@ui";
 import { StudentLink } from "@entities/student";
 import { TeacherLink } from "@entities/teacher";
 import { useAccounts, type Account } from "./api";
 import { ResetPanel } from "./ResetPanel";
+import { TeacherAdd } from "./TeacherAdd";
+import { TeacherRemove } from "./TeacherRemove";
 
 const ROLE: Record<string, string> = { director: "원장", teacher: "선생님", student: "학생", parent: "학부모" };
 const FILTERS = [["all", "전체"], ["staff", "직원"], ["student", "학생"], ["parent", "학부모"]] as const;
 type Filter = (typeof FILTERS)[number][0];
 const pass = (f: Filter, r: string) => f === "all" || (f === "staff" ? r === "director" || r === "teacher" : r === f);
 
-/** 원장: 계정 목록과 비밀번호 초기화 */
+/** 원장: 계정 목록, 비밀번호 초기화, 선생님 추가와 삭제 */
 export function AccountsBoard() {
   const q = useAccounts();
   const [filter, setFilter] = useState<Filter>("all");
   const [text, setText] = useState("");
   const [target, setTarget] = useState<Account | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
 
   const rows = useMemo(() => {
     const t = text.trim().toLowerCase();
@@ -33,6 +37,7 @@ export function AccountsBoard() {
           <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-lighter" />
           <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="이름, 아이디" className="pl-8" aria-label="계정 검색" />
         </div>
+        <Button variant="primary" size="small" onClick={() => setAdding(true)}><Plus />선생님</Button>
       </div>
       {q.isError ? <LoadError onRetry={() => void q.refetch()} /> : (
         <div className="rounded-md border bg-surface-100">
@@ -44,7 +49,11 @@ export function AccountsBoard() {
                   <td><Name a={a} /></td>
                   <td className="tabular text-foreground-light">{a.login_id}</td>
                   <td><Badge tone={a.role === "director" ? "brand" : "default"}>{ROLE[a.role] ?? a.role}</Badge></td>
-                  <td className="text-right">
+                  <td className="whitespace-nowrap text-right">
+                    {a.role === "teacher" && a.teacher_id && (
+                      <Button variant="text" className="mr-1 text-foreground-light hover:text-destructive" aria-label={`${a.display_name} 삭제`}
+                        onClick={() => setRemoving({ id: a.teacher_id!, name: a.display_name })}><Trash2 /></Button>
+                    )}
                     <Button onClick={() => setTarget(a)}><RotateCcw />초기화</Button>
                   </td>
                 </tr>
@@ -54,6 +63,8 @@ export function AccountsBoard() {
         </div>
       )}
       {target && <ResetPanel account={target} onClose={() => setTarget(null)} />}
+      {adding && <TeacherAdd onClose={() => setAdding(false)} />}
+      {removing && <TeacherRemove {...removing} onClose={() => setRemoving(null)} />}
     </PageContainer>
   );
 }
