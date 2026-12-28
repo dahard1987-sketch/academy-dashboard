@@ -7,6 +7,7 @@
  * 그대로 옮기고 brand 만 진보라(#613F80)로 교체. 중립 회색은 보라 쪽으로 아주 약하게 기울임.
  */
 :root {
+  --safe-b: env(safe-area-inset-bottom, 0px); /* 휴대폰 아래 막대 자리. 자판이 올라오면 0(useKeyboardFit) */
   --background: 252 252 252;
   --background-alternative: 255 255 255;
   --background-sidebar: 248 248 249;

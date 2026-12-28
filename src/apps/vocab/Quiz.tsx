@@ -86,7 +86,7 @@ const touch = () => window.matchMedia("(pointer: coarse)").matches;
 export function Continue({ onNext }: { onNext: () => void }) {
   const born = useRef(performance.now());
   return (
-    <div data-continue className="vocab-up fixed inset-x-0 bottom-0 z-30 border-t border-default bg-surface-100">
+    <div data-continue className="vocab-up fixed inset-x-0 bottom-0 z-30 border-t border-default bg-surface-100 pb-[var(--safe-b)]">
       <div className="mx-auto flex max-w-2xl justify-end px-4 py-3">
         <button type="button" onClick={onNext} onMouseDown={(e) => e.preventDefault()} onKeyDown={(e) => { if (e.repeat || performance.now() - born.current < HOLD) e.preventDefault(); }} autoFocus={!touch()} className="inline-flex h-12 items-center gap-2 rounded-xl bg-brand px-7 font-bold text-white hover:bg-brand-hover">
           계속<ArrowRight size={18} />

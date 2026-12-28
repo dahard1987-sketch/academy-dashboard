@@ -24,7 +24,7 @@ export function SidePanel({ open, onClose, title, description, children, footer 
           <button onClick={onClose} className="rounded-md p-1 text-foreground-lighter hover:bg-surface-300 hover:text-foreground" aria-label="닫기"><X size={16} /></button>
         </header>
         <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
-        {footer && <footer className="flex justify-end gap-2 border-t px-6 py-4">{footer}</footer>}
+        {footer && <footer className="flex justify-end gap-2 border-t px-6 pt-4 pb-[calc(1rem+var(--safe-b))]">{footer}</footer>}
       </aside>
     </div>
   );

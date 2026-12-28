@@ -83,7 +83,7 @@ export function AppShell({
   const logout = async () => { await signOut(); router.replace(to.login()); };
 
   return (
-    <div ref={frame} className="flex h-dvh flex-col overflow-hidden bg-background">
+    <div ref={frame} className="flex h-dvh flex-col overflow-hidden bg-background pb-[var(--safe-b)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
       {!focus?.on && <header className="flex h-12 shrink-0 items-center border-b bg-background-sidebar">
         <button onClick={() => setMobileOpen(true)} className="flex aspect-square h-full items-center justify-center border-r text-foreground-lighter hover:text-foreground md:hidden" aria-label="메뉴 열기">
           <Menu size={18} strokeWidth={STROKE} />

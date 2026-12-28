@@ -3,7 +3,7 @@ import { ArrowLeftRight, Shuffle, Volume2, VolumeX } from "lucide-react";
 import { setPref, usePrefs } from "./prefs";
 import { hush } from "./speech";
 
-/** 카드 위 단추 줄(미리보기와 낱말카드 공용): 앞면 언어, 섞기, 자동 발음. 이 기기에 저장 */
+/** 카드 위 단추 줄(미리보기와 낱말카드 공용): 앞면 언어, 섞기, 자동 발음. 계정에 저장 */
 export function CardTools({ onMix, onFront }: { onMix: (on: boolean) => void; onFront?: () => void }) {
   const { shuffle, sound, front } = usePrefs();
   const toggle = (on: boolean) => clsx("inline-flex size-10 items-center justify-center rounded-full transition duration-150 active:scale-90 motion-reduce:transform-none", on ? "bg-brand/10 text-brand-600" : "text-foreground-muted hover:bg-surface-200");

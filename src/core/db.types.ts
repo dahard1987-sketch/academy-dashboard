@@ -1276,6 +1276,24 @@ export type Database = {
         }
         Relationships: []
       }
+      user_prefs: {
+        Row: {
+          user_id: string
+          vocab: Json
+          updated_at: string
+        }
+        Insert: {
+          user_id?: string
+          vocab?: Json
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          vocab?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
       vocab_books: {
         Row: {
           id: number

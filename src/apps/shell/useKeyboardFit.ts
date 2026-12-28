@@ -26,7 +26,7 @@ export function useKeyboardFit(able: boolean, box: RefObject<HTMLDivElement | nu
       if (!s) return;
       s.height = up() ? `${vv.height}px` : "";
       s.transform = up() ? `translateY(${vv.offsetTop}px)` : "";
-      if (up()) s.setProperty("--screen", `${vv.height}px`); else s.removeProperty("--screen");
+      if (up()) { s.setProperty("--screen", `${vv.height}px`); s.setProperty("--safe-b", "0px"); } else { s.removeProperty("--screen"); s.removeProperty("--safe-b"); }
       reveal();
     };
     fit();

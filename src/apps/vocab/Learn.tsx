@@ -7,7 +7,7 @@ import { NO_PACE, perCard, usePace } from "@features/study";
 import { nextStep, openPhase, staffProgress, startRun, stepsOf, TAKE, useSet, type Dir, type Mode, type Result, type Run, type StepMode } from "@features/vocab";
 import { shuffle } from "./engine";
 import { runFor, targetsFor } from "./plan";
-import { prefs } from "./prefs";
+import { prefs, syncPrefs } from "./prefs";
 import { fullUnique, rangeIndex } from "./senses";
 import { prepare } from "./speech";
 import { SetView } from "./SetView";
@@ -29,7 +29,7 @@ function stepsFor(d: SetData) {
 
 /** 단어 학습: 세트 화면 → 단계 시작 → 풀이 → 완료 → 다음 단계. go면 열자마자 다음 단계.
  *  교직원(staff)도 학생처럼 진도가 쌓이고, 리셋과 통과를 쓸 수 있다 */
-export function Learn({ test, student, staff, go }: { test: number; student: string; staff?: boolean; go?: boolean }) {
+export function Learn({ test, student, user, staff, go }: { test: number; student: string; /** 로그인 계정(설정 저장) */ user: string; staff?: boolean; go?: boolean }) {
   const q = useSet(test, student);
   const pace = usePace(student).data ?? NO_PACE;
   const [view, setView] = useState<View>({ kind: "set" });
@@ -39,6 +39,8 @@ export function Learn({ test, student, staff, go }: { test: number; student: str
   const all = useMemo(() => (data ? cardsOf(data) : []), [data]);
   const steps = useMemo(() => (data ? stepsFor(data) : []), [data]);
   useEffect(() => { void prepare(all); }, [all]);
+
+  useEffect(() => { void syncPrefs(user); }, [user]);
 
   const back = useCallback(() => { void changed.records(); setView({ kind: "set" }); }, []);
   /** 한 번에 하나만 시작한다(두 번 눌러 회차가 둘 생기지 않게) */
