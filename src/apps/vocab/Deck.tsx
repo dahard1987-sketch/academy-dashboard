@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type Ref, type SyntheticEvent } from "react";
 import clsx from "clsx";
 import type { Dir, VocabCard } from "@features/vocab";
 import { Related } from "./Related";
@@ -15,6 +15,8 @@ const FAR = 0.25;       // 폭의 이만큼 끌면 넘어간다
 const FLICK = 0.5;      // 놓기 직전 속도(px/ms). 짧게 튕겨도 넘어간다
 const FLICK_MIN = 30;
 const tilt = (x: number) => Math.max(-6, Math.min(6, x / 40));
+/** 멀리 끌수록 옅게 */
+const faint = (x: number, w: number) => 1 - 0.6 * Math.min(1, Math.max(0, Math.abs(x) / w - 0.12) / 0.6);
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
@@ -31,7 +33,7 @@ export function Deck({ ref, card, turn, dir, peek, onToss, onFlip, right, stamps
   /** 오른쪽 화살표 키가 던지는 쪽 */
   right: Side;
   /** 왼쪽 몰라요, 오른쪽 알아요 표시 */
-  stamps?: boolean; tools?: ReactNode; className: string;
+  stamps?: boolean; tools?: Tools; className: string;
 }) {
   const [flippedAt, setFlippedAt] = useState<number | null>(null);
   const [dx, setDx] = useState(0);
@@ -116,63 +118,70 @@ export function Deck({ ref, card, turn, dir, peek, onToss, onFlip, right, stamps
         {under && (
           <div aria-hidden className={clsx("pointer-events-none absolute inset-0 origin-bottom", !dragging && "transition-transform duration-200 ease-out motion-reduce:transition-none")}
             style={{ transform: `translateY(${10 * (1 - p)}px) scale(${0.95 + 0.05 * p})` }}>
-            {/* 글자는 끄는 동안만: 뒤집는 중간에 다음 단어가 비치지 않게 */}
-            <Face card={under} lang={dir} blank={!dragging} />
+            {/* 글자는 카드를 꽤 치운 뒤에만: 뒤집는 중간이나 옅어진 카드 너머로 다음 단어가 겹쳐 보이지 않게 */}
+            <Face card={under} lang={dir} hidden tools={tools} dim={dragging ? 1 - Math.min(1, Math.max(0, Math.abs(dx) / width() - 0.35) / 0.3) : 1} />
           </div>
         )}
         <div key={turn} className={clsx("absolute inset-0 origin-bottom", turn > 0 && "vocab-rise")} style={{ "--y0": `${10 * (1 - from)}px`, "--s0": 0.95 + 0.05 * from } as CSSProperties}>
           <div role="button" tabIndex={0} aria-label="뒤집기" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={drop} onLostPointerCapture={() => { if (start.current) drop(); }}
             onClick={() => { if (!moved.current) flip(); }} onKeyDown={(e) => { if (e.key === "Enter" && !e.repeat) flip(); }}
-            className={clsx("size-full cursor-pointer touch-pan-y rounded-3xl", !dragging && "transition-transform duration-200 ease-out motion-reduce:transition-none")}
-            style={{ transform: dx ? `translateX(${dx}px) rotate(${tilt(dx)}deg)` : "translateX(0)" }}>
-            <Flip card={card} dir={dir} flipped={flipped} />
+            className={clsx("size-full cursor-pointer touch-pan-y rounded-3xl", !dragging && "transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none")}
+            style={{ transform: dx ? `translateX(${dx}px) rotate(${tilt(dx)}deg)` : "translateX(0)", opacity: dx ? faint(dx, width()) : 1 }}>
+            <Flip card={card} dir={dir} flipped={flipped} tools={tools} dim={stamps ? Math.min(1, near(dx) * 2) : 0} />
             {stamps && <Stamp side={dx < 0 ? -1 : 1} show={near(dx)} />}
           </div>
         </div>
         {ghosts.map((g) => (
-          <div key={g.id} aria-hidden className="vocab-toss pointer-events-none absolute inset-0"
+          <div key={g.id} inert className="vocab-toss pointer-events-none absolute inset-0"
             onAnimationEnd={() => setGhosts((all) => all.filter((x) => x.id !== g.id))}
-            style={{ "--x0": `${g.x}px`, "--r0": `${tilt(g.x)}deg`, "--x1": `${g.side * g.width * 1.1}px`, "--r1": `${g.side * 6}deg` } as CSSProperties}>
-            <Flip card={g.card} dir={dir} flipped={g.flipped} />
+            style={{ "--x0": `${g.x}px`, "--r0": `${tilt(g.x)}deg`, "--x1": `${g.side * g.width * 1.1}px`, "--r1": `${g.side * 6}deg`, "--o0": faint(g.x, g.width) } as CSSProperties}>
+            <Flip card={g.card} dir={dir} flipped={g.flipped} tools={tools} dim={stamps ? 1 : 0} />
             {stamps && <Stamp side={g.side} show={1} />}
           </div>
         ))}
-        {tools}
       </div>
     </div>
   );
 }
 
-function Flip({ card, dir, flipped }: { card: VocabCard; dir: Dir; flipped: boolean }) {
+type Tools = (card: VocabCard) => ReactNode;
+/** dim: 낱말을 감추는 정도(끄는 동안 답 글자가 그 자리에 뜬다) */
+function Flip({ card, dir, flipped, tools, dim }: { card: VocabCard; dir: Dir; flipped: boolean; tools?: Tools; dim?: number }) {
   return (
     <div className="size-full [perspective:2000px]">
       <div className={clsx("relative size-full transition-transform duration-300 ease-in-out [transform-style:preserve-3d] motion-reduce:transition-none", flipped && "[transform:rotateX(180deg)]")}>
-        <Face card={card} lang={dir} hidden={flipped} />
-        <Face card={card} lang={dir === "en" ? "ko" : "en"} back hidden={!flipped} />
+        <Face card={card} lang={dir} hidden={flipped} tools={tools} dim={dim} />
+        <Face card={card} lang={dir === "en" ? "ko" : "en"} back hidden={!flipped} tools={tools} dim={dim} />
       </div>
     </div>
   );
 }
 
+/** 끄는 쪽의 답: 카드에 붙어 같은 각도로 기운다. 테두리가 물들고 낱말 자리에 글자가 뜬다 */
 function Stamp({ side, show }: { side: Side; show: number }) {
   return (
-    <span className={clsx("pointer-events-none absolute top-5 rounded-md border-2 bg-surface-100 px-2 py-0.5 text-sm font-semibold",
-      side < 0 ? "right-5 rotate-6 border-destructive text-destructive" : "left-5 -rotate-6 border-success text-success")}
-      style={{ opacity: show }} aria-hidden>{side < 0 ? "몰라요" : "알아요"}</span>
+    <span className={clsx("pointer-events-none absolute inset-0", side < 0 ? "text-destructive" : "text-success-600")} aria-hidden>
+      <span className={clsx("absolute inset-0 rounded-3xl border-[3px]", side < 0 ? "border-destructive" : "border-success")} style={{ opacity: show }} />
+      <span className="absolute inset-0 flex items-center justify-center text-4xl font-extrabold" style={{ opacity: Math.max(0, show * 2 - 1) }}>{side < 0 ? "몰라요" : "알아요"}</span>
+    </span>
   );
 }
 
-function Face({ card, lang, back, hidden, blank }: { card: VocabCard; lang: Dir; back?: boolean; hidden?: boolean; blank?: boolean }) {
+/** 카드 한 면. tools(스피커, 별표)는 면에 붙어 카드와 함께 움직이고 뒤집힌다. 누르면 카드는 뒤집히지 않는다 */
+function Face({ card, lang, back, hidden, dim = 0, tools }: { card: VocabCard; lang: Dir; back?: boolean; hidden?: boolean; dim?: number; tools?: Tools }) {
   const text = lang === "en" ? card.word : displayMeaning(card.meaning);
+  const stop = (e: SyntheticEvent) => e.stopPropagation();
   return (
-    <div aria-hidden={hidden} className={clsx("absolute inset-0 flex flex-col items-center overflow-y-auto rounded-3xl border border-default bg-surface-100 p-8 shadow-sm [backface-visibility:hidden]",
-      back && "[transform:rotateX(180deg)]")}>
-      {!blank && <span lang={lang} className={clsx("mt-auto whitespace-pre-line text-center leading-snug text-foreground",
-        lang === "en" ? "text-4xl font-semibold" : text.length > 24 ? "text-xl" : "text-3xl")}>
-        {lang === "ko" ? text.replace(/;\s*/g, ";\n") : text}
-      </span>}
-      {back && <Related card={card} />}
-      <span className="mb-auto" />
+    <div inert={hidden} className={clsx("absolute inset-0 rounded-3xl border border-default bg-surface-100 shadow-sm [backface-visibility:hidden]", back && "[transform:rotateX(180deg)]")}>
+      <div className="flex size-full flex-col items-center overflow-y-auto p-8" style={{ opacity: 1 - dim }}>
+        <span lang={lang} className={clsx("mt-auto whitespace-pre-line text-center leading-snug text-foreground",
+          lang === "en" ? "text-4xl font-semibold" : text.length > 24 ? "text-xl" : "text-3xl")}>
+          {lang === "ko" ? text.replace(/;\s*/g, ";\n") : text}
+        </span>
+        {back && <Related card={card} />}
+        <span className="mb-auto" />
+      </div>
+      {tools && <div onPointerDown={stop} onClick={stop} onKeyDown={stop} onMouseDown={(e) => e.preventDefault()}>{tools(card)}</div>}
     </div>
   );
 }

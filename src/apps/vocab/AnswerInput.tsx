@@ -30,14 +30,18 @@ export function spellMarks(mine: string, answer: string): boolean[] | null {
 const marked = (text: string, mark: boolean[], tone: string) =>
   [...text].map((ch, i) => <span key={i} className={clsx(mark[i] && ch.trim() && `font-extrabold underline decoration-[3px] underline-offset-4 ${tone}`)}>{ch}</span>);
 
-/** 답칸 옆 단추 자리: 내기 전에는 확인, 채점하면 같은 자리에 체크나 X */
+/** 쓰는 칸의 모양: 상자 없이 밑줄만 */
+export const LINE = "h-11 w-full rounded-none border-0 border-b-2 bg-transparent px-1 text-2xl font-semibold outline-none focus-visible:shadow-none";
+
+/** 답칸 옆 단추 자리: 내기 전에는 확인(쓰기 전에는 흐리게), 채점하면 같은 자리에 체크나 X */
 export function SubmitMark({ ok, disabled }: { ok: boolean | null; disabled: boolean }) {
+  const box = "inline-flex size-10 shrink-0 items-center justify-center rounded-full";
   if (ok === null) return (
-    <button type="submit" disabled={disabled} aria-label="확인"
-      className="inline-flex size-14 shrink-0 items-center justify-center rounded-xl bg-brand text-white hover:bg-brand-hover disabled:opacity-40"><ArrowRight size={20} /></button>
+    <button type="submit" disabled={disabled} aria-label="확인" onMouseDown={(e) => e.preventDefault()}
+      className={clsx(box, "transition-colors duration-150", disabled ? "text-foreground-muted" : "bg-brand text-white hover:bg-brand-hover")}><ArrowRight size={19} /></button>
   );
   return (
-    <span role="img" aria-label={ok ? "맞음" : "틀림"} className={clsx("inline-flex size-14 shrink-0 items-center justify-center rounded-xl text-white", ok ? "bg-success" : "bg-destructive")}>
+    <span role="img" aria-label={ok ? "맞음" : "틀림"} className={clsx(box, ok ? "text-success" : "text-destructive")}>
       {ok ? <Check size={26} strokeWidth={3} className="vocab-bump" /> : <X size={26} strokeWidth={3} className="vocab-bump" />}
     </span>
   );
@@ -46,13 +50,13 @@ export function SubmitMark({ ok, disabled }: { ok: boolean | null; disabled: boo
 /** 정답 줄. 틀리기 전에는 보이지 않지만 자리는 늘 차지한다(채점해도 카드가 움직이지 않게) */
 export function AnswerRow({ show, children }: { show: boolean; children?: React.ReactNode }) {
   return (
-    <div aria-hidden={!show} className={clsx("flex min-h-14 min-w-0 items-center gap-2 rounded-xl border-2 border-success bg-success/10 px-4 py-2 text-xl font-semibold text-foreground", !show && "invisible")}>
-      <Check size={20} strokeWidth={3} className="shrink-0 text-success" /><span lang="en" className="min-w-0 break-words">{children}</span>
-    </div>
+    <span aria-hidden={!show} className={clsx("flex min-h-10 min-w-0 items-center px-1 pt-1 text-xl font-bold text-success-600", !show && "invisible")}>
+      <span lang="en" className="min-w-0 break-words">{children}</span>
+    </span>
   );
 }
 
-/** 영어 입력칸(쓰기, 듣기 공용). Enter로 제출. 틀리면 내 답이 그 자리에서 빨갛게 되고 아래 줄에 정답.
+/** 영어 입력칸(쓰기, 듣기 공용). 채점한 뒤에도 같은 칸이 남아 휴대폰 자판이 닫혔다 열리지 않는다. Enter로 제출. 틀리면 내 답이 그 자리에서 빨갛게 되고 아래 줄에 정답.
  *  거의 맞은 답이면 다른 글자에 밑줄(빠뜨린 글자는 정답 쪽, 더 쓴 글자는 내 답 쪽) */
 export function AnswerInput({ value, onChange, onSubmit, ok, inputRef, answer }: {
   value: string; onChange: (v: string) => void; onSubmit: () => void; ok: boolean | null; inputRef: React.RefObject<HTMLInputElement | null>; answer: string;
@@ -62,14 +66,15 @@ export function AnswerInput({ value, onChange, onSubmit, ok, inputRef, answer }:
     const right = ok === false ? spellMarks(mine, answer) : null;
     return [right ?? [], (right && spellMarks(answer, mine)) ?? []];
   }, [ok, mine, answer]);
-  const box = "h-14 min-w-0 flex-1 rounded-xl border-2 px-4 text-xl font-semibold text-foreground";
   return (
-    <form onSubmit={(e) => { e.preventDefault(); onSubmit(); }} className="flex flex-col gap-2.5">
-      <div className="flex gap-2">
-        {ok === false ? <div lang="en" className={`${box} vocab-shake flex items-center overflow-hidden whitespace-pre border-destructive bg-destructive/10`}><span className="truncate">{marked(mine, b, "decoration-destructive")}</span></div>
-          : <input ref={inputRef} value={value} onChange={(e) => onChange(e.target.value)} readOnly={ok !== null} lang="en"
+    <form onSubmit={(e) => { e.preventDefault(); onSubmit(); }} className="flex flex-col">
+      <div className="flex items-center gap-3">
+        <div className={clsx("relative min-w-0 flex-1", ok === false && "vocab-shake")}>
+          <input ref={inputRef} value={value} onChange={(e) => { if (ok === null) onChange(e.target.value); }} lang="en"
             autoCapitalize="off" autoComplete="off" autoCorrect="off" spellCheck={false} aria-label="영어"
-            className={clsx(box, "outline-none focus-visible:shadow-none", ok ? "border-success bg-success/10" : "border-default bg-surface-100 focus:border-brand")} />}
+            className={clsx(LINE, ok === false ? "border-destructive text-transparent caret-transparent" : ok ? "border-success text-success-600 caret-transparent" : "border-strong text-foreground focus:border-brand")} />
+          {ok === false && <div lang="en" className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre px-1 text-2xl font-semibold text-destructive"><span className="truncate">{marked(mine, b, "decoration-destructive")}</span></div>}
+        </div>
         <SubmitMark ok={ok} disabled={!mine} />
       </div>
       <AnswerRow show={ok === false}>{marked(answer, a, "decoration-success")}</AnswerRow>

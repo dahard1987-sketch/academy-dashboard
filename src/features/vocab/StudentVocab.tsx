@@ -6,6 +6,7 @@ import { ChevronDown, Layers } from "lucide-react";
 import { mdLabel, to, today } from "@core";
 import { LoadError } from "@ui";
 import { useMySets } from "./api";
+import { dayNames } from "./path";
 
 /** 학생 한 명의 단어 학습 세트(숙제 목록 위). learn이면 학습 링크. 지난 세트는 접는다 */
 export function StudentVocab({ id, learn }: { id: string; learn?: boolean }) {
@@ -26,7 +27,7 @@ export function StudentVocab({ id, learn }: { id: string; learn?: boolean }) {
           <>
             <Layers size={14} className="shrink-0 text-brand-600" />
             <span className={clsx("tabular w-16 shrink-0 text-xs", s.date === t ? "text-brand-600" : "text-foreground-light")}>{mdLabel(s.date)}</span>
-            <span className="min-w-0 flex-1 truncate text-foreground">{s.days.map((d) => d.title).join(", ")}</span>
+            <span className="min-w-0 flex-1 truncate text-foreground">{dayNames(s.days)}</span>
             <span className="h-1.5 w-20 overflow-hidden rounded-full bg-surface-300"><span className="block h-full bg-success" style={{ width: `${pct * 100}%` }} /></span>
             <span className="tabular w-14 text-right text-xs text-foreground-light">{s.known}/{s.total}</span>
           </>

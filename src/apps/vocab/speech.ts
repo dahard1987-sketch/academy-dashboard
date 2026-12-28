@@ -1,5 +1,6 @@
 import { audioUrl, audioUrls, signAudio, voicesOf, type VocabCard } from "@features/vocab";
 import type { Example } from "./engine";
+import { muted, prefs } from "./prefs";
 
 // 발음 재생 한 곳. 휴대폰은 누르는 순간에 바로 틀어야 막히지 않으므로 주소와 파일을 미리 받아 둔다
 const FRESH = 50 * 60_000; // 주소는 1시간짜리
@@ -49,6 +50,9 @@ export async function say(card: VocabCard, onEnd?: () => void) {
   if (onEnd) a.addEventListener("ended", () => { if (mine === turn) onEnd(); }, { once: true });
   return a.play().then(() => true, () => false);
 }
+
+/** 넘겨서 새로 나온 카드 읽기. 앞면이 한국어면 답이 들리므로 뒤집을 때만 */
+export const announce = (card?: VocabCard) => { if (card && prefs().sound && prefs().front === "en" && !muted()) void say(card); };
 
 /** 예문 음성: 문제를 열 때 무작위 목소리 하나를 받아 두고, 맞히면 튼다 */
 export async function cueSentence(e: Example) {

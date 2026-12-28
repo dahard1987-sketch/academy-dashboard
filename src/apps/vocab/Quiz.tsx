@@ -20,14 +20,14 @@ const HOLD = 350;
 export const Judged = createContext<(ok: boolean) => void>(() => undefined);
 
 /** 맞으면 소리와 함께 잠깐 뒤 다음, 틀리면 정답을 보이고 Enter나 계속 버튼으로 다음.
- *  voice: 맞혔을 때 읽어 줄 것. 약속(Promise)을 주면 끝날 때까지 기다린다(그동안도 Enter와 계속으로 넘어간다) */
-export function useFeedback(onAnswer: () => void, voice?: () => Promise<void> | void) {
+ *  voice: 채점하면(맞든 틀리든) 정답을 한 번 읽어 줄 것. 맞혔을 때 약속(Promise)을 주면 끝날 때까지 기다린다(그동안도 Enter와 계속으로 넘어간다) */
+export function useFeedback(onAnswer: () => void, voice?: (ok: boolean) => Promise<void> | void) {
   const [ok, set] = useState<boolean | null>(null);
   const judged = useContext(Judged);
   const heard = useRef<Promise<void> | void>(undefined);
   const setOk = (v: boolean) => {
     set(v); judged(v); ding(v);
-    if (v && prefs().sound && !muted()) heard.current = voice?.();
+    if (prefs().sound && !muted()) heard.current = voice?.(v);
   };
   const next = () => { if (ok !== null) onAnswer(); };
   useEffect(() => {
@@ -64,7 +64,7 @@ export function QCard({ card, children, speak, done }: { card: VocabCard; childr
   left.current = done;
   useLayoutEffect(() => { const el = box.current; return () => { if (el && left.current) leave(el); }; }, []);
   return (
-    <div ref={box} className={clsx("relative flex flex-col gap-6 rounded-3xl border border-default bg-surface-100 p-6 shadow-sm sm:p-8", !done && "vocab-enter")}>
+    <div ref={box} data-keep className={clsx("relative flex flex-col gap-6 rounded-3xl border border-default bg-surface-100 p-6 shadow-sm sm:p-8", !done && "vocab-enter")}>
       {speak && <div className="absolute right-3 top-3"><Speak card={card} /></div>}
       {children}
     </div>
@@ -81,13 +81,14 @@ function Prompt({ text, lang, full, open }: { text: string; lang: "en" | "ko"; f
   );
 }
 
-/** 아래 띠: 계속. 답을 낸 Enter를 누르고 있어도 눌리지 않는다 */
+const touch = () => window.matchMedia("(pointer: coarse)").matches;
+/** 아래 띠: 계속. 손으로 누르는 기기에서는 쓰던 칸에서 초점을 뺏지 않는다(자판이 닫히지 않게). 답을 낸 Enter를 누르고 있어도 눌리지 않는다 */
 export function Continue({ onNext }: { onNext: () => void }) {
   const born = useRef(performance.now());
   return (
     <div data-continue className="vocab-up fixed inset-x-0 bottom-0 z-30 border-t border-default bg-surface-100">
       <div className="mx-auto flex max-w-2xl justify-end px-4 py-3">
-        <button type="button" onClick={onNext} onKeyDown={(e) => { if (e.repeat || performance.now() - born.current < HOLD) e.preventDefault(); }} autoFocus className="inline-flex h-12 items-center gap-2 rounded-xl bg-brand px-7 font-bold text-white hover:bg-brand-hover">
+        <button type="button" onClick={onNext} onMouseDown={(e) => e.preventDefault()} onKeyDown={(e) => { if (e.repeat || performance.now() - born.current < HOLD) e.preventDefault(); }} autoFocus={!touch()} className="inline-flex h-12 items-center gap-2 rounded-xl bg-brand px-7 font-bold text-white hover:bg-brand-hover">
           계속<ArrowRight size={18} />
         </button>
       </div>
@@ -97,10 +98,12 @@ export function Continue({ onNext }: { onNext: () => void }) {
 
 /** 보기 하나. mark: 채점 전 null */
 export function OptionButton({ n, text, lang, mark, onClick }: { n: number; text: string; lang: "en" | "ko"; mark: "right" | "wrong" | "off" | null; onClick: () => void }) {
+  // 앞 문제를 누른 자리에 마우스나 손가락 강조가 남아 이미 고른 것처럼 보이지 않게: 마우스를 실제로 움직인 뒤에만 강조
+  const [near, setNear] = useState(false);
   return (
-    <button type="button" onClick={onClick} disabled={mark !== null}
+    <button type="button" onClick={onClick} onPointerMove={(e) => { if (!near && e.pointerType === "mouse" && (e.movementX || e.movementY)) setNear(true); }} onPointerLeave={() => setNear(false)} disabled={mark !== null}
       className={clsx("flex min-h-16 items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left transition duration-150 enabled:active:scale-[0.98]",
-        mark === "right" ? "border-success bg-success/10" : mark === "wrong" ? "vocab-shake border-destructive bg-destructive/10" : mark ? "border-default opacity-50" : "border-default bg-surface-100 hover:border-brand hover:bg-brand/5")}>
+        mark === "right" ? "border-success bg-success/10" : mark === "wrong" ? "vocab-shake border-destructive bg-destructive/10" : mark ? "border-default opacity-50" : near ? "border-brand bg-brand/5" : "border-default bg-surface-100")}>
       <span className={clsx("tabular inline-flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold",
         mark === "right" ? "bg-success text-white" : mark === "wrong" ? "bg-destructive text-white" : "bg-surface-200 text-foreground-lighter")}>
         {mark === "right" ? <Check size={16} strokeWidth={3} className="vocab-bump" /> : mark === "wrong" ? <X size={16} strokeWidth={3} /> : n}</span>

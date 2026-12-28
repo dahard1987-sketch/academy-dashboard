@@ -3,16 +3,22 @@ import { useEffect, useRef } from "react";
 import clsx from "clsx";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { Dir, VocabCard } from "@features/vocab";
+import { CardTools } from "./CardTools";
 import { Deck, type DeckHandle, type Side } from "./Deck";
 import { prefs } from "./prefs";
 import { Speak } from "./Speak";
-import { cue, hush, say } from "./speech";
+import { announce, cue, hush, say } from "./speech";
 
 /** 낱말카드: 왼쪽 몰라요, 오른쪽 알아요(버튼, 화살표 키, 끌기). 뒤집기와 던지기는 Deck */
-export function Flash({ card, next, turn, dir, onSort }: { card: VocabCard; next?: VocabCard; turn: number; dir: Dir; onSort: (know: boolean) => void }) {
+export function Flash({ card, next, turn, dir, onSort, onMix }: {
+  card: VocabCard; next?: VocabCard; turn: number; dir: Dir; onSort: (know: boolean) => void; onMix: (on: boolean) => void;
+}) {
   const deck = useRef<DeckHandle>(null);
   useEffect(() => { cue(card); cue(next); }, [card, next]);
   useEffect(() => hush, []);
+  // 던지는 동작 안에서 바로 읽는다(휴대폰). 첫 카드와 새 라운드의 첫 카드만 여기서
+  const spoke = useRef(false);
+  useEffect(() => { if (!spoke.current) announce(card); spoke.current = false; }, [turn]); // eslint-disable-line react-hooks/exhaustive-deps
   const button = (side: Side) => (
     // 마우스로 눌러도 포커스를 가져가지 않는다: 이어서 Space를 누르면 뒤집기
     <button type="button" onMouseDown={(e) => e.preventDefault()} onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }} onClick={() => deck.current?.toss(side)}
@@ -22,11 +28,12 @@ export function Flash({ card, next, turn, dir, onSort }: { card: VocabCard; next
     </button>
   );
   return (
-    <div className="flex flex-col gap-6">
-      <Deck ref={deck} card={card} turn={turn} dir={dir} peek={() => next} onToss={(side) => { hush(); onSort(side > 0); }} onFlip={() => { if (prefs().sound) void say(card); }} right={1} stamps
+    <div className="flex flex-col gap-4">
+      <CardTools onMix={onMix} />
+      <Deck ref={deck} card={card} turn={turn} dir={dir} peek={() => next} onToss={(side) => { hush(); spoke.current = !!next; announce(next); onSort(side > 0); }} onFlip={() => { if (prefs().sound) void say(card); }} right={1} stamps
         className="h-[min(52dvh,22rem)]"
-        tools={<div className="absolute bottom-3 right-3" onMouseDown={(e) => e.preventDefault()}><Speak card={card} /></div>} />
-      <div className="grid grid-cols-2 gap-3">{button(-1)}{button(1)}</div>
+        tools={(c) => <div className="absolute bottom-3 right-3"><Speak card={c} /></div>} />
+      <div className="mt-2 grid grid-cols-2 gap-3">{button(-1)}{button(1)}</div>
     </div>
   );
 }

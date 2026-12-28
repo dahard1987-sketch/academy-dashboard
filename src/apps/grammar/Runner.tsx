@@ -52,7 +52,7 @@ export function Runner({ activity, items, answers, spent, left, onAnswer, onSpen
   });
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-3xl flex-col gap-8 py-2">
+    <div className="mx-auto flex min-h-[calc(var(--screen,100dvh)-9rem)] w-full max-w-3xl flex-col gap-8 py-2">
       <div className="flex items-center gap-4">
         <div className="flex-1"><Steps marks={marks} at={at} /></div>
         {left && <span className="tabular text-sm font-semibold text-brand-600">{left}</span>}

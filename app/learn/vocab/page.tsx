@@ -14,7 +14,7 @@ function Inner() {
   const params = useSearchParams();
   const test = Number(params.get("test"));
   return (
-    <AppShell roles={["student", "director", "teacher"]} page="단어 학습">
+    <AppShell roles={["student", "director", "teacher"]} page="단어 학습" focusable>
       {(me) => <PageContainer size="small" className="py-4">{learner(me) ? <Learn key={test} test={test || 0} go={params.get("go") === "1"} student={learner(me)!} staff={me.role !== "student"} /> : null}</PageContainer>}
     </AppShell>
   );

@@ -10,6 +10,8 @@ export type RunState = {
   answered: number;  // 저장 간격 세기
   round: number;
   muted?: string[];  // 듣기 회차에서 소리 없이 푼 카드
+  /** 보기에서 맞혀 이제 쓸 차례인 불규칙동사 */
+  met?: string[];
   time?: Record<string, number>; // 카드마다 쓴 시간(ms, 다시 푼 것 포함)
 };
 
@@ -39,6 +41,9 @@ export function quizAnswer(s: RunState, id: string, ok: boolean): RunState {
   return { ...s, queue: [...rest.slice(0, at), id, ...rest.slice(at)], misses: { ...s.misses, [id]: (s.misses[id] ?? 0) + 1 }, answered: s.answered + 1 };
 }
 
+/** 불규칙동사 보기에서 맞힘: 쓰기는 맨 뒤에서. 방금 고른 것을 바로 쓰지 않게 */
+export const meet = (s: RunState, id: string): RunState => ({ ...s, queue: [...s.queue.filter((x) => x !== id), id], met: [...(s.met ?? []), id], answered: s.answered + 1 });
+
 /** 카드에 쓴 시간 더하기 */
 export const addTime = (s: RunState, id: string, ms: number): RunState => ({ ...s, time: { ...s.time, [id]: (s.time?.[id] ?? 0) + ms } });
 /** 쓴 시간 전부와, 해결한 카드에 쓴 시간 */
@@ -52,8 +57,11 @@ export function timeOf(s: RunState) {
 /** 소리 없이 푼 카드 표시(듣기 회차) */
 export const markMuted = (s: RunState, id: string): RunState => (s.muted?.includes(id) ? s : { ...s, muted: [...(s.muted ?? []), id] });
 
-/** 셔플: 남은 카드만 섞는다(기록 유지) */
-export const shuffleQueue = (s: RunState): RunState => ({ ...s, queue: shuffle(s.queue) });
+/** 지금 카드는 두고 남은 카드만 섞거나 책 순서(book)로 되돌린다. 기록은 그대로 */
+export function arrange(s: RunState, mix: boolean, book: string[]): RunState {
+  const [now, ...rest] = s.queue, at = new Map(book.map((id, i) => [id, i]));
+  return now ? { ...s, queue: [now, ...(mix ? shuffle(rest) : rest.sort((a, b) => (at.get(a) ?? 0) - (at.get(b) ?? 0)))] } : s;
+}
 
 export const isDone = (s: RunState) => s.queue.length === 0 && s.later.length === 0;
 

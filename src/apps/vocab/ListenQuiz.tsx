@@ -15,7 +15,7 @@ export const hasAudio = (c: VocabCard) => voicesOf(c).length > 0;
 
 /** 듣기: 발음만 듣고 철자를 쓴다. 열리면 한 번, 간격을 두고 2번 더 저절로 들려주며 남은 횟수를 줄인다(누르면 기다리지 않고 바로). 목소리는 매번 무작위. 뜻은 답한 뒤에 */
 export function ListenQuiz({ card, onAnswer, onMute }: { card: VocabCard; onAnswer: () => void; onMute: () => void }) {
-  const { ok, setOk, next } = useFeedback(onAnswer);
+  const { ok, setOk, next } = useFeedback(onAnswer, (right) => { if (!right) void say(card); }); // 맞히면 방금 들은 말이라 틀렸을 때만
   const [text, setText] = useState("");
   const [left, setLeft] = useState(REPLAYS);
   const rest = useRef(REPLAYS), timer = useRef<ReturnType<typeof setTimeout>>(undefined);

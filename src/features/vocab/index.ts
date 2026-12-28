@@ -3,7 +3,7 @@ export {
   useMySets, useSet, startRun, openPhase, audioUrls, signAudio, saveRun, finishRun, setStar, staffLearner, staffProgress, audioUrl, voicesOf, randomVoice, vocabKeys,
   type VocabCard, type VocabDay, type VocabSet, type CardState, type Run, type Mode, type Dir, type Result,
 } from "./api";
-export { PATH, TAKE, stepsOf, nextStep, type Phase, type Step, type StepMode } from "./path";
+export { PATH, TAKE, dayNames, stepsOf, nextStep, type Phase, type Step, type StepMode } from "./path";
 export { StudentVocab } from "./StudentVocab";
 export { DaysPicker, VocabBar } from "./DaysPicker";
 export { useClassProgress, useTestDays, useBooks, type Progress } from "./api";

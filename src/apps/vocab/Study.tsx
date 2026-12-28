@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
-import { AudioLines, Clock3, Square, X } from "lucide-react";
+import { Clock3, Square, X } from "lucide-react";
 import { minutesLabel, perCard, useClock, type Pace } from "@features/study";
 import type { CardState, Mode, Result, Run, Step, StepMode, VocabCard } from "@features/vocab";
-import { addTime, examplesOf, flashSort, isDone, markMuted, modeLabel, quizAnswer, timeOf } from "./engine";
+import { addTime, arrange, examplesOf, flashSort, isDone, markMuted, meet, modeLabel, quizAnswer, timeOf } from "./engine";
 import { useRun } from "./useRun";
 import { pick, rangeIndex, soloCandidates } from "./senses";
 import { Flash } from "./Flash";
@@ -12,8 +12,9 @@ import { Choice, Judged, Typing } from "./Quiz";
 import { ExampleQuiz } from "./ExampleQuiz";
 import { hasAudio, ListenQuiz } from "./ListenQuiz";
 import { PathBar } from "./PathBar";
-import { muted, setPref, usePrefs } from "./prefs";
+import { muted, usePrefs } from "./prefs";
 import { onType } from "./sfx";
+import { SoundMenu } from "./SoundMenu";
 import { Streak } from "./Streak";
 import { VerbQuiz } from "./VerbQuiz";
 
@@ -29,9 +30,9 @@ export function Study({ run, cards, levels, user, pace, steps, onDone, onExit, o
   const [quiet, setQuiet] = useState(() => muted());
   // 연속 정답(낱말카드 빼고). 이 화면에만, 저장하지 않는다
   const [streak, setStreak] = useState(0);
-  const { fx } = usePrefs();
+  const { front } = usePrefs();
   const mode = run.mode as Mode;
-  const dir = mode === "flash" || mode === "choice" ? (run.dir as "en" | "ko") : "ko";
+  const dir = mode === "flash" ? front : mode === "choice" ? (run.dir as "en" | "ko") : "ko";
   const total = run.cards.length;
   const done = state.known.length;
   const card = byId.get(state.queue[0]);
@@ -88,7 +89,7 @@ export function Study({ run, cards, levels, user, pace, steps, onDone, onExit, o
   const left = (total - done) * perCard(mode, pace, { ms: now.solvedMs, cards: now.solved })
     + (steps ?? []).filter((s) => s !== here).reduce((a, s) => a + s.left * perCard(s.mode, pace), 0);
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-2xl flex-col gap-6 pb-24 pt-2">
+    <div className="mx-auto flex min-h-[calc(var(--screen,100dvh)-9rem)] w-full max-w-2xl flex-col gap-6 pb-24 pt-2">
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-2">
           <button type="button" onClick={onExit} aria-label="세트로" className="-ml-2 inline-flex size-10 items-center justify-center rounded-full text-foreground-light hover:bg-surface-200"><X size={20} /></button>
@@ -105,20 +106,22 @@ export function Study({ run, cards, levels, user, pace, steps, onDone, onExit, o
           <span className="tabular text-foreground-light">{done}/{total}</span>
           <span className="tabular ml-auto inline-flex items-center gap-1 text-foreground-light" aria-label="남은 시간"><Clock3 size={15} />{minutesLabel(left)}</span>
           {mode !== "flash" && (
-            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setPref("fx", !fx)} aria-label="효과음" title="효과음" aria-pressed={fx}
-              className={clsx("-mr-2 inline-flex size-9 items-center justify-center rounded-full hover:bg-surface-200", fx ? "text-brand-600" : "text-foreground-muted")}><AudioLines size={17} /></button>
+            <SoundMenu />
           )}
         </div>
       </div>
       {saveError && <button type="button" onClick={() => void retry()} className="self-start rounded-md border border-destructive/40 px-2 py-1 text-xs text-destructive">저장 안 됨</button>}
       <Judged value={judged}>
-      <div onInput={onType} className="flex flex-1 flex-col justify-center">
-        {mode === "flash" && <Flash card={card} next={byId.get(state.queue[1])} turn={state.answered} dir={dir} onSort={(k) => { record(flashSort(timed(card.id), card.id, k)); show(); }} />}
+      {/* 쓰는 문제는 손으로 누르는 기기에서 위로 붙인다: 자판이 열리고 닫혀도 카드가 제자리 */}
+      <div onInput={onType} className={clsx("flex flex-1 flex-col justify-center", mode !== "flash" && mode !== "choice" && "[@media(pointer:coarse)]:justify-start")}>
+        {mode === "flash" && <Flash card={card} next={byId.get(state.queue[1])} turn={state.answered} dir={dir} onSort={(k) => { record(flashSort(timed(card.id), card.id, k)); show(); }}
+          onMix={(on) => { record(arrange(latest(), on, cards.map((c) => c.id))); show(); }} />}
         {mode === "choice" && <Choice key={turn} card={card} pool={cards} dir={dir} onAnswer={next} clue={clueOf(card)} />}
         {mode === "typing" && <Typing key={turn} card={card} dir={dir} onAnswer={next} clue={clueOf(card)} />}
         {mode === "example" && (examplesOf(card).length ? <ExampleQuiz key={turn} card={card} onAnswer={next} />
           : <Typing key={turn} card={card} dir="ko" onAnswer={next} />)}
-        {mode === "irregular" && <VerbQuiz key={turn} card={card} fresh={!lv.get(card.id)?.level && !state.known.includes(card.id)} onAnswer={next} />}
+        {mode === "irregular" && <VerbQuiz key={turn} card={card} fresh={!lv.get(card.id)?.level && !state.met?.includes(card.id)} onAnswer={next}
+          onMet={() => { record(meet(timed(card.id), card.id)); show(); }} />}
         {mode === "listen" && (listen ? <ListenQuiz key={turn} card={card} onAnswer={next} onMute={() => setQuiet(true)} />
           : <Typing key={`${turn}-q`} card={card} dir="ko" onAnswer={next} />)}
       </div>

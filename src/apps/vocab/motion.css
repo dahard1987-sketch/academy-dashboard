@@ -1,8 +1,7 @@
 /* 단어 학습 움직임. 학습은 움직임을 기다리지 않는다(상태는 바로 바뀌고 움직임은 겉에서만) */
 @keyframes vocab-rise { from { transform: translateY(var(--y0, 10px)) scale(var(--s0, 0.95)); } }
 @keyframes vocab-toss {
-  from { transform: translateX(var(--x0)) rotate(var(--r0)); opacity: 1; }
-  60% { opacity: 1; }
+  from { transform: translateX(var(--x0)) rotate(var(--r0)); opacity: var(--o0, 1); }
   to { transform: translateX(var(--x1)) rotate(var(--r1)); opacity: 0; }
 }
 @keyframes vocab-enter { from { transform: translateX(28px); opacity: 0; } }

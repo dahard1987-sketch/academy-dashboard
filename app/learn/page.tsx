@@ -11,12 +11,12 @@ function Inner() {
   const id = Number(p.get("assignment"));
   const activity = p.get("activity") ?? "";
   if (id) return (
-    <AppShell roles={["student"]} page="온라인 과제">
+    <AppShell roles={["student"]} page="온라인 과제" focusable>
       {(me) => <PageContainer size="small" className="py-6"><Solve key={id} assignmentId={id} me={me} /></PageContainer>}
     </AppShell>
   );
   return (
-    <AppShell roles={STAFF} page={metaOf(activity)?.label ?? "미리보기"}>
+    <AppShell roles={STAFF} page={metaOf(activity)?.label ?? "미리보기"} focusable>
       {() => <PageContainer size="small" className="py-6"><Preview key={activity} activity={activity} /></PageContainer>}
     </AppShell>
   );

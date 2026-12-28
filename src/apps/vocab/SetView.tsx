@@ -1,16 +1,17 @@
 "use client";
 import { useState } from "react";
 import clsx from "clsx";
-import { ArrowLeftRight, ArrowRight, Check, CheckCheck, RotateCcw, SlidersHorizontal, Star } from "lucide-react";
+import { ArrowRight, Check, CheckCheck, RotateCcw, SlidersHorizontal, Star } from "lucide-react";
 import { today } from "@core";
 import { minutesLabel, perCard, type Pace } from "@features/study";
 import { DueChip } from "@features/todo";
-import { nextStep, setStar, type CardState, type Dir, type Mode, type Run, type Step, type VocabCard, type VocabSet } from "@features/vocab";
+import { dayNames, nextStep, setStar, type CardState, type Dir, type Mode, type Run, type Step, type VocabCard, type VocabSet } from "@features/vocab";
 import { examplesOf, modeLabel } from "./engine";
 import { hasAudio } from "./ListenQuiz";
 import { ModeIcon } from "./ModeIcon";
 import { PathSteps } from "./PathBar";
 import type { Verbs } from "./plan";
+import { usePrefs } from "./prefs";
 import { Preview } from "./Preview";
 import { VerbList, WordList } from "./WordList";
 
@@ -24,7 +25,7 @@ export function SetView({ set, cards, verbs, state, stars, open, steps, pace, bu
   onStaff?: (kind: "reset" | "pass") => void; onStep: () => void;
   onStart: (mode: Mode, dir: Dir, ids: string[]) => void; onResume: (r: Run) => void;
 }) {
-  const [dir, setDir] = useState<Dir>("en");
+  const { front } = usePrefs();
   const [scope, setScope] = useState<Scope>("all");
   const [opts, setOpts] = useState(false);
   const [starred, setStarred] = useState(() => new Set(stars));
@@ -47,7 +48,7 @@ export function SetView({ set, cards, verbs, state, stars, open, steps, pace, bu
     const r = open.find((x) => x.mode === mode);
     if (r) return onResume(r);
     const use = mode === "irregular" ? verbIds : mode === "example" ? ids.filter((id) => examplesOf(byId.get(id)!).length) : mode === "listen" ? ids.filter((id) => hasAudio(byId.get(id)!)) : ids;
-    if (use.length) onStart(mode, mode === "flash" || mode === "choice" ? dir : "ko", use);
+    if (use.length) onStart(mode, mode === "flash" ? "en" : mode === "choice" ? front : "ko", use);
   };
   const modes = MODES.filter((m) => (m === "example" ? cards.some((c) => examplesOf(c).length) : m === "listen" ? cards.some(hasAudio) : true));
   const tool = "inline-flex h-9 items-center gap-1.5 rounded-lg border border-default bg-surface-100 px-3 text-foreground-light hover:text-foreground";
@@ -57,7 +58,7 @@ export function SetView({ set, cards, verbs, state, stars, open, steps, pace, bu
       <section className="flex flex-col gap-6 rounded-3xl border border-default bg-surface-100 p-5 shadow-sm sm:p-7">
         <div className="flex items-center gap-3">
           {set.date >= today() && <DueChip due={set.date} />}
-          <h1 className="min-w-0 truncate text-2xl font-extrabold text-foreground">{set.days.map((x) => x.title).join(", ")}</h1>
+          <h1 className="min-w-0 truncate text-2xl font-extrabold text-foreground">{dayNames(set.days)}</h1>
         </div>
         {steps.length > 0 && <PathSteps steps={steps} now={next?.mode} onPick={onStep} />}
         {next ? (
@@ -71,7 +72,7 @@ export function SetView({ set, cards, verbs, state, stars, open, steps, pace, bu
         )}
       </section>
 
-      <Preview cards={ids.length ? ids.map((id) => byId.get(id)!) : cards} dir={dir} starred={starred} onStar={(id) => void toggle(id)} />
+      <Preview cards={ids.length ? ids.map((id) => byId.get(id)!) : cards} starred={starred} onStar={(id) => void toggle(id)} />
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center">
@@ -89,9 +90,6 @@ export function SetView({ set, cards, verbs, state, stars, open, steps, pace, bu
                 </button>
               ))}
             </div>
-            <button type="button" onClick={() => setDir(dir === "en" ? "ko" : "en")} aria-label="앞면 바꾸기" className={tool}>
-              {dir === "en" ? "영어" : "한국어"}<ArrowLeftRight size={14} className="text-foreground-lighter" />{dir === "en" ? "한국어" : "영어"}
-            </button>
             {onStaff && (
               <span className="ml-auto inline-flex gap-2">
                 <button type="button" onClick={() => onStaff("reset")} className={tool}><RotateCcw size={14} />리셋</button>

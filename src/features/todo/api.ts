@@ -3,7 +3,7 @@ import { addDays, to, today } from "@core";
 import { fetchStudentHomework, type StudentHw } from "@features/homework";
 import { bestOf, useStudentAssignments } from "@features/learning";
 import { NO_PACE, perCard, usePace } from "@features/study";
-import { nextStep, useMySets, type Step } from "@features/vocab";
+import { dayNames, nextStep, useMySets, type Step } from "@features/vocab";
 
 /** 온라인으로 푸는 할 일 하나. key는 `vocab:시험` 또는 `grammar:과제` */
 export type Todo = {
@@ -27,7 +27,7 @@ export function useTodo(student: string) {
   const ahead = (sets.data ?? []).filter((s) => s.date >= t && s.total > 0);
   const near = ahead.filter((s) => s.date <= addDays(t, AHEAD));
   const vocab = (near.length ? near : ahead.slice(0, 1)).map((s): Todo => ({
-    key: `vocab:${s.id}`, kind: "vocab", title: s.days.map((d) => d.title).join(", "), due: s.date, href: to.vocab(s.id, { go: true }),
+    key: `vocab:${s.id}`, kind: "vocab", title: dayNames(s.days), due: s.date, href: to.vocab(s.id, { go: true }),
     done: !nextStep(s.steps), started: s.steps.some((x) => x.opened), steps: s.steps,
     left: s.steps.reduce((a, x) => a + x.left * perCard(x.mode, p), 0),
   }));

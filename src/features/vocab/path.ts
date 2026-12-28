@@ -16,6 +16,10 @@ export function livePhases(rows: Phase[], days: { id: number }[]) {
   return rows.filter((r) => r.days.join() === now);
 }
 
+/** 시험 범위 이름: "Day 01, Day 02"가 아니라 "Day 01, 02" */
+export const dayNames = (days: { title: string }[]) =>
+  days.map((d, i) => (i && /^Day \d/.test(d.title) && /^Day \d/.test(days[i - 1].title) ? d.title.slice(4) : d.title)).join(", ");
+
 export const TAKE = { typing: 20, example: 10, verbsPast: 3 };
 
 /** 단계 목록(rows는 livePhases). alive: 아직 있는 카드. 낼 것이 없는 단계(예문 없음, 다 외움, 불규칙 없는 교재)는 뺀다 */
