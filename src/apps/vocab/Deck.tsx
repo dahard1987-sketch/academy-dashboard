@@ -14,7 +14,7 @@ type Ghost = { id: number; card: VocabCard; flipped: boolean; side: Side; x: num
 const FAR = 0.25;       // 폭의 이만큼 끌면 넘어간다
 const FLICK = 0.5;      // 놓기 직전 속도(px/ms). 짧게 튕겨도 넘어간다
 const FLICK_MIN = 30;
-const tilt = (x: number) => Math.max(-10, Math.min(10, x / 24));
+const tilt = (x: number) => Math.max(-6, Math.min(6, x / 40));
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
@@ -132,7 +132,7 @@ export function Deck({ ref, card, turn, dir, peek, onToss, onFlip, right, stamps
         {ghosts.map((g) => (
           <div key={g.id} aria-hidden className="vocab-toss pointer-events-none absolute inset-0"
             onAnimationEnd={() => setGhosts((all) => all.filter((x) => x.id !== g.id))}
-            style={{ "--x0": `${g.x}px`, "--r0": `${tilt(g.x)}deg`, "--x1": `${g.side * g.width * 1.1}px`, "--r1": `${g.side * 14}deg` } as CSSProperties}>
+            style={{ "--x0": `${g.x}px`, "--r0": `${tilt(g.x)}deg`, "--x1": `${g.side * g.width * 1.1}px`, "--r1": `${g.side * 6}deg` } as CSSProperties}>
             <Flip card={g.card} dir={dir} flipped={g.flipped} />
             {stamps && <Stamp side={g.side} show={1} />}
           </div>
@@ -145,8 +145,8 @@ export function Deck({ ref, card, turn, dir, peek, onToss, onFlip, right, stamps
 
 function Flip({ card, dir, flipped }: { card: VocabCard; dir: Dir; flipped: boolean }) {
   return (
-    <div className="size-full [perspective:1200px]">
-      <div className={clsx("relative size-full transition-transform duration-300 ease-out [transform-style:preserve-3d] motion-reduce:transition-none", flipped && "[transform:rotateY(180deg)]")}>
+    <div className="size-full [perspective:2000px]">
+      <div className={clsx("relative size-full transition-transform duration-300 ease-in-out [transform-style:preserve-3d] motion-reduce:transition-none", flipped && "[transform:rotateX(180deg)]")}>
         <Face card={card} lang={dir} hidden={flipped} />
         <Face card={card} lang={dir === "en" ? "ko" : "en"} back hidden={!flipped} />
       </div>
@@ -166,7 +166,7 @@ function Face({ card, lang, back, hidden, blank }: { card: VocabCard; lang: Dir;
   const text = lang === "en" ? card.word : displayMeaning(card.meaning);
   return (
     <div aria-hidden={hidden} className={clsx("absolute inset-0 flex flex-col items-center overflow-y-auto rounded-3xl border border-default bg-surface-100 p-8 shadow-sm [backface-visibility:hidden]",
-      back && "[transform:rotateY(180deg)]")}>
+      back && "[transform:rotateX(180deg)]")}>
       {!blank && <span lang={lang} className={clsx("mt-auto whitespace-pre-line text-center leading-snug text-foreground",
         lang === "en" ? "text-4xl font-semibold" : text.length > 24 ? "text-xl" : "text-3xl")}>
         {lang === "ko" ? text.replace(/;\s*/g, ";\n") : text}

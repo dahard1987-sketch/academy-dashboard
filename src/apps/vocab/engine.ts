@@ -107,7 +107,8 @@ export const modeLabel: Record<Mode, string> = { flash: "낱말카드", choice: 
 
 // --- 예문 빈칸 ---
 export type Seg = [number, string];
-export type Example = { en: Seg[]; ko: Seg[] };
+/** audio: 목소리마다 문장 음성 파일(vocab-audio 버킷) */
+export type Example = { en: Seg[]; ko: Seg[]; audio?: Record<string, string> };
 /** 빈칸으로 쓸 수 있는 예문: 굵은 부분이 있고 단어가 4개 이상(단어시험지와 같은 기준) */
 export const examplesOf = (c: VocabCard): Example[] =>
   ((c.examples as Example[] | null) ?? []).filter((e) => e.en.some((s) => s[0]) && e.en.map((s) => s[1]).join(" ").trim().split(/\s+/).length >= 4);

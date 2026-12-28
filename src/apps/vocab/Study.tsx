@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Clock3, Flame, Square, X } from "lucide-react";
+import clsx from "clsx";
+import { AudioLines, Clock3, Square, X } from "lucide-react";
 import { minutesLabel, perCard, useClock, type Pace } from "@features/study";
 import type { CardState, Mode, Result, Run, Step, StepMode, VocabCard } from "@features/vocab";
 import { addTime, examplesOf, flashSort, isDone, markMuted, modeLabel, quizAnswer, timeOf } from "./engine";
@@ -9,8 +10,11 @@ import { pick, rangeIndex, soloCandidates } from "./senses";
 import { Flash } from "./Flash";
 import { Choice, Judged, Typing } from "./Quiz";
 import { ExampleQuiz } from "./ExampleQuiz";
-import { hasAudio, ListenQuiz, muted } from "./ListenQuiz";
+import { hasAudio, ListenQuiz } from "./ListenQuiz";
 import { PathBar } from "./PathBar";
+import { muted, setPref, usePrefs } from "./prefs";
+import { onType } from "./sfx";
+import { Streak } from "./Streak";
 import { VerbQuiz } from "./VerbQuiz";
 
 /** 한 회차 풀이. 다 하거나 그만두면 onDone(결과, 끝까지 했는지). steps가 있으면 학습 길의 한 단계 */
@@ -25,6 +29,7 @@ export function Study({ run, cards, levels, user, pace, steps, onDone, onExit, o
   const [quiet, setQuiet] = useState(() => muted());
   // 연속 정답(낱말카드 빼고). 이 화면에만, 저장하지 않는다
   const [streak, setStreak] = useState(0);
+  const { fx } = usePrefs();
   const mode = run.mode as Mode;
   const dir = mode === "flash" || mode === "choice" ? (run.dir as "en" | "ko") : "ko";
   const total = run.cards.length;
@@ -87,27 +92,27 @@ export function Study({ run, cards, levels, user, pace, steps, onDone, onExit, o
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-2">
           <button type="button" onClick={onExit} aria-label="세트로" className="-ml-2 inline-flex size-10 items-center justify-center rounded-full text-foreground-light hover:bg-surface-200"><X size={20} /></button>
-          {live ? <PathBar steps={live} now={mode as StepMode} className="flex-1" /> : (
+          {live ? <PathBar steps={live} now={mode as StepMode} className="flex-1" hot={streak >= 5} /> : (
             <div className="h-3 flex-1 overflow-hidden rounded-full bg-surface-300">
-              <div className="h-full rounded-full bg-brand transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: `${(done / total) * 100}%` }} />
+              <div className={clsx("h-full rounded-full transition-[width,background-color] duration-300 ease-out motion-reduce:transition-none", streak >= 5 ? "bg-gradient-to-r from-brand from-60% to-warning" : "bg-brand")} style={{ width: `${(done / total) * 100}%` }} />
             </div>
           )}
+          <Streak n={streak} />
           <button type="button" onClick={() => void end()} aria-label="끝내기" title="끝내기" className="-mr-2 inline-flex size-10 items-center justify-center rounded-full text-foreground-lighter hover:bg-surface-200"><Square size={15} /></button>
         </div>
         <div className="flex h-6 items-center gap-3 text-sm font-bold">
           <span className="text-foreground">{modeLabel[mode]}</span>
           <span className="tabular text-foreground-light">{done}/{total}</span>
-          {streak >= 3 && (
-            <span key={streak} aria-label={`연속 ${streak}`} className="vocab-bump tabular inline-flex items-center gap-0.5 font-extrabold text-warning-600">
-              <Flame size={18} className="fill-warning text-warning" />{streak}
-            </span>
-          )}
           <span className="tabular ml-auto inline-flex items-center gap-1 text-foreground-light" aria-label="남은 시간"><Clock3 size={15} />{minutesLabel(left)}</span>
+          {mode !== "flash" && (
+            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setPref("fx", !fx)} aria-label="효과음" title="효과음" aria-pressed={fx}
+              className={clsx("-mr-2 inline-flex size-9 items-center justify-center rounded-full hover:bg-surface-200", fx ? "text-brand-600" : "text-foreground-muted")}><AudioLines size={17} /></button>
+          )}
         </div>
       </div>
       {saveError && <button type="button" onClick={() => void retry()} className="self-start rounded-md border border-destructive/40 px-2 py-1 text-xs text-destructive">저장 안 됨</button>}
       <Judged value={judged}>
-      <div className="flex flex-1 flex-col justify-center">
+      <div onInput={onType} className="flex flex-1 flex-col justify-center">
         {mode === "flash" && <Flash card={card} next={byId.get(state.queue[1])} turn={state.answered} dir={dir} onSort={(k) => { record(flashSort(timed(card.id), card.id, k)); show(); }} />}
         {mode === "choice" && <Choice key={turn} card={card} pool={cards} dir={dir} onAnswer={next} clue={clueOf(card)} />}
         {mode === "typing" && <Typing key={turn} card={card} dir={dir} onAnswer={next} clue={clueOf(card)} />}

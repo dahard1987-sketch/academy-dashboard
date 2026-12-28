@@ -119,8 +119,8 @@ export async function audioUrl(card: VocabCard, voice: string | null = randomVoi
 }
 
 /** 여러 카드의 음성 주소를 한 번에(경로 → 주소) */
-export async function audioUrls(cards: VocabCard[]) {
-  const paths = cards.flatMap((c) => Object.values((c.audio as Record<string, string> | null) ?? {}));
+export const audioUrls = (cards: VocabCard[]) => signAudio(cards.flatMap((c) => Object.values((c.audio as Record<string, string> | null) ?? {})));
+export async function signAudio(paths: string[]) {
   if (!paths.length) return new Map<string, string>();
   const { data } = await supabase.storage.from("vocab-audio").createSignedUrls(paths, 3600);
   return new Map((data ?? []).filter((x) => x.path && x.signedUrl).map((x) => [x.path!, x.signedUrl]));

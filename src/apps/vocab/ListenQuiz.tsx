@@ -1,38 +1,35 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import clsx from "clsx";
 import { Volume2, VolumeX } from "lucide-react";
-import { audioUrl, randomVoice, voicesOf, type VocabCard } from "@features/vocab";
+import { voicesOf, type VocabCard } from "@features/vocab";
 import { typingOk } from "./engine";
 import { displayMeaning } from "./senses";
-import { AnswerInput, Continue, Fix, QCard, useFeedback } from "./Quiz";
+import { muteHour } from "./prefs";
+import { hush, say } from "./speech";
+import { AnswerInput } from "./AnswerInput";
+import { Continue, QCard, useFeedback } from "./Quiz";
 
-const MUTE_KEY = "vocab-mute-until";
-const REPLAYS = 2;
-
-/** "지금은 못 들어요"로 1시간 듣기 문제를 쉰다(이 기기만) */
-export const muted = () => { try { return Number(localStorage.getItem(MUTE_KEY) ?? 0) > Date.now(); } catch { return false; } };
-const muteHour = () => { try { localStorage.setItem(MUTE_KEY, String(Date.now() + 36e5)); } catch { /* 저장 못 해도 이번 회차는 쉰다 */ } };
+const REPLAYS = 2, GAP = 1200; // 처음 한 번 뒤로 더 들려주는 횟수와 간격(ms)
 export const hasAudio = (c: VocabCard) => voicesOf(c).length > 0;
 
-/** 듣기: 발음만 듣고 철자를 쓴다. 목소리는 문제마다 무작위(다시 듣기는 같은 목소리), 다시 듣기 2번. 뜻은 답한 뒤에 */
+/** 듣기: 발음만 듣고 철자를 쓴다. 열리면 한 번, 간격을 두고 2번 더 저절로 들려주며 남은 횟수를 줄인다(누르면 기다리지 않고 바로). 목소리는 매번 무작위. 뜻은 답한 뒤에 */
 export function ListenQuiz({ card, onAnswer, onMute }: { card: VocabCard; onAnswer: () => void; onMute: () => void }) {
   const { ok, setOk, next } = useFeedback(onAnswer);
   const [text, setText] = useState("");
   const [left, setLeft] = useState(REPLAYS);
+  const rest = useRef(REPLAYS), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const input = useRef<HTMLInputElement>(null);
-  const el = useRef<HTMLAudioElement | null>(null);
   const [plays, setPlays] = useState(0);
-  const [voice] = useState(() => randomVoice(card));
-  const play = async () => {
-    const url = await audioUrl(card, voice);
-    if (!url) return;
-    el.current?.pause();
-    el.current = new Audio(url);
-    void el.current.play().then(() => setPlays((n) => n + 1), () => undefined);
+  const stop = () => { clearTimeout(timer.current); rest.current = 0; };
+  const play = () => {
+    clearTimeout(timer.current);
+    void say(card, () => { if (rest.current > 0) timer.current = setTimeout(again, GAP); }).then((ok) => { if (ok) setPlays((n) => n + 1); });
   };
-  useEffect(() => { input.current?.focus(); void play(); return () => el.current?.pause(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const replay = () => { if (left > 0) { setLeft(left - 1); void play(); } input.current?.focus(); };
-  const submit = () => { if (ok === null && text.trim()) setOk(typingOk(text, card.word)); };
+  const again = () => { setLeft(--rest.current); play(); };
+  useEffect(() => { input.current?.focus(); rest.current = REPLAYS; play(); return () => { stop(); hush(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const replay = () => { if (ok !== null) play(); else if (rest.current > 0) again(); input.current?.focus(); };
+  const submit = () => { if (ok === null && text.trim()) { stop(); setOk(typingOk(text, card.word)); } };
 
   return (
     <div className="flex flex-col gap-4">
@@ -44,17 +41,15 @@ export function ListenQuiz({ card, onAnswer, onMute }: { card: VocabCard; onAnsw
             <Volume2 size={34} className="relative" />
             <span className="tabular absolute -right-1 -top-1 inline-flex size-6 items-center justify-center rounded-full border border-default bg-surface-100 text-xs font-bold text-foreground-light">{left}</span>
           </button>
-          {ok !== null && <span className="text-base text-foreground-light">{displayMeaning(card.meaning)}</span>}
+          <span aria-hidden={ok === null} className={clsx("text-center text-base text-foreground-light", ok === null && "invisible")}>{displayMeaning(card.meaning)}</span>
         </div>
-        {ok === false ? <Fix mine={text.trim()} answer={card.word} /> : <AnswerInput value={text} onChange={setText} onSubmit={submit} ok={ok} inputRef={input} />}
+        <AnswerInput value={text} onChange={setText} onSubmit={submit} ok={ok} inputRef={input} answer={card.word} />
         {ok === false && <Continue onNext={next} />}
       </QCard>
-      {ok === null && (
-        <button type="button" onClick={() => { muteHour(); onMute(); }}
-          className="inline-flex h-10 items-center gap-2 self-center rounded-lg px-3 text-sm font-semibold text-foreground-light hover:bg-surface-200 hover:text-foreground">
-          <VolumeX size={16} />지금은 못 들어요
-        </button>
-      )}
+      <button type="button" disabled={ok !== null} onClick={() => { muteHour(); onMute(); }}
+          className={clsx("inline-flex h-10 items-center gap-2 self-center rounded-lg px-3 text-sm font-semibold text-foreground-light hover:bg-surface-200 hover:text-foreground", ok !== null && "invisible")}>
+        <VolumeX size={16} />지금은 못 들어요
+      </button>
     </div>
   );
 }

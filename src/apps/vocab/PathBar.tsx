@@ -6,13 +6,13 @@ import { ModeIcon } from "./ModeIcon";
 
 const pct = (s: Step) => (s.total ? 1 - s.left / s.total : 1);
 
-/** 단계 칸 막대: 단계마다 한 칸, 지금 단계는 두껍게. onColor: 색 바탕 위 */
-export function PathBar({ steps, now, className, onColor }: { steps: Step[]; now?: StepMode; className?: string; onColor?: boolean }) {
+/** 단계 칸 막대: 단계마다 한 칸, 지금 단계는 두껍게. onColor: 색 바탕 위. hot: 연속 정답 중이면 지금 칸의 끝이 금빛 */
+export function PathBar({ steps, now, className, onColor, hot }: { steps: Step[]; now?: StepMode; className?: string; onColor?: boolean; hot?: boolean }) {
   return (
     <div className={clsx("flex items-center gap-1.5", className)} role="img" aria-label={`단계 ${steps.filter((s) => !s.left).length}/${steps.length}`}>
       {steps.map((s) => (
         <span key={s.mode} className={clsx("overflow-hidden rounded-full", onColor ? "bg-white/30" : "bg-surface-300", s.mode === now ? "h-3 flex-[2.2]" : "h-2 flex-1")}>
-          <span className={clsx("block h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none", onColor ? "bg-white" : s.left ? "bg-brand" : "bg-success")} style={{ width: `${pct(s) * 100}%` }} />
+          <span className={clsx("block h-full rounded-full transition-[width,background-color] duration-300 ease-out motion-reduce:transition-none", onColor ? "bg-white" : hot && s.mode === now ? "bg-gradient-to-r from-brand from-60% to-warning" : s.left ? "bg-brand" : "bg-success")} style={{ width: `${pct(s) * 100}%` }} />
         </span>
       ))}
     </div>

@@ -2,6 +2,7 @@
 //   GOOGLE_TTS_API_KEY, SUPABASE_SERVICE_ROLE_KEY (sb_secret_ 키)
 //   node scripts/vocab/tts.mjs gen <supabase url>     그 DB의 카드 중 파일 없는 것만 .local/vocab-audio/<읽는 내용 해시>-<목소리>.mp3로 만든다
 //   node scripts/vocab/tts.mjs upload <supabase url>  음성이 아직 연결되지 않은 카드의 파일을 vocab-audio 버킷에 올리고 vocab_cards.audio를 채운다
+//   node scripts/vocab/tts.mjs gen-ex | upload-ex <supabase url>  예문도 같은 방식으로(숨기지 않은 단어장만). 주소는 vocab_cards.examples[].audio. 예문을 고치면 그 예문의 audio는 사라지므로 다시 돌린다
 // 카드 번호는 DB마다 달라서 늘 올릴 DB의 목록을 읽는다. 같은 단어는 한 번만 만든다. 둘 다 멈추면 다시 돌려 이어서 한다.
 // 읽는 법이 둘 이상인 단어는 heteronyms.mjs, 그 밖에 pron.ipa가 있으면 미국 목소리만 그 발음을 쓴다. 표시용 ~와 괄호는 읽지 않는다.
 import { createHash } from "node:crypto";
@@ -83,6 +84,53 @@ async function upload(url) {
   console.log(`음성 연결 카드 ${list.length}`);
 }
 
-const [cmd, url] = process.argv.slice(2), run = { gen, upload }[cmd];
-if (!run || !url || !key) throw new Error("사용법: gen | upload <supabase url>, .local/google-tts.env에 키 2개");
+// --- 예문: 태그 없이 글자만 보낸다. 풀이에 나오는 것(굵은 말이 있고 4단어 이상, engine.ts의 examplesOf)만
+const textOf = (e) => e.en.map((s) => s[1]).join("").replace(/\s+/g, " ").trim();
+const asked = (e) => e.en.some((s) => s[0]) && e.en.map((s) => s[1]).join(" ").trim().split(/\s+/).length >= 4;
+const nameOf = (e, v) => `s-${createHash("sha256").update(textOf(e)).digest("hex").slice(0, 16)}-${v}.mp3`;
+async function sentences(url) {
+  const all = [];
+  for (;;) {
+    const page = await (await request("예문 목록", `${url}/rest/v1/vocab_cards?select=id,word,examples,vocab_days!inner(vocab_books!inner(hidden))&vocab_days.vocab_books.hidden=is.false&active=is.true&examples=not.is.null&order=id&limit=1000&offset=${all.length}`, { headers: auth })).json();
+    all.push(...page);
+    if (page.length < 1000) return all.filter((c) => c.examples.some((e) => asked(e) && !e.audio));
+  }
+}
+async function genEx(url) {
+  mkdirSync(OUT, { recursive: true });
+  const jobs = new Map();
+  for (const c of await sentences(url)) for (const e of c.examples) if (asked(e) && !e.audio) for (const v of Object.keys(VOICES)) if (!existsSync(`${OUT}/${nameOf(e, v)}`)) jobs.set(nameOf(e, v), [e, v]);
+  const chars = [...jobs.values()].reduce((a, [e]) => a + textOf(e).length, 0);
+  console.log(`새 파일 ${jobs.size}, 글자 ${chars}`);
+  if (process.argv[4] === "--count") return;
+  if (!env.GOOGLE_TTS_API_KEY) throw new Error(".local/google-tts.env에 GOOGLE_TTS_API_KEY 없음");
+  if (chars > 600_000) throw new Error("한 달 무료 한도(100만 자)를 넘을 수 있어 멈춘다");
+  await pool([...jobs], 8, async ([file, [e, v]]) => {
+    await turn();
+    const res = await request(file, "https://texttospeech.googleapis.com/v1/text:synthesize", {
+      method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": env.GOOGLE_TTS_API_KEY },
+      body: JSON.stringify({ input: { text: textOf(e) }, voice: { languageCode: VOICES[v].slice(0, 5), name: VOICES[v] }, audioConfig: { audioEncoding: "MP3" } }),
+    });
+    writeFileSync(`${OUT}/${file}`, Buffer.from((await res.json()).audioContent, "base64"));
+  });
+}
+async function uploadEx(url) {
+  const list = await sentences(url);
+  await pool(list, 8, async (c) => {
+    for (const e of c.examples) {
+      if (!asked(e) || e.audio) continue;
+      const audio = {};
+      for (const v of Object.keys(VOICES)) {
+        audio[v] = `${c.id}/${nameOf(e, v)}`;
+        await request(`${c.word} ${v}`, `${url}/storage/v1/object/vocab-audio/${audio[v]}`, { method: "POST", headers: { ...auth, "content-type": "audio/mpeg", "x-upsert": "true" }, body: readFileSync(`${OUT}/${nameOf(e, v)}`) });
+      }
+      e.audio = audio;
+    }
+    await request(`${c.word} 연결`, `${url}/rest/v1/vocab_cards?id=eq.${c.id}`, { method: "PATCH", headers: { ...auth, "content-type": "application/json", prefer: "return=minimal" }, body: JSON.stringify({ examples: c.examples }) });
+  });
+  console.log(`예문 음성 연결 카드 ${list.length}`);
+}
+
+const [cmd, url] = process.argv.slice(2), run = { gen, upload, "gen-ex": genEx, "upload-ex": uploadEx }[cmd];
+if (!run || !url || !key) throw new Error("사용법: gen | upload | gen-ex | upload-ex <supabase url>, .local/google-tts.env에 키 2개");
 await run(url);
