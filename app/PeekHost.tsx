@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { closePeek, parsePeek, useProfile } from "@core";
 import { StudentPeek } from "@entities/student";
+import { StudentVocab } from "@features/vocab";
 import { StudentWords } from "@features/words";
 
 /** 주소의 &peek=를 보고 어느 화면에서든 옆 패널을 띄운다 */
@@ -20,7 +21,7 @@ function Student({ id }: { id: string }) {
   if (me?.role !== "teacher" && me?.role !== "director") return null;
   return (
     <StudentPeek id={id} onClose={closePeek}>
-      <div className="overflow-hidden rounded-md border bg-surface-100"><StudentWords studentId={id} staff limit={4} /></div>
+      <div className="overflow-hidden rounded-md border bg-surface-100"><StudentVocab id={id} staff /><StudentWords studentId={id} staff limit={4} /></div>
     </StudentPeek>
   );
 }

@@ -7,9 +7,10 @@ import { mdLabel, to, today } from "@core";
 import { LoadError } from "@ui";
 import { useMySets } from "./api";
 import { dayNames } from "./path";
+import { ResetIcon } from "./ResetProgress";
 
-/** 학생 한 명의 단어 학습 세트(숙제 목록 위). learn이면 학습 링크. 지난 세트는 접는다 */
-export function StudentVocab({ id, learn }: { id: string; learn?: boolean }) {
+/** 학생 한 명의 단어 학습 세트(숙제 목록 위). learn이면 학습 링크, staff면 줄 끝에 리셋. 지난 세트는 접는다 */
+export function StudentVocab({ id, learn, staff }: { id: string; learn?: boolean; staff?: boolean }) {
   const q = useMySets(id);
   const [past, setPast] = useState(false);
   const t = today();
@@ -36,7 +37,7 @@ export function StudentVocab({ id, learn }: { id: string; learn?: boolean }) {
           <li key={s.id}>
             {learn
               ? <Link prefetch={false} href={to.vocab(s.id)} className="flex items-center gap-3 px-5 py-2.5 text-sm hover:bg-surface-200">{body}</Link>
-              : <div className="flex items-center gap-3 px-5 py-2.5 text-sm">{body}</div>}
+              : <div className="flex items-center gap-3 px-5 py-2.5 text-sm">{body}{staff && <ResetIcon some={s.some} test={s.id} student={id} name={dayNames(s.days)} />}</div>}
           </li>
         );
       })}

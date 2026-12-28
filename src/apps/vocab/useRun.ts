@@ -3,6 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { finishRun, saveRun, type Result, type Run } from "@features/vocab";
 import { initState, resultsOf, timeOf, type RunState } from "./engine";
 
+/** 다른 기기가 먼저 저장했거나, 선생님이 리셋해 회차가 없어짐 */
+const gone = (e: unknown) => (e as { code?: string }).code === "40001" || (e as Error).message === "not_found";
+
 const SAVE_EVERY = 10;
 const keyOf = (user: string, run: string) => `vocab-run:${user}:${run}`;
 type Local = { version: number; state: RunState };
@@ -45,7 +48,7 @@ export function useRun(run: Run, user: string, alive: Set<string>, onConflict: (
       if (stateRef.current === snap) dirty.current = false;
       writeLocal(key, { version: version.current, state: stateRef.current });
     } catch (e) {
-      if ((e as { code?: string }).code === "40001") { onConflict(); return; }
+      if (gone(e)) { onConflict(); return; }
       setSaveError(true);
     }
   }), [run.id, key, onConflict]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -77,7 +80,7 @@ export function useRun(run: Run, user: string, alive: Set<string>, onConflict: (
       closed.current = true;
       return { results };
     } catch (e) {
-      if ((e as { code?: string }).code === "40001") { onConflict(); return null; }
+      if (gone(e)) { onConflict(); return null; }
       setSaveError(true);
       return null;
     }

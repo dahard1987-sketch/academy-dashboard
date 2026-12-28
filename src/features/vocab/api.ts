@@ -18,6 +18,7 @@ export const vocabKeys = {
   set: (test: number, student: string) => ["student", student, "vocab", "set", test] as const,
   books: ["vocab", "books"] as const,
   upcoming: ["vocab", "upcoming"] as const,
+  undos: ["vocab", "undo"] as const,
   day: (id: number) => ["vocab", "day", id] as const,
   testDays: (classId: string) => ["vocab", "testDays", classId] as const,
   progress: (classId: string) => ["vocab", "progress", classId] as const,
@@ -40,7 +41,8 @@ export const useMySets = (student: string) => useQuery({
     const dayIds = [...new Set(sets.flatMap((s) => s.days.map((d) => d.id)))];
     if (!dayIds.length) return [];
     const cards = await fetchAll<{ id: string; day_id: number; ex: unknown }>((a, b) => supabase.from("vocab_cards").select("id,day_id,ex:examples->0->en->0->0").in("day_id", dayIds).eq("active", true).order("id").range(a, b));
-    const known = new Set((await fetchAll<{ card_id: string }>((a, b) => supabase.from("vocab_state").select("card_id").eq("student_id", student).eq("status", "known").order("card_id").range(a, b))).map((x) => x.card_id));
+    const state = await fetchAll<{ card_id: string; status: string }>((a, b) => supabase.from("vocab_state").select("card_id,status").eq("student_id", student).order("card_id").range(a, b));
+    const seen = new Set(state.map((x) => x.card_id)), known = new Set(state.filter((x) => x.status === "known").map((x) => x.card_id));
     const phases = must<Phase[]>(await supabase.from("study_phases").select(PHASE).eq("student_id", student).in("test_id", sets.map((s) => s.id)));
     return sets.map((s) => {
       const ids = new Set(s.days.map((d) => d.id));
@@ -50,7 +52,7 @@ export const useMySets = (student: string) => useQuery({
       const steps = stepsOf(livePhases(phases.filter((p) => p.test_id === s.id), s.days),
         { total: mine.length, unknown: mine.length - k, examples: mine.filter((c) => c.ex != null).length, verbs: verbCount(verbRound(s.days)) },
         (id, mode) => mode === "irregular" || inSet.has(id));
-      return { ...s, total: mine.length, known: k, steps };
+      return { ...s, total: mine.length, known: k, steps, some: mine.some((c) => seen.has(c.id)) || phases.some((p) => p.test_id === s.id) };
     });
   },
 });
@@ -105,6 +107,16 @@ export const setStar = (card: string, on: boolean) => rpc<null>("vocab_star", { 
 export const staffLearner = (userId: string) => `staff:${userId}`;
 /** 교직원만: 시험 범위의 내 진도를 지우거나(reset) 모두 외움으로(pass) */
 export const staffProgress = (test: number, kind: "reset" | "pass") => rpc<null>(`vocab_staff_${kind}`, { p_test: test });
+/** 원장, 강사: 학생 한 명의 그 시험 진도를 지운다(029). 별표, 끝낸 회차, 점수는 남는다 */
+export const resetProgress = (test: number, student: string) => rpc<null>("vocab_reset", { p_test: test, p_student: student });
+/** 그 리셋을 되돌린다(030, 7일 안, 한 번) */
+export const undoReset = (test: number, student: string) => rpc<null>("vocab_unreset", { p_test: test, p_student: student });
+/** 되돌릴 수 있는 리셋. 값은 `${시험}:${학생}` */
+export const useUndos = () => useQuery({
+  queryKey: vocabKeys.undos,
+  queryFn: async () => new Set(must<{ test_id: number; student_id: string }[]>(
+    await supabase.from("vocab_undo").select("test_id,student_id").gte("made_at", new Date(Date.now() - 7 * 86400_000).toISOString())).map((r) => `${r.test_id}:${r.student_id}`)),
+});
 
 /** 음성 파일 주소(비공개 버킷, 1시간). 파일이 없으면 null */
 /** 카드에 있는 음성(미국 남녀, 영국 남녀) 중 하나 */

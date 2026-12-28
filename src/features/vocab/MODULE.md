@@ -3,9 +3,9 @@
 단어 학습 데이터와 직원 화면(013). 학생 학습 화면은 `src/apps/vocab`(`/learn/vocab?test=`).
 
 - 세트 = 범위 Day가 붙은 단어시험(word_tests + word_test_days). 대상은 그 반 현재 수강생
-- 공개: `StudentVocab({ id, learn })`(숙제 목록 위), `DaysPicker({ classId, test })`(단어시험 패널), `VocabBar`(단어시험 칸 진도), `TestHub`(`/vocab` 첫 탭: 지난 7일부터 앞으로 28일 반 단어시험, 범위, 학습 진도, 시험지. RPC `vocab_upcoming`, 016), `CardEditor`(`/vocab?tab=cards`), 데이터 훅과 RPC 래퍼
+- 공개: `StudentVocab({ id, learn, staff })`(숙제 목록 위, 학생 옆 패널), `DaysPicker({ classId, test })`(단어시험 패널), `ProgressReset`(단어시험 칸 진도 막대, 누르면 그 학생만 리셋), `TestHub`(`/vocab` 첫 탭: 지난 7일부터 앞으로 28일 반 단어시험, 범위, 학습 진도, 시험지. RPC `vocab_upcoming`, 016), `CardEditor`(`/vocab?tab=cards`), 데이터 훅과 RPC 래퍼
 - 테이블: vocab_books, vocab_days, vocab_cards(원래 단어 앱 id 유지, pron.ipa, audio{m,f}), word_test_days, vocab_state(학생x카드 learning|known, hard 누적), vocab_stars, vocab_runs(회차, state, version)
-- 쓰기는 RPC만: vocab_start, vocab_save(버전 다르면 40001), vocab_finish(재전송은 그대로), vocab_star. 직원 진도 vocab_class_progress
+- 쓰기는 RPC만: vocab_start, vocab_save(버전 다르면 40001), vocab_finish(재전송은 그대로), vocab_star. 직원 진도 vocab_class_progress, 학생 한 명 리셋 vocab_reset(029, 되돌리기 vocab_unreset 030: 지운 것을 vocab_undo에 7일 보관, 한 번. 상태, 단계, 하던 회차만 지움. 하던 학생은 다음 저장에서 세트 화면으로 돌아간다)
 - 채점은 브라우저(참고 기록). 몰라요나 오답이 한 번이라도 있으면 hard
 - 학습 부채(017): vocab_state.level 0에서 3(3이면 known), debt 0에서 2. 처음에 바로 맞히면 부채를 먼저 갚고 남는 만큼 단계가 오른다(듣기는 2, heard:false면 1, 그 밖 1). 처음에 틀리면 단계 -1, 부채 +1. 다시 나와 맞히면 변화 없음. 낱말카드는 부채를 못 갚고 부채 0일 때 단계 1까지만
 - 교재 단어는 저장소에 없다: `node scripts/vocab/import.mjs`(.local/vocab-export → seed.sql), `--fake`는 시험용 단어

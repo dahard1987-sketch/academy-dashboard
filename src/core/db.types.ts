@@ -1480,6 +1480,33 @@ export type Database = {
         }
         Relationships: []
       }
+      vocab_undo: {
+        Row: {
+          student_id: string
+          test_id: number
+          made_at: string
+          state: Json
+          runs: Json
+          phases: Json
+        }
+        Insert: {
+          student_id: string
+          test_id: number
+          made_at?: string
+          state: Json
+          runs: Json
+          phases: Json
+        }
+        Update: {
+          student_id?: string
+          test_id?: number
+          made_at?: string
+          state?: Json
+          runs?: Json
+          phases?: Json
+        }
+        Relationships: []
+      }
       word_test_days: {
         Row: {
           test_id: number

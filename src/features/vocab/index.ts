@@ -5,8 +5,9 @@ export {
 } from "./api";
 export { loadPrefs, savePrefs } from "./prefs";
 export { PATH, TAKE, dayNames, stepsOf, nextStep, type Phase, type Step, type StepMode } from "./path";
+export { ProgressReset } from "./ResetProgress";
 export { StudentVocab } from "./StudentVocab";
-export { DaysPicker, VocabBar } from "./DaysPicker";
+export { DaysPicker } from "./DaysPicker";
 export { useClassProgress, useTestDays, useBooks, type Progress } from "./api";
 export { CardEditor } from "./CardEditor";
 export { TestHub } from "./TestHub";
