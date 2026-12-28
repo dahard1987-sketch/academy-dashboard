@@ -78,7 +78,7 @@ const report = [];
 for (const role of Object.keys(ROUTES).filter((r) => !ONLY_ROLE || r === ONLY_ROLE)) {
   if (AS) accounts[role] = AS;
   if (!accounts[role]) { report.push({ role, route: "-", error: "계정 없음" }); continue; }
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "ko-KR", timezoneId: "Asia/Seoul", ignoreHTTPSErrors: !!PROXY });
+  const ctx = await browser.newContext({ viewport: arg("phone") ? { width: 390, height: 844 } : { width: 1440, height: 900 }, reducedMotion: arg("still") ? "reduce" : "no-preference", locale: "ko-KR", timezoneId: "Asia/Seoul", ignoreHTTPSErrors: !!PROXY });
   // Date만 고정 (page.clock은 networkidle을 막음)
   await ctx.addInitScript(`{const T=${NOW.getTime()},D=Date;class F extends D{constructor(...a){a.length?super(...a):super(T)}static now(){return T}}globalThis.Date=F}`);
   const page = await ctx.newPage();
@@ -112,6 +112,25 @@ for (const role of Object.keys(ROUTES).filter((r) => !ONLY_ROLE || r === ONLY_RO
       await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
       await page.waitForTimeout(Number(arg("wait", 300)));  // --wait ms: 누른 뒤 저장 등을 기다림
       await page.screenshot({ path: path.join(OUT, name.replace(".png", "_click.png")), fullPage: true, animations: "disabled" });
+    }
+    // --steps "click 셀렉터 ;; key Space ;; drag 셀렉터|dx|ms|hold ;; type 글 ;; wait ms ;; shot 이름 ;; js 식 ;; file 경로": 차례로. 움직이는 중간도 그대로 찍는다
+    for (const step of (arg("steps") ?? "").split(" ;; ").filter(Boolean)) {
+      const [, op, v = ""] = step.match(/^(\S+)\s*([\s\S]*)$/);
+      if (op === "click") await page.locator(v).first().click();
+      else if (op === "key") await page.keyboard.press(v);
+      else if (op === "type") await page.keyboard.type(v);
+      else if (op === "wait") await page.waitForTimeout(Number(v));
+      else if (op === "shot") await page.screenshot({ path: path.join(OUT, `${v}.png`) });
+      else if (op === "js") console.log(v.slice(0, 60), "=>", JSON.stringify(await page.evaluate(v)));
+      else if (op === "file") await page.evaluate(fs.readFileSync(v, "utf8")); // 화면 안에서 돌릴 코드 파일
+      else if (op === "up") await page.mouse.up();
+      else if (op === "drag") {
+        const [sel, dx, ms = "200", hold] = v.split("|"), b = await page.locator(sel).first().boundingBox();
+        const x = b.x + b.width / 2, y = b.y + b.height / 2;
+        await page.mouse.move(x, y); await page.mouse.down();
+        for (let i = 1; i <= 10; i++) { await page.mouse.move(x + (Number(dx) * i) / 10, y); await page.waitForTimeout(Number(ms) / 10); }
+        if (!hold) await page.mouse.up();
+      } else throw new Error(`모르는 단계: ${op}`);
     }
     report.push({ role, route, shot: name, errors: [...errors], diff });
   }

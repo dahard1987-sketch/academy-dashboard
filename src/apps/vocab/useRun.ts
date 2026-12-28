@@ -1,12 +1,14 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { finishRun, saveRun, type Result, type Run } from "@features/vocab";
-import { initState, resultsOf, type RunState } from "./engine";
+import { initState, resultsOf, timeOf, type RunState } from "./engine";
 
 const SAVE_EVERY = 10;
 const keyOf = (user: string, run: string) => `vocab-run:${user}:${run}`;
 type Local = { version: number; state: RunState };
 
+// 저장 공간이 없거나 막혀 있어도 풀이와 서버 저장은 계속한다
+const writeLocal = (k: string, v: Local) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 이 기기에는 못 남긴다 */ } };
 const readLocal = (k: string): Local | null => {
   try { return JSON.parse(localStorage.getItem(k) ?? "null") as Local | null; } catch { return null; }
 };
@@ -41,20 +43,23 @@ export function useRun(run: Run, user: string, alive: Set<string>, onConflict: (
       version.current = await saveRun(run.id, version.current, snap);
       setSaveError(false);
       if (stateRef.current === snap) dirty.current = false;
-      localStorage.setItem(key, JSON.stringify({ version: version.current, state: stateRef.current }));
+      writeLocal(key, { version: version.current, state: stateRef.current });
     } catch (e) {
       if ((e as { code?: string }).code === "40001") { onConflict(); return; }
       setSaveError(true);
     }
   }), [run.id, key, onConflict]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const update = (next: RunState) => {
+  /** 기록만 남긴다(채점 순간). 화면은 show가 부를 때 바뀐다 */
+  const record = (next: RunState) => {
+    if (closed.current) return;
     stateRef.current = next;
     dirty.current = true;
-    setState(next);
-    localStorage.setItem(key, JSON.stringify({ version: version.current, state: next }));
+    writeLocal(key, { version: version.current, state: next });
     if (next.answered % SAVE_EVERY === 0) void save();
   };
+
+  const show = () => setState(stateRef.current);
 
   useEffect(() => {
     const hide = () => { if (document.visibilityState === "hidden") void save(); };
@@ -66,8 +71,8 @@ export function useRun(run: Run, user: string, alive: Set<string>, onConflict: (
   const finish = () => serial(async (): Promise<{ results: Result[] } | null> => {
     const results = resultsOf(stateRef.current, run.cards);
     try {
-      await finishRun(run.id, version.current, results, { known: results.filter((r) => r.known).length, hard: results.filter((r) => r.hard).length, total: run.cards.length });
-      localStorage.removeItem(key);
+      await finishRun(run.id, version.current, results, { known: results.filter((r) => r.known).length, hard: results.filter((r) => r.hard).length, total: run.cards.length, ...timeOf(stateRef.current) });
+      try { localStorage.removeItem(key); } catch { /* 남아도 끝난 회차라 쓰이지 않는다 */ }
       dirty.current = false;
       closed.current = true;
       return { results };
@@ -78,5 +83,5 @@ export function useRun(run: Run, user: string, alive: Set<string>, onConflict: (
     }
   });
 
-  return { state, update, finish, saveError, retry: save };
+  return { state, latest: () => stateRef.current, record, show, finish, saveError, retry: save };
 }

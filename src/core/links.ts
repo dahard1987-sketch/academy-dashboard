@@ -29,14 +29,17 @@ export const to = {
   director: () => "/director",
   rooms: () => "/director/rooms",
   placement: () => "/director/classes",
-  studentHome: () => "/student",
+  studentHome: (tab?: "record") => q("/student", { tab }),
   parentHome: () => "/parent",
   books: (o: { term?: string; class?: string; student?: string; teacher?: string; title?: string } = {}) => q("/books", o),
   learn: (o: { assignment?: number; activity?: string } = {}) => q("/learn", o),
-  vocab: (test: number) => q("/learn/vocab", { test }),
+  /** go: 열자마자 다음 단계 시작 */
+  vocab: (test: number, o: { go?: boolean } = {}) => q("/learn/vocab", { test, go: o.go ? 1 : undefined }),
   /** 직원 단어장. day는 Day 번호 */
   wordbook: (o: { tab?: "cards"; book?: number; day?: number } = {}) => q("/vocab", o),
   bell: () => "/bell",
+  /** 밖의 사이트: Bookr에서 매일 새벽 긁어온 책 권수 */
+  bookr: () => "https://dahard1987-sketch.github.io/bookr-dashboard/",
   accounts: () => "/director/accounts",
   wordSheet: (test: number) => q("/print/words", { test }),
 };

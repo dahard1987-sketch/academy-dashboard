@@ -25,7 +25,7 @@ export const useSheetContext = (testId: number) => useQuery({
     if (!test) return null; // 지워졌거나 없는 시험
     const [cls, books, uses, days, sheets, past] = await Promise.all([
       supabase.from("classes").select("name").eq("id", test.class_id).single(),
-      supabase.from("vocab_books").select("id,title").order("sort"),
+      supabase.from("vocab_books").select("id,title").eq("kind", "words").order("sort"),
       supabase.from("textbook_uses").select("vocab_book_id,start_date,end_date").eq("class_id", test.class_id).is("student_id", null)
         .not("vocab_book_id", "is", null).lte("start_date", test.date).order("start_date", { ascending: false }),
       supabase.from("word_test_days").select("vocab_days(n,book_id)").eq("test_id", testId),

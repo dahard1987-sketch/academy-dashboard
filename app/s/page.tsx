@@ -6,6 +6,7 @@ import { LoadError, Skeleton, Badge, Card, EmptyState, PageContainer, PageSectio
 import { AttendanceList, ClassHistory, TabHabitBar, preferredTab, useTabHabit, CreditList, ReadingList, STUDENT_TABS, StudentSummary, useStudent } from "@entities/student";
 import { StudentHomework } from "@features/homework";
 import { NotesBoard } from "@features/notes";
+import { StudyTime } from "@features/study";
 import { StudentWords } from "@features/words";
 import { ClassLink } from "@entities/class";
 import { AppShell, STAFF } from "@apps/shell";
@@ -62,13 +63,13 @@ function TabBody({ tab, id, classes, note }: { tab: StudentTab; id: string; clas
     <>
       <PageSection><StudentSummary id={id} />{note && <p className="whitespace-pre-line rounded-md border px-4 py-3 text-sm text-foreground">{note}</p>}</PageSection>
       <PageSection title="단어시험"><Card><StudentWords studentId={id} staff limit={5} /></Card></PageSection>
-      <PageSection title="숙제"><Card><StudentHomework id={id} staff limit={8} /></Card></PageSection>
+      <PageSection title="숙제"><Card><StudyTime id={id} /><StudentHomework id={id} staff limit={8} /></Card></PageSection>
     </>
   );
   return (
     <PageSection>
       <Card>
-        {tab === "attendance" ? <AttendanceList id={id} staff /> : tab === "homework" ? <StudentHomework id={id} staff />
+        {tab === "attendance" ? <AttendanceList id={id} staff /> : tab === "homework" ? <><StudyTime id={id} /><StudentHomework id={id} staff /></>
           : tab === "words" ? <StudentWords studentId={id} staff /> : tab === "credits" ? <CreditList id={id} staff />
           : tab === "reading" ? <ReadingList id={id} classes={classes} /> : (
             <ClassHistory id={id} />

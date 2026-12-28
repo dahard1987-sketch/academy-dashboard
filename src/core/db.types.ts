@@ -1072,6 +1072,81 @@ export type Database = {
         }
         Relationships: []
       }
+      study_days: {
+        Row: {
+          student_id: string
+          day: string
+          ms: number
+        }
+        Insert: {
+          student_id: string
+          day: string
+          ms: number
+        }
+        Update: {
+          student_id?: string
+          day?: string
+          ms?: number
+        }
+        Relationships: []
+      }
+      study_pace: {
+        Row: {
+          student_id: string
+          activity: string
+          ms: number
+          cards: number
+          updated_at: string
+        }
+        Insert: {
+          student_id: string
+          activity: string
+          ms: number
+          cards: number
+          updated_at?: string
+        }
+        Update: {
+          student_id?: string
+          activity?: string
+          ms?: number
+          cards?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      study_phases: {
+        Row: {
+          student_id: string
+          test_id: number
+          mode: string
+          dir: string
+          targets: string[]
+          solved: string[]
+          opened_at: string
+          days: number[]
+        }
+        Insert: {
+          student_id: string
+          test_id: number
+          mode: string
+          dir: string
+          targets: string[]
+          solved?: string[]
+          opened_at?: string
+          days: number[]
+        }
+        Update: {
+          student_id?: string
+          test_id?: number
+          mode?: string
+          dir?: string
+          targets?: string[]
+          solved?: string[]
+          opened_at?: string
+          days?: number[]
+        }
+        Relationships: []
+      }
       teachers: {
         Row: {
           id: string
@@ -1207,18 +1282,24 @@ export type Database = {
           title: string
           hidden: boolean
           sort: number
+          kind: string
+          verbs_book_id: number | null
         }
         Insert: {
           id?: number
           title: string
           hidden?: boolean
           sort?: number
+          kind?: string
+          verbs_book_id?: number | null
         }
         Update: {
           id?: number
           title?: string
           hidden?: boolean
           sort?: number
+          kind?: string
+          verbs_book_id?: number | null
         }
         Relationships: []
       }

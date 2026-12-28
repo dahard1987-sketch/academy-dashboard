@@ -1,15 +1,16 @@
 "use client";
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { Check, RotateCcw, Send, X } from "lucide-react";
-import { changed, homeOf, type Profile } from "@core";
-import { LoadError, Skeleton, Admonition, Button, buttonClass } from "@ui";
+import { changed, type Profile } from "@core";
+import { LoadError, Skeleton, Admonition, Button } from "@ui";
 import { submitAttempt, useAssignment } from "@features/learning";
+import { minutesLabel, NO_PACE, perCard, usePace } from "@features/study";
+import { NextUp } from "@features/todo";
 import { useActivity } from "./registry";
 import { Runner, Steps } from "./Runner";
 import type { AnyActivity, Config, Result } from "./types";
 
-type Saved = { id: string; seed: number; answers: string[]; result?: Result };
+type Saved = { id: string; seed: number; answers: string[]; ms?: number; result?: Result };
 const fresh = (): Saved => ({ id: crypto.randomUUID(), seed: Math.floor(Math.random() * 2 ** 31), answers: [] });
 // 같은 브라우저를 여러 학생이 쓸 수 있어 로그인 사용자와 과제로 나눈다. 제출이 끝날 때까지 결과를 지우지 않는다
 const load = (k: string): Saved => { try { return JSON.parse(localStorage.getItem(k) ?? "") as Saved; } catch { return fresh(); } };
@@ -24,15 +25,16 @@ export function Solve({ assignmentId, me }: { assignmentId: number; me: Profile 
   const a = q.data;
   const A = act.data;
   if (!a || !A) return <Admonition type="warning" title="과제 없음" />;
-  return <Attempt key={a.id} A={A} config={a.config as Config} store={`learn:${me.user_id}:${a.id}`} assignment={a.id} home={homeOf(me.role)} />;
+  return <Attempt key={a.id} A={A} config={a.config as Config} store={`learn:${me.user_id}:${a.id}`} assignment={a.id} student={me.student_id ?? ""} />;
 }
 
-function Attempt({ A, config, store, assignment, home }: { A: AnyActivity; config: Config; store: string; assignment: number; home: string }) {
+function Attempt({ A, config, store, assignment, student }: { A: AnyActivity; config: Config; store: string; assignment: number; student: string }) {
   const [s, setS] = useState<Saved>(() => load(store));
   const [sent, setSent] = useState<{ passed: boolean } | null>(null);
   const [err, setErr] = useState<string>();
   const [busy, setBusy] = useState(false);
   const items = useMemo(() => A.prepare(config, s.seed), [A, config, s.seed]);
+  const pace = usePace(student).data ?? NO_PACE;
   const save = (n: Saved) => { keep(store, n); setS(n); };
 
   const send = async (r: Result) => {
@@ -51,13 +53,14 @@ function Attempt({ A, config, store, assignment, home }: { A: AnyActivity; confi
     <ResultCard r={s.result} items={items} passed={sent?.passed}>
       {err && <Admonition type="destructive" title={err} />}
       {!sent ? <Button variant="primary" size="medium" loading={busy} onClick={() => void send(s.result!)} aria-label="제출"><Send size={16} /></Button>
-        : <span className="flex gap-2">
-            <Button size="medium" onClick={again} aria-label="다시 풀기"><RotateCcw size={16} /></Button>
-            <Link href={home} className={buttonClass("primary", "medium")}>홈</Link>
-          </span>}
+        : <>
+            {!sent.passed && <button type="button" onClick={again} autoFocus className="inline-flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand font-bold text-white transition hover:bg-brand-hover active:scale-[0.98]"><RotateCcw size={18} />다시 풀기</button>}
+            <NextUp student={student} current={`grammar:${assignment}`} quiet={!sent.passed} />
+          </>}
     </ResultCard>
   );
-  return <Runner activity={A} items={items} answers={s.answers} onAnswer={(answers) => save({ ...s, answers })}
+  return <Runner activity={A} items={items} answers={s.answers} spent={s.ms ?? 0} onSpend={(ms) => save({ ...s, ms })} onAnswer={(answers) => save({ ...s, answers })}
+    left={minutesLabel((items.length - s.answers.length) * perCard(`grammar:${A.key}`, pace, { ms: s.ms ?? 0, cards: s.ms ? s.answers.length : 0 }))}
     onFinish={(r) => { save({ ...s, result: r }); void send(r); }} />;
 }
 
@@ -75,7 +78,7 @@ function PreviewRun({ A }: { A: AnyActivity }) {
   const [s, setS] = useState(fresh);
   const items = useMemo(() => A.prepare(A.defaults, s.seed), [A, s.seed]);
   if (s.result) return <ResultCard r={s.result} items={items} passed={s.result.score >= A.defaults.passCorrect}><Button size="medium" onClick={() => setS(fresh())} aria-label="다시 풀기"><RotateCcw size={16} /></Button></ResultCard>;
-  return <Runner key={s.id} activity={A} items={items} answers={s.answers} onAnswer={(answers) => setS({ ...s, answers })} onFinish={(r) => setS({ ...s, result: r })} />;
+  return <Runner key={s.id} activity={A} items={items} answers={s.answers} spent={s.ms ?? 0} onSpend={(ms) => setS({ ...s, ms })} onAnswer={(answers) => setS({ ...s, answers })} onFinish={(r) => setS({ ...s, result: r })} />;
 }
 
 function ResultCard({ r, items, passed, children }: { r: Result; items: { id: string }[]; passed?: boolean; children: React.ReactNode }) {
@@ -88,7 +91,7 @@ function ResultCard({ r, items, passed, children }: { r: Result; items: { id: st
       )}
       <p className="tabular text-6xl font-semibold tracking-tight text-foreground">{r.score}<span className="text-3xl text-foreground-lighter">/{r.maxScore}</span></p>
       <div className="w-full"><Steps marks={items.map((x) => !r.payload.wrong.includes(x.id))} /></div>
-      <div className="flex flex-col items-center gap-3">{children}</div>
+      <div className="flex w-full flex-col items-center gap-3">{children}</div>
     </div>
   );
 }

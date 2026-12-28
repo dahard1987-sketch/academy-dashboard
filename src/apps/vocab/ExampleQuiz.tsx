@@ -9,7 +9,7 @@ import { Continue, QCard, useFeedback } from "./Quiz";
 
 /** 예문 빈칸 쓰기: 우리말 해석(굵은 부분이 빈칸)을 보고 예문 속 빈칸에 바로 쓴다. 예문이 여럿이면 무작위 하나.
  *  같은 단어인데 형태만 다르면(operate / operated) "형태" 표시 후 한 번 더 고치게 한다. 고쳐서 맞히면 맞음 */
-export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: (ok: boolean) => void }) {
+export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: () => void }) {
   const ex = useMemo(() => shuffle(examplesOf(card))[0], [card]);
   const blanks = useMemo(() => (ex ? ex.en.filter((s) => s[0]).map((s) => s[1].trim()) : []), [ex]);
   const { ok, setOk, next } = useFeedback(onAnswer);
@@ -31,7 +31,7 @@ export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: (ok
   let b = -1;
   return (
     <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
-      <QCard card={card}>
+      <QCard card={card} done={ok !== null}>
         <div className="flex min-h-40 flex-col justify-center gap-4 py-4">
         <p lang="en" className="text-2xl leading-[2.4] text-foreground">
           {ex.en.map(([bold, t], i) => {
@@ -49,7 +49,7 @@ export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: (ok
                     className={clsx("mx-0.5 inline-block border-0 border-b-2 bg-transparent px-1 text-center font-semibold text-brand outline-none focus-visible:shadow-none",
                       form ? "border-warning" : "border-foreground-light focus:border-brand")} />
                 ) : (
-                  <span className={clsx("mx-0.5 inline-block rounded-md border-b-2 border-success px-1 text-center font-bold text-success", !ok && "bg-success/10")}
+                  <span className={clsx("mx-0.5 inline-block rounded-md border-b-2 border-success px-1 text-center font-bold text-success", ok ? "vocab-pop" : "bg-success/10")}
                     style={{ minWidth: `${Math.max(word.length, 4) + 2}ch` }}>{word}</span>
                 )}
                 {t.match(/\s*$/)![0]}
@@ -66,7 +66,7 @@ export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: (ok
             <span className="inline-flex rounded-md bg-warning/15 px-2 py-1 text-sm font-bold text-warning">형태</span>
             <Matched tried={tried} answer={blankOf(ex)} />
           </>}
-          {ok === false && <span lang="en" className="text-lg text-foreground-lighter line-through">{text}</span>}
+          {ok === false && <span lang="en" className="vocab-shake text-lg text-foreground-lighter line-through">{text}</span>}
           {ok === null && (
             <button type="submit" disabled={!filled} aria-label="확인"
               className="ml-auto inline-flex size-14 items-center justify-center rounded-xl bg-brand text-white hover:bg-brand-hover disabled:opacity-40">

@@ -1,17 +1,23 @@
 "use client";
 import { useEffect, useState } from "react";
-import { DayStrip, LoadError, WeekGrid, Skeleton, Card, CardHeader, Chip, PageContainer, PageHeader, PageSection } from "@ui";
+import { useRouter, useSearchParams } from "next/navigation";
+import { DayStrip, LoadError, Tabs, WeekGrid, Skeleton, Card, CardHeader, Chip, PageContainer, PageHeader, PageSection } from "@ui";
 import { EventRows, useEvents } from "@features/calendar";
 import { useClassSlots, type Slot } from "@features/timetable";
-import { firstLoad, ClassRow, Student, addDays, today, weekdayOf, useNowMin, type Profile } from "@core";
+import { firstLoad, ClassRow, Student, addDays, to, today, weekdayOf, useNowMin, type Profile } from "@core";
 import { useBase } from "@entities/class";
 import { AttendanceList, CreditList, useCredits, useMyStudents, useReading, useStudentClasses } from "@entities/student";
 import { StudentHomework } from "@features/homework";
 import { useOnehourRate } from "@features/onehour";
 import { readingStat } from "@features/reading";
+import { StudyTime } from "@features/study";
 import { StudentWords } from "@features/words";
+import { Todo } from "./Todo";
 
+/** 학생: 할 일(첫 화면)과 내 기록. 학부모: 기록만 */
 export function StudentHome({ me }: { me: Profile }) {
+  const record = useSearchParams().get("tab") === "record";
+  const router = useRouter();
   const kids = useMyStudents(me.user_id);
   const [sid, setSid] = useState<string>();
   useEffect(() => { if (kids.data?.length && !sid) setSid(kids.data[0].id); }, [kids.data, sid]);
@@ -19,6 +25,15 @@ export function StudentHome({ me }: { me: Profile }) {
   if (kids.isError) return <LoadError onRetry={() => void kids.refetch()} />;
   if (!kids.data?.length) return <PageContainer><PageSection><p className="text-sm text-foreground-lighter">연결된 학생 없음</p></PageSection></PageContainer>;
   const s = kids.data.find((k) => k.id === sid) ?? kids.data[0];
+  if (me.role === "student") return (
+    <>
+      <div className="border-b bg-background"><PageContainer>
+        <Tabs items={[{ value: "todo", label: "할 일" }, { value: "record", label: "내 기록" }]} value={record ? "record" : "todo"} className="border-b-0 pt-2"
+          onChange={(t) => router.replace(to.studentHome(t === "record" ? "record" : undefined))} />
+      </PageContainer></div>
+      {record ? <Detail key={s.id} s={s} solve /> : <Todo key={s.id} s={s} />}
+    </>
+  );
   return (
     <>
       <PageHeader title={s.name_ko} description={[s.name_en, s.grade, s.school].filter(Boolean).join(" · ")}>
@@ -26,7 +41,7 @@ export function StudentHome({ me }: { me: Profile }) {
           <div className="flex gap-1.5 pb-4">{kids.data.map((k) => <Chip key={k.id} selected={k.id === s.id} onClick={() => setSid(k.id)}>{k.name_ko}{/* link-ok */}</Chip>)}</div>
         )}
       </PageHeader>
-      <Detail key={s.id} s={s} solve={me.role === "student"} />
+      <Detail key={s.id} s={s} solve={false} />
     </>
   );
 }
@@ -71,7 +86,7 @@ function Detail({ s, solve }: { s: Student; solve: boolean }) {
       </PageSection>
 
       <PageSection title="숙제">
-        <Card><StudentHomework id={s.id} solve={solve} /></Card>
+        <Card>{solve && <StudyTime id={s.id} />}<StudentHomework id={s.id} solve={solve} /></Card>
       </PageSection>
 
       <PageSection title="단어시험">

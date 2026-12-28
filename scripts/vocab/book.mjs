@@ -15,9 +15,9 @@ if (!url) { console.error('사용: book.mjs <book.json> <예문 폴더> "<교재
 const key = new URL(url).hostname === "127.0.0.1"
   ? execFileSync("node", ["scripts/local-db/gateway.mjs", "--service-key"], { encoding: "utf8" }).trim()
   : /^SUPABASE_SERVICE_ROLE_KEY=(\S+)/m.exec(readFileSync(".local/google-tts.env", "utf8"))?.[1];
-async function rest(path, body, prefer) {
+async function rest(path, body, prefer, method = body ? "POST" : "GET") {
   const res = await fetch(`${url}/rest/v1/${path}`, {
-    method: body ? "POST" : "GET", body: body && JSON.stringify(body),
+    method, body: body && JSON.stringify(body),
     headers: { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json", prefer: `return=representation${prefer ? `,${prefer}` : ""}` },
   });
   if (!res.ok) throw new Error(`${path.split("?")[0]}: ${res.status} ${await res.text()}`);
@@ -53,6 +53,11 @@ if (none.length) throw new Error(`예문이나 뜻이 없는 카드 ${none.lengt
 const books = await rest("vocab_books?select=id,title,sort");
 const bookId = books.find((b) => b.title === title)?.id
   ?? (await rest("vocab_books?select=id", { title, hidden: false, sort: Math.max(-1, ...books.map((b) => b.sort)) + 1 }))[0].id;
+// 불규칙동사를 같이 보는 교재(024)
+if (title === "더블보카 Core") {
+  const [verbs] = await rest("vocab_books?select=id&kind=eq.verbs");
+  if (verbs) await rest(`vocab_books?select=id&id=eq.${bookId}`, { verbs_book_id: verbs.id }, undefined, "PATCH");
+}
 const ns = [...new Set(cards.map((c) => c.day))].sort((a, b) => a - b);
 const days = new Map((await rest("vocab_days?select=id,n&on_conflict=book_id,n",
   ns.map((n) => ({ book_id: bookId, n, title: `Day ${String(n).padStart(2, "0")}` })), "resolution=merge-duplicates")).map((d) => [d.n, d.id]));

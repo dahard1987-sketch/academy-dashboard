@@ -10,6 +10,7 @@ export type RunState = {
   answered: number;  // 저장 간격 세기
   round: number;
   muted?: string[];  // 듣기 회차에서 소리 없이 푼 카드
+  time?: Record<string, number>; // 카드마다 쓴 시간(ms, 다시 푼 것 포함)
 };
 
 export const shuffle = <T,>(xs: T[], rand = Math.random) => {
@@ -36,6 +37,16 @@ export function quizAnswer(s: RunState, id: string, ok: boolean): RunState {
   if (ok) return { ...s, queue: rest, known: [...s.known, id], answered: s.answered + 1 };
   const at = Math.min(rest.length, 3);
   return { ...s, queue: [...rest.slice(0, at), id, ...rest.slice(at)], misses: { ...s.misses, [id]: (s.misses[id] ?? 0) + 1 }, answered: s.answered + 1 };
+}
+
+/** 카드에 쓴 시간 더하기 */
+export const addTime = (s: RunState, id: string, ms: number): RunState => ({ ...s, time: { ...s.time, [id]: (s.time?.[id] ?? 0) + ms } });
+/** 쓴 시간 전부와, 해결한 카드에 쓴 시간 */
+export function timeOf(s: RunState) {
+  const known = new Set(s.known), all = Object.entries(s.time ?? {});
+  const sum = (xs: [string, number][]) => xs.reduce((a, [, ms]) => a + ms, 0);
+  const mine = all.filter(([id]) => known.has(id));
+  return { ms: sum(all), solvedMs: sum(mine), solved: mine.length };
 }
 
 /** 소리 없이 푼 카드 표시(듣기 회차) */
@@ -92,7 +103,7 @@ export function choicesFor(c: VocabCard, pool: VocabCard[], dir: Dir, rand = Mat
   return shuffle([c, ...others], rand);
 }
 
-export const modeLabel: Record<Mode, string> = { flash: "낱말카드", choice: "객관식", typing: "쓰기", example: "예문", listen: "듣기" };
+export const modeLabel: Record<Mode, string> = { flash: "낱말카드", choice: "객관식", typing: "쓰기", example: "예문", listen: "듣기", irregular: "불규칙" };
 
 // --- 예문 빈칸 ---
 export type Seg = [number, string];

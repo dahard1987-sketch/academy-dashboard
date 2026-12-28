@@ -1,62 +1,57 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
-import { ChevronLeft, ChevronRight, Shuffle, Star } from "lucide-react";
+import { ChevronLeft, ChevronRight, Shuffle, Star, Volume2, VolumeX } from "lucide-react";
 import type { Dir, VocabCard } from "@features/vocab";
+import { Deck, type DeckHandle } from "./Deck";
 import { shuffle } from "./engine";
-import { Related } from "./Related";
+import { prefs, setPref, usePrefs } from "./prefs";
 import { Speak } from "./Speak";
-import { displayMeaning } from "./senses";
+import { cue, hush, say } from "./speech";
 
-/** 세트 화면 미리보기 카드: 눌러서 뒤집기, 좌우로 넘기기, 섞기, 발음, 별표. 학습 기록은 남기지 않는다 */
+const deal = (cards: VocabCard[]) => (prefs().shuffle ? shuffle(cards) : cards);
+
+/** 세트 화면 미리보기 카드: 뒤집기, 왼쪽으로 던지면 다음, 오른쪽이면 이전, 별표. 아래 단추로 섞기와 자동 발음을 켜고 끈다(낱말카드에도 적용) */
 export function Preview({ cards, dir, starred, onStar }: {
   cards: VocabCard[]; dir: Dir; starred: Set<string>; onStar: (id: string) => void;
 }) {
-  const [order, setOrder] = useState(cards);
-  const [i, setI] = useState(0);
-  const [flipped, setFlipped] = useState(false);
+  const { shuffle: mixed, sound } = usePrefs();
+  const [order, setOrder] = useState(() => deal(cards));
+  const [{ i, turn }, setAt] = useState({ i: 0, turn: 0 });
+  const deck = useRef<DeckHandle>(null);
   const key = cards.map((c) => c.id).join();
-  useEffect(() => { setOrder(cards); setI(0); setFlipped(false); }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  const go = (d: number) => { setFlipped(false); setI((x) => (x + d + order.length) % order.length); };
-  useEffect(() => {
-    const on = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (e.key === "ArrowLeft") go(-1); else if (e.key === "ArrowRight") go(1);
-      else if (e.key === " ") { e.preventDefault(); setFlipped((f) => !f); }
-    };
-    window.addEventListener("keydown", on);
-    return () => window.removeEventListener("keydown", on);
-  });
-  const c = order[i];
+  const restart = () => { setOrder(deal(cards)); setAt((a) => ({ i: 0, turn: a.turn + 1 })); };
+  const seen = useRef(key);
+  useEffect(() => { if (seen.current !== key) { seen.current = key; restart(); } }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const at = (d: number) => (i + d + order.length) % order.length;
+  const c = order[i], next = order[at(1)];
+  useEffect(() => { cue(c); cue(next); }, [c, next]);
+  useEffect(() => hush, []);
   if (!c) return null;
-  const show = flipped ? (dir === "en" ? "ko" : "en") : dir;
-  const text = show === "en" ? c.word : displayMeaning(c.meaning);
+  const round = "inline-flex size-12 items-center justify-center rounded-full border border-default bg-surface-100 text-foreground-light transition duration-150 hover:text-foreground active:scale-90 motion-reduce:transform-none";
+  const toggle = (on: boolean) => clsx("inline-flex size-11 items-center justify-center rounded-full transition duration-150 active:scale-90 motion-reduce:transform-none", on ? "bg-brand/10 text-brand-600" : "text-foreground-muted hover:bg-surface-200");
   return (
-    <div className="flex flex-col gap-3">
-      <div role="button" tabIndex={0} onClick={() => setFlipped((f) => !f)} aria-label="뒤집기"
-        className="relative flex h-64 cursor-pointer select-none flex-col items-center overflow-y-auto rounded-2xl border border-default bg-surface-100 p-8 shadow-sm sm:h-72">
-        <span lang={show} className={clsx("mt-auto whitespace-pre-line text-center leading-snug text-foreground",
-          show === "en" ? "text-4xl font-semibold" : text.length > 24 ? "text-xl" : "text-3xl")}>
-          {show === "ko" ? text.replace(/;\s*/g, ";\n") : text}
-        </span>
-        {flipped && <Related card={c} />}
-        <span className="mb-auto" />
-        <div className="absolute right-3 top-3 flex items-center" onClick={(e) => e.stopPropagation()}>
-          <Speak card={c} />
-          <button type="button" onClick={() => onStar(c.id)} aria-label="별표" aria-pressed={starred.has(c.id)}
-            className={clsx("inline-flex size-9 items-center justify-center rounded-full hover:bg-surface-200", starred.has(c.id) ? "text-warning" : "text-foreground-light")}>
-            <Star size={18} fill={starred.has(c.id) ? "currentColor" : "none"} />
-          </button>
+    <div className="flex flex-col gap-6">
+      <Deck ref={deck} card={c} turn={turn} dir={dir} right={-1} className="h-64 sm:h-72"
+        peek={(side) => (order.length > 1 ? order[at(side < 0 ? 1 : -1)] : undefined)}
+        onFlip={() => { if (sound) void say(c); }}
+        onToss={(side) => { hush(); setAt({ i: at(side < 0 ? 1 : -1), turn: turn + 1 }); }}
+        tools={
+          <div className="absolute right-3 top-3 flex items-center" onMouseDown={(e) => e.preventDefault()}>
+            <Speak card={c} />
+            <button type="button" onClick={() => onStar(c.id)} aria-label="별표" aria-pressed={starred.has(c.id)}
+              className={clsx("inline-flex size-9 items-center justify-center rounded-full transition duration-150 hover:bg-surface-200 active:scale-75 motion-reduce:transform-none", starred.has(c.id) ? "text-warning" : "text-foreground-light")}>
+              <Star size={18} fill={starred.has(c.id) ? "currentColor" : "none"} />
+            </button>
+          </div>} />
+      <div className="flex items-center justify-between" onMouseDown={(e) => e.preventDefault()}>
+        <button type="button" onClick={() => { setPref("shuffle", !mixed); restart(); }} aria-label="섞기" aria-pressed={mixed} className={toggle(mixed)}><Shuffle size={18} /></button>
+        <div className="flex items-center gap-4">
+          <button type="button" onClick={() => deck.current?.toss(1)} aria-label="이전" className={round}><ChevronLeft size={20} /></button>
+          <span className="tabular min-w-16 text-center text-sm font-semibold text-foreground-light">{i + 1} / {order.length}</span>
+          <button type="button" onClick={() => deck.current?.toss(-1)} aria-label="다음" className={round}><ChevronRight size={20} /></button>
         </div>
-      </div>
-      <div className="relative flex items-center justify-center gap-5">
-        <button type="button" onClick={() => { setOrder(shuffle(order)); setI(0); setFlipped(false); }} aria-label="섞기"
-          className="absolute left-0 inline-flex size-10 items-center justify-center rounded-full text-foreground-lighter hover:bg-surface-200 hover:text-foreground"><Shuffle size={17} /></button>
-        <button type="button" onClick={() => go(-1)} aria-label="이전"
-          className="inline-flex size-11 items-center justify-center rounded-full border border-default bg-surface-100 text-foreground-light hover:text-foreground"><ChevronLeft size={20} /></button>
-        <span className="tabular min-w-16 text-center text-sm font-semibold text-foreground-light">{i + 1} / {order.length}</span>
-        <button type="button" onClick={() => go(1)} aria-label="다음"
-          className="inline-flex size-11 items-center justify-center rounded-full border border-default bg-surface-100 text-foreground-light hover:text-foreground"><ChevronRight size={20} /></button>
+        <button type="button" onClick={() => { setPref("sound", !sound); hush(); }} aria-label="자동 발음" aria-pressed={sound} className={toggle(sound)}>{sound ? <Volume2 size={18} /> : <VolumeX size={18} />}</button>
       </div>
     </div>
   );

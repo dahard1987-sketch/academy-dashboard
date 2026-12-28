@@ -1,36 +1,42 @@
 "use client";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import clsx from "clsx";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check, X } from "lucide-react";
 import type { Dir, VocabCard } from "@features/vocab";
 import { answerOf, choicesFor, promptOf, typingOk } from "./engine";
 import { Speak } from "./Speak";
+import "./motion.css";
 
 /** clue: 뜻 하나만 줄 때 그 뜻(뜻 보고 영어 문제). 답한 뒤에는 전체 뜻도 보인다 */
-type Props = { card: VocabCard; pool: VocabCard[]; dir: Dir; onAnswer: (ok: boolean) => void; clue?: string };
+type Props = { card: VocabCard; pool: VocabCard[]; dir: Dir; onAnswer: () => void; clue?: string };
+
+/** 채점 순간 알림. 기록은 여기서 바로 남고, onAnswer는 화면을 다음 문제로 넘기기만 한다 */
+export const Judged = createContext<(ok: boolean) => void>(() => undefined);
 
 /** 맞으면 잠깐 뒤 다음, 틀리면 정답을 보이고 Enter나 계속 버튼으로 다음 */
-export function useFeedback(onAnswer: (ok: boolean) => void) {
-  const [ok, setOk] = useState<boolean | null>(null);
-  const next = () => { if (ok !== null) onAnswer(ok); };
+export function useFeedback(onAnswer: () => void) {
+  const [ok, set] = useState<boolean | null>(null);
+  const judged = useContext(Judged);
+  const setOk = (v: boolean) => { set(v); judged(v); };
+  const next = () => { if (ok !== null) onAnswer(); };
   useEffect(() => {
     if (ok !== true) return;
-    const t = setTimeout(() => onAnswer(true), 650);
+    const t = setTimeout(() => onAnswer(), 650);
     return () => clearTimeout(t);
   }, [ok, onAnswer]);
   useEffect(() => {
     if (ok !== false) return;
-    const on = (e: KeyboardEvent) => { if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); onAnswer(false); } };
+    const on = (e: KeyboardEvent) => { if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); onAnswer(); } };
     const t = setTimeout(() => window.addEventListener("keydown", on), 50);
     return () => { clearTimeout(t); window.removeEventListener("keydown", on); };
   }, [ok, onAnswer]);
   return { ok, setOk, next };
 }
 
-/** 문제 카드: 흰 카드 하나에 문제와 답 */
-export function QCard({ card, children, speak }: { card: VocabCard; children: ReactNode; speak?: boolean }) {
+/** 문제 카드: 흰 카드 하나에 문제와 답. 답한 뒤(done)에는 들어오는 움직임을 끈다(안에 있는 계속 띠의 fixed가 어긋나지 않게) */
+export function QCard({ card, children, speak, done }: { card: VocabCard; children: ReactNode; speak?: boolean; done: boolean }) {
   return (
-    <div className="relative flex flex-col gap-6 rounded-2xl border border-default bg-surface-100 p-6 shadow-sm sm:p-8">
+    <div className={clsx("relative flex flex-col gap-6 rounded-3xl border border-default bg-surface-100 p-6 shadow-sm sm:p-8", !done && "vocab-enter")}>
       {speak && <div className="absolute right-3 top-3"><Speak card={card} /></div>}
       {children}
     </div>
@@ -89,11 +95,25 @@ export function Fix({ mine, answer, lang = "en" }: { mine: string; answer: strin
   const mark = useMemo(() => (lang === "en" && mine ? spellMarks(mine, answer) : null) ?? [], [mine, answer, lang]);
   return (
     <div className="flex flex-col gap-2">
-      {mine && <span lang={lang} className="px-1 text-lg text-foreground-lighter line-through">{mine}</span>}
+      {mine && <span lang={lang} className="vocab-shake px-1 text-lg text-foreground-lighter line-through">{mine}</span>}
       <span lang={lang} className="rounded-xl border-2 border-success bg-success/10 px-4 py-3 text-xl font-bold text-foreground">
         {lang === "en" ? [...answer].map((ch, i) => <span key={i} className={clsx(mark[i] && ch.trim() && "rounded-sm bg-brand px-px text-white")}>{ch}</span>) : answer}
       </span>
     </div>
+  );
+}
+
+/** 보기 하나. mark: 채점 전 null */
+export function OptionButton({ n, text, lang, mark, pop, onClick }: { n: number; text: string; lang: "en" | "ko"; mark: "right" | "wrong" | "off" | null; pop?: boolean; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} disabled={mark !== null}
+      className={clsx("flex min-h-16 items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left transition duration-150 enabled:active:scale-[0.98]",
+        mark === "right" ? clsx("border-success bg-success/10", pop && "vocab-pop") : mark === "wrong" ? "vocab-shake border-destructive bg-destructive/10" : mark ? "border-default opacity-50" : "border-default bg-surface-100 hover:border-brand hover:bg-brand/5")}>
+      <span className={clsx("tabular inline-flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+        mark === "right" ? "bg-success text-white" : mark === "wrong" ? "bg-destructive text-white" : "bg-surface-200 text-foreground-lighter")}>
+        {mark === "right" ? <Check size={16} strokeWidth={3} className="vocab-bump" /> : mark === "wrong" ? <X size={16} strokeWidth={3} /> : n}</span>
+      <span lang={lang} className="text-base font-semibold text-foreground sm:text-lg">{text}</span>
+    </button>
   );
 }
 
@@ -109,21 +129,11 @@ export function Choice({ card, pool, dir, onAnswer, clue }: Props) {
     return () => window.removeEventListener("keydown", on);
   });
   return (
-    <QCard card={card} speak={dir === "en"}>
+    <QCard card={card} speak={dir === "en"} done={ok !== null}>
       <Prompt text={clue ?? promptOf(card, dir)} lang={dir} full={clue && ok !== null ? promptOf(card, dir) : undefined} />
       <div className="grid gap-3 sm:grid-cols-2">
-        {options.map((o, i) => {
-          const right = ok !== null && o.id === card.id, wrong = ok !== null && o.id === picked && !right;
-          return (
-            <button key={o.id} type="button" onClick={() => pick(o.id)} disabled={ok !== null}
-              className={clsx("flex min-h-14 items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition-colors",
-                right ? "border-success bg-success/10" : wrong ? "border-destructive bg-destructive/10" : ok !== null ? "border-default opacity-50" : "border-default hover:border-brand")}>
-              <span className={clsx("tabular inline-flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-                right ? "bg-success text-white" : wrong ? "bg-destructive text-white" : "bg-surface-200 text-foreground-lighter")}>{i + 1}</span>
-              <span lang={dir === "en" ? "ko" : "en"} className="text-base font-semibold text-foreground">{answerOf(o, dir)}</span>
-            </button>
-          );
-        })}
+        {options.map((o, i) => <OptionButton key={o.id} n={i + 1} text={answerOf(o, dir)} lang={dir === "en" ? "ko" : "en"} onClick={() => pick(o.id)} pop={ok === true}
+          mark={ok === null ? null : o.id === card.id ? "right" : o.id === picked ? "wrong" : "off"} />)}
       </div>
       {ok === false && <Continue onNext={next} />}
     </QCard>
@@ -138,7 +148,7 @@ export function Typing({ card, dir, onAnswer, clue }: Omit<Props, "pool">) {
   useEffect(() => { input.current?.focus(); }, []);
   const submit = () => { if (ok === null && text.trim()) setOk(typingOk(text, card.word)); };
   return (
-    <QCard card={card}>
+    <QCard card={card} done={ok !== null}>
       <Prompt text={clue ?? promptOf(card, dir)} lang={dir} full={clue && ok === false ? promptOf(card, dir) : undefined} />
       {ok === false ? <Fix mine={text.trim()} answer={card.word} /> : <AnswerInput value={text} onChange={setText} onSubmit={submit} ok={ok} inputRef={input} />}
       {ok === false && <Continue onNext={next} />}
@@ -155,7 +165,7 @@ export function AnswerInput({ value, onChange, onSubmit, ok, inputRef }: {
       <input ref={inputRef} value={value} onChange={(e) => onChange(e.target.value)} readOnly={ok !== null} lang="en"
         autoCapitalize="off" autoComplete="off" autoCorrect="off" spellCheck={false} aria-label="영어"
         className={clsx("h-14 min-w-0 flex-1 rounded-xl border-2 bg-surface-100 px-4 text-xl font-semibold text-foreground outline-none focus-visible:shadow-none",
-          ok === true ? "border-success bg-success/10" : "border-default focus:border-brand")} />
+          ok === true ? "vocab-pop border-success bg-success/10" : "border-default focus:border-brand")} />
       <button type="submit" disabled={ok !== null || !value.trim()} aria-label="확인"
         className="inline-flex size-14 shrink-0 items-center justify-center rounded-xl bg-brand text-white hover:bg-brand-hover disabled:opacity-40">
         <ArrowRight size={20} />

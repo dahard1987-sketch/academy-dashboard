@@ -1,13 +1,14 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { livePhases, stepsOf, verbCount, verbRound, type Phase } from "./path";
 import { today, addDays, changed, fetchAll, must, supabase, type Tables } from "@core";
 
 export type VocabCard = Pick<Tables<"vocab_cards">, "id" | "day_id" | "word" | "meaning" | "audio" | "sort" | "examples" | "related">;
-export type VocabDay = Pick<Tables<"vocab_days">, "id" | "n" | "title" | "book_id"> & { vocab_books: { title: string } | null };
+export type VocabDay = Pick<Tables<"vocab_days">, "id" | "n" | "title" | "book_id"> & { vocab_books: { title: string; verbs_book_id: number | null } | null };
 export type CardState = Pick<Tables<"vocab_state">, "card_id" | "status" | "hard" | "level" | "debt">;
 export type Run = Tables<"vocab_runs">;
 /** 학습 세트 = 범위 Day가 붙은 단어시험 */
 export type VocabSet = Pick<Tables<"word_tests">, "id" | "class_id" | "date" | "range"> & { days: VocabDay[] };
-export type Mode = "flash" | "choice" | "typing" | "example" | "listen";
+export type Mode = "flash" | "choice" | "typing" | "example" | "listen" | "irregular";
 export type Dir = "en" | "ko";
 /** heard: 듣기 회차에서 소리를 듣고 풀었는지(못 들어요면 false, 단계가 덜 오른다) */
 export type Result = { card: string; known: boolean; hard: boolean; heard?: boolean };
@@ -22,11 +23,12 @@ export const vocabKeys = {
   progress: (classId: string) => ["vocab", "progress", classId] as const,
 };
 
-const DAY = "id,n,title,book_id,vocab_books(title)";
+const DAY = "id,n,title,book_id,vocab_books(title,verbs_book_id)";
+const PHASE = "test_id,mode,dir,targets,solved,days";
 const daysOf = (rows: { vocab_days: VocabDay | null }[]) =>
   rows.map((r) => r.vocab_days).filter((d): d is VocabDay => !!d).sort((a, b) => a.book_id - b.book_id || a.n - b.n);
 
-/** 학생의 세트 목록과 세트별 카드 수, 알고 있음 수 */
+/** 학생의 세트 목록과 세트별 카드 수, 알고 있음 수, 학습 길의 단계 */
 export const useMySets = (student: string) => useQuery({
   queryKey: vocabKeys.sets(student),
   queryFn: async () => {
@@ -37,17 +39,32 @@ export const useMySets = (student: string) => useQuery({
     const sets: VocabSet[] = tests.map(({ word_test_days, ...t }) => ({ ...t, days: daysOf(word_test_days) }));
     const dayIds = [...new Set(sets.flatMap((s) => s.days.map((d) => d.id)))];
     if (!dayIds.length) return [];
-    const cards = await fetchAll<{ id: string; day_id: number }>((a, b) => supabase.from("vocab_cards").select("id,day_id").in("day_id", dayIds).eq("active", true).order("id").range(a, b));
+    const cards = await fetchAll<{ id: string; day_id: number; ex: unknown }>((a, b) => supabase.from("vocab_cards").select("id,day_id,ex:examples->0->en->0->0").in("day_id", dayIds).eq("active", true).order("id").range(a, b));
     const known = new Set((await fetchAll<{ card_id: string }>((a, b) => supabase.from("vocab_state").select("card_id").eq("student_id", student).eq("status", "known").order("card_id").range(a, b))).map((x) => x.card_id));
+    const phases = must<Phase[]>(await supabase.from("study_phases").select(PHASE).eq("student_id", student).in("test_id", sets.map((s) => s.id)));
     return sets.map((s) => {
       const ids = new Set(s.days.map((d) => d.id));
       const mine = cards.filter((c) => ids.has(c.day_id));
-      return { ...s, total: mine.length, known: mine.filter((c) => known.has(c.id)).length };
+      const inSet = new Set(mine.map((c) => c.id));
+      const k = mine.filter((c) => known.has(c.id)).length;
+      const steps = stepsOf(livePhases(phases.filter((p) => p.test_id === s.id), s.days),
+        { total: mine.length, unknown: mine.length - k, examples: mine.filter((c) => c.ex != null).length, verbs: verbCount(verbRound(s.days)) },
+        (id, mode) => mode === "irregular" || inSet.has(id));
+      return { ...s, total: mine.length, known: k, steps };
     });
   },
 });
 
-/** 세트 하나: 카드, 내 상태, 별표, 끝나지 않은 회차 */
+const CARD = "id,day_id,word,meaning,audio,sort,examples,related";
+/** 그 범위에서 볼 불규칙동사: 이번 회(now)와 앞 회(past) */
+async function fetchVerbs(days: VocabDay[]) {
+  const round = verbRound(days), book = days.find((d) => d.vocab_books?.verbs_book_id)?.vocab_books?.verbs_book_id;
+  if (!round || !book) return { now: [], past: [] };
+  const rows = must<{ id: number; n: number; vocab_cards: VocabCard[] }[]>(await supabase.from("vocab_days").select(`id,n,vocab_cards(${CARD})`).eq("book_id", book).lte("n", round));
+  return { now: rows.filter((r) => r.n === round).flatMap((r) => r.vocab_cards), past: rows.filter((r) => r.n < round).flatMap((r) => r.vocab_cards) };
+}
+
+/** 세트 하나: 카드, 불규칙동사, 내 상태, 별표, 단계, 끝나지 않은 회차 */
 export const useSet = (test: number, student: string) => useQuery({
   queryKey: vocabKeys.set(test, student),
   queryFn: async () => {
@@ -57,14 +74,16 @@ export const useSet = (test: number, student: string) => useQuery({
     const { word_test_days, ...rest } = t;
     const days = daysOf(word_test_days);
     const order = new Map(days.map((d, i) => [d.id, i]));
-    const cards = (await fetchAll<VocabCard>((a, b) => supabase.from("vocab_cards").select("id,day_id,word,meaning,audio,sort,examples,related")
+    const cards = (await fetchAll<VocabCard>((a, b) => supabase.from("vocab_cards").select(CARD)
       .in("day_id", days.map((d) => d.id)).eq("active", true).order("id").range(a, b)))
       .sort((a, b) => order.get(a.day_id)! - order.get(b.day_id)! || a.sort - b.sort);
-    const ids = new Set(cards.map((c) => c.id));
+    const verbs = await fetchVerbs(days);
+    const ids = new Set([...cards, ...verbs.now, ...verbs.past].map((c) => c.id));
     const state = (await fetchAll<CardState>((a, b) => supabase.from("vocab_state").select("card_id,status,hard,level,debt").eq("student_id", student).order("card_id").range(a, b))).filter((s) => ids.has(s.card_id));
     const stars = must<{ card_id: string }[]>(await supabase.from("vocab_stars").select("card_id").eq("student_id", student)).map((s) => s.card_id).filter((id) => ids.has(id));
-    const open = must<Run[]>(await supabase.from("vocab_runs").select("*").eq("student_id", student).eq("test_id", test).is("finished_at", null).order("started_at", { ascending: false }).limit(3));
-    return { set: { ...rest, days } as VocabSet, cards, state, stars, open };
+    const open = must<Run[]>(await supabase.from("vocab_runs").select("*").eq("student_id", student).eq("test_id", test).is("finished_at", null).order("started_at", { ascending: false }).limit(12));
+    const phases = livePhases(must<Phase[]>(await supabase.from("study_phases").select(PHASE).eq("student_id", student).eq("test_id", test)), days);
+    return { set: { ...rest, days } as VocabSet, cards, verbs, state, stars, phases, open };
   },
 });
 
@@ -75,6 +94,8 @@ const rpc = async <T>(fn: string, args: Record<string, unknown>) => {
 };
 export const startRun = (id: string, test: number, mode: Mode, dir: Dir, cards: string[]) =>
   rpc<Run>("vocab_start", { p_id: id, p_test: test, p_mode: mode, p_dir: dir, p_cards: cards });
+/** 단계 열기. 이미 열려 있으면 그 대상이 온다 */
+export const openPhase = (test: number, mode: Mode, dir: Dir, cards: string[]) => rpc<Phase>("study_open", { p_test: test, p_mode: mode, p_dir: dir, p_cards: cards });
 /** 버전이 다르면 code 40001(다른 탭이 먼저 저장) */
 export const saveRun = (run: string, version: number, state: object) => rpc<number>("vocab_save", { p_run: run, p_version: version, p_state: state });
 export const finishRun = (run: string, version: number, results: Result[], summary: object) =>
@@ -97,11 +118,19 @@ export async function audioUrl(card: VocabCard, voice: string | null = randomVoi
   return data?.signedUrl ?? null;
 }
 
+/** 여러 카드의 음성 주소를 한 번에(경로 → 주소) */
+export async function audioUrls(cards: VocabCard[]) {
+  const paths = cards.flatMap((c) => Object.values((c.audio as Record<string, string> | null) ?? {}));
+  if (!paths.length) return new Map<string, string>();
+  const { data } = await supabase.storage.from("vocab-audio").createSignedUrls(paths, 3600);
+  return new Map((data ?? []).filter((x) => x.path && x.signedUrl).map((x) => [x.path!, x.signedUrl]));
+}
+
 // --- 직원 ---
 export type Book = Pick<Tables<"vocab_books">, "id" | "title" | "hidden"> & { vocab_days: Pick<Tables<"vocab_days">, "id" | "n" | "title">[] };
 export const useBooks = () => useQuery({
   queryKey: vocabKeys.books,
-  queryFn: async () => must<Book[]>(await supabase.from("vocab_books").select("id,title,hidden,vocab_days(id,n,title)").order("sort").order("n", { referencedTable: "vocab_days" })),
+  queryFn: async () => must<Book[]>(await supabase.from("vocab_books").select("id,title,hidden,vocab_days(id,n,title)").eq("kind", "words").order("sort").order("n", { referencedTable: "vocab_days" })),
   staleTime: 5 * 60_000,
 });
 

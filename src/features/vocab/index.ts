@@ -1,8 +1,9 @@
 // 단어 학습 공개 API(데이터, 학생 세트 카드, 직원 Day 선택과 진도). 학습 화면은 src/apps/vocab
 export {
-  useMySets, useSet, startRun, saveRun, finishRun, setStar, staffLearner, staffProgress, audioUrl, voicesOf, randomVoice, vocabKeys,
+  useMySets, useSet, startRun, openPhase, audioUrls, saveRun, finishRun, setStar, staffLearner, staffProgress, audioUrl, voicesOf, randomVoice, vocabKeys,
   type VocabCard, type VocabDay, type VocabSet, type CardState, type Run, type Mode, type Dir, type Result,
 } from "./api";
+export { PATH, TAKE, stepsOf, nextStep, type Phase, type Step, type StepMode } from "./path";
 export { StudentVocab } from "./StudentVocab";
 export { DaysPicker, VocabBar } from "./DaysPicker";
 export { useClassProgress, useTestDays, useBooks, type Progress } from "./api";

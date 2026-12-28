@@ -1,0 +1,35 @@
+/* 단어 학습 움직임. 학습은 움직임을 기다리지 않는다(상태는 바로 바뀌고 움직임은 겉에서만) */
+@keyframes vocab-rise { from { transform: translateY(var(--y0, 10px)) scale(var(--s0, 0.95)); } }
+@keyframes vocab-toss {
+  from { transform: translateX(var(--x0)) rotate(var(--r0)); opacity: 1; }
+  60% { opacity: 1; }
+  to { transform: translateX(var(--x1)) rotate(var(--r1)); opacity: 0; }
+}
+@keyframes vocab-enter { from { transform: translateX(16px); opacity: 0; } }
+@keyframes vocab-intro { from { transform: translateY(24px) scale(0.85); opacity: 0; } 60% { transform: translateY(0) scale(1.05); opacity: 1; } }
+@keyframes vocab-pop { 45% { transform: scale(1.05); } }
+@keyframes vocab-bump { 0% { transform: scale(0.6); } 55% { transform: scale(1.3); } }
+@keyframes vocab-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+@keyframes vocab-wave { from { transform: scale(1); opacity: 0.5; } to { transform: scale(1.7); opacity: 0; } }
+@keyframes vocab-ring { from { stroke-dashoffset: 1; } }
+@keyframes vocab-confetti {
+  from { transform: translate(0, 0) rotate(0); opacity: 1; animation-timing-function: cubic-bezier(0.1, 0.8, 0.4, 1); }
+  35% { transform: translate(var(--x), var(--up)) rotate(calc(var(--spin) * 0.4)); opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  to { transform: translate(calc(var(--x) * 1.25), var(--down)) rotate(var(--spin)); opacity: 0; }
+}
+
+.vocab-rise { animation: vocab-rise 200ms ease-out backwards; }
+.vocab-toss { animation: vocab-toss 260ms ease-out forwards; }
+.vocab-enter { animation: vocab-enter 180ms ease-out backwards; }
+.vocab-intro { animation: vocab-intro 380ms ease-out backwards; }
+.vocab-pop { animation: vocab-pop 260ms ease-out; }
+.vocab-bump { animation: vocab-bump 280ms ease-out; }
+.vocab-shake { animation: vocab-shake 280ms ease-in-out; }
+.vocab-wave { animation: vocab-wave 700ms ease-out forwards; }
+.vocab-ring { animation: vocab-ring 700ms ease-out backwards; }
+.vocab-confetti { animation: vocab-confetti 1500ms var(--wait) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vocab-rise, .vocab-enter, .vocab-intro, .vocab-pop, .vocab-bump, .vocab-shake, .vocab-ring { animation: none; }
+  .vocab-toss, .vocab-wave, .vocab-confetti { display: none; }
+}

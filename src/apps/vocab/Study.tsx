@@ -1,31 +1,41 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
-import { Square, X } from "lucide-react";
-import type { CardState, Mode, Result, Run, VocabCard } from "@features/vocab";
-import { examplesOf, flashSort, isDone, markMuted, quizAnswer } from "./engine";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Clock3, Flame, Square, X } from "lucide-react";
+import { minutesLabel, perCard, useClock, type Pace } from "@features/study";
+import type { CardState, Mode, Result, Run, Step, StepMode, VocabCard } from "@features/vocab";
+import { addTime, examplesOf, flashSort, isDone, markMuted, modeLabel, quizAnswer, timeOf } from "./engine";
 import { useRun } from "./useRun";
 import { pick, rangeIndex, soloCandidates } from "./senses";
 import { Flash } from "./Flash";
-import { Choice, Typing } from "./Quiz";
+import { Choice, Judged, Typing } from "./Quiz";
 import { ExampleQuiz } from "./ExampleQuiz";
 import { hasAudio, ListenQuiz, muted } from "./ListenQuiz";
+import { PathBar } from "./PathBar";
+import { VerbQuiz } from "./VerbQuiz";
 
-/** 한 회차 풀이. 다 하거나 그만두면 onDone(결과) */
-export function Study({ run, cards, levels, user, onDone, onExit, onConflict }: {
-  run: Run; cards: VocabCard[]; levels: CardState[]; user: string;
-  onDone: (r: Result[]) => void; onExit: () => void; onConflict: () => void;
+/** 한 회차 풀이. 다 하거나 그만두면 onDone(결과, 끝까지 했는지). steps가 있으면 학습 길의 한 단계 */
+export function Study({ run, cards, levels, user, pace, steps, onDone, onExit, onConflict }: {
+  run: Run; cards: VocabCard[]; levels: CardState[]; user: string; pace: Pace; steps?: Step[];
+  onDone: (r: Result[], whole: boolean) => Promise<void>; onExit: () => void; onConflict: () => void;
 }) {
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
-  const pool = useMemo(() => cards, [cards]);
   const alive = useMemo(() => new Set(cards.map((c) => c.id)), [cards]);
-  const { state, update, finish, saveError, retry } = useRun(run, user, alive, onConflict);
-  const [ending, setEnding] = useState(false);
+  const { state, latest, record, show, finish, saveError, retry } = useRun(run, user, alive, onConflict);
+  const ending = useRef(false);
   const [quiet, setQuiet] = useState(() => muted());
+  // 연속 정답(낱말카드 빼고). 이 화면에만, 저장하지 않는다
+  const [streak, setStreak] = useState(0);
   const mode = run.mode as Mode;
-  const dir = mode === "typing" || mode === "example" || mode === "listen" ? "ko" : (run.dir as "en" | "ko");
+  const dir = mode === "flash" || mode === "choice" ? (run.dir as "en" | "ko") : "ko";
   const total = run.cards.length;
   const done = state.known.length;
   const card = byId.get(state.queue[0]);
+  const turn = `${card?.id}-${state.answered}`;
+  const clock = useClock(turn);
+  const counted = useRef(0); // 이 문제에서 이미 더한 시간
+  useEffect(() => { counted.current = 0; }, [turn]);
+  /** 지금 문제에 쓴 시간 중 아직 안 더한 만큼을 더한 상태 */
+  const timed = (id: string) => { const ms = clock(), add = ms - counted.current; counted.current = ms; return addTime(latest(), id, add); };
   // 뜻 하나만 주기: 뜻 보고 영어 문제, 단계 2 이상이고 부채 0인 카드. 회차와 카드로 정해져 다시 나와도 같은 뜻
   const ix = useMemo(() => rangeIndex(cards), [cards]);
   const lv = useMemo(() => new Map(levels.map((s) => [s.card_id, s])), [levels]);
@@ -37,11 +47,12 @@ export function Study({ run, cards, levels, user, onDone, onExit, onConflict }: 
   };
 
   const end = async () => {
-    if (ending) return;
-    setEnding(true);
+    if (ending.current) return;
+    ending.current = true;
+    const whole = isDone(latest());
     const r = await finish();
-    setEnding(false);
-    if (r) onDone(r.results);
+    if (r) await onDone(r.results, whole);
+    ending.current = false;
   };
 
   const finished = isDone(state) || !card;
@@ -50,36 +61,63 @@ export function Study({ run, cards, levels, user, onDone, onExit, onConflict }: 
   if (finished) {
     return (
       <div className="flex min-h-[50dvh] items-center justify-center">
-        {saveError ? <button type="button" onClick={() => void end()} className="rounded-lg bg-brand px-5 py-3 text-white">저장 다시</button>
+        {saveError ? <button type="button" onClick={() => void end()} className="rounded-2xl bg-brand px-5 py-3 font-bold text-white">저장 다시</button>
           : <span className="size-6 animate-spin rounded-full border-2 border-brand border-t-transparent" />}
       </div>
     );
   }
 
-  const answered = (ok: boolean) => update(quizAnswer(state, card.id, ok));
-  /** 듣기 회차인데 소리 없이 푼 카드: 단계가 덜 오른다 */
-  const silent = (ok: boolean) => update(quizAnswer(markMuted(state, card.id), card.id, ok));
   const listen = mode === "listen" && !quiet && hasAudio(card);
+  /** 채점 순간: 결과를 바로 남긴다. 듣기 회차에서 소리 없이 푼 카드는 단계가 덜 오른다 */
+  const judged = (ok: boolean) => {
+    setStreak((n) => (ok ? n + 1 : 0));
+    const s = timed(card.id);
+    record(quizAnswer(mode === "listen" && !listen ? markMuted(s, card.id) : s, card.id, ok));
+  };
+  /** 다음 문제로. 정답을 읽은 시간까지 더한다 */
+  const next = () => { record(timed(card.id)); show(); };
+
+  const now = timeOf(state);
+  const here = steps?.find((s) => s.mode === mode);
+  const live = here && steps!.map((s) => (s === here ? { ...s, left: Math.max(0, s.left - done) } : s));
+  const left = (total - done) * perCard(mode, pace, { ms: now.solvedMs, cards: now.solved })
+    + (steps ?? []).filter((s) => s !== here).reduce((a, s) => a + s.left * perCard(s.mode, pace), 0);
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-2xl flex-col gap-6 pb-24 pt-2">
-      <div className="flex items-center gap-3">
-        <button type="button" onClick={onExit} aria-label="세트로" className="inline-flex size-10 items-center justify-center rounded-lg text-foreground-light hover:bg-surface-200"><X size={20} /></button>
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-300">
-          <div className="h-full rounded-full bg-brand transition-[width] duration-300" style={{ width: `${(done / total) * 100}%` }} />
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={onExit} aria-label="세트로" className="-ml-2 inline-flex size-10 items-center justify-center rounded-full text-foreground-light hover:bg-surface-200"><X size={20} /></button>
+          {live ? <PathBar steps={live} now={mode as StepMode} className="flex-1" /> : (
+            <div className="h-3 flex-1 overflow-hidden rounded-full bg-surface-300">
+              <div className="h-full rounded-full bg-brand transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: `${(done / total) * 100}%` }} />
+            </div>
+          )}
+          <button type="button" onClick={() => void end()} aria-label="끝내기" title="끝내기" className="-mr-2 inline-flex size-10 items-center justify-center rounded-full text-foreground-lighter hover:bg-surface-200"><Square size={15} /></button>
         </div>
-        <span className="tabular text-sm font-bold text-foreground-light">{done}/{total}</span>
-        <button type="button" onClick={() => void end()} aria-label="끝내기" title="끝내기" className="inline-flex size-10 items-center justify-center rounded-lg text-foreground-lighter hover:bg-surface-200"><Square size={15} /></button>
+        <div className="flex h-6 items-center gap-3 text-sm font-bold">
+          <span className="text-foreground">{modeLabel[mode]}</span>
+          <span className="tabular text-foreground-light">{done}/{total}</span>
+          {streak >= 3 && (
+            <span key={streak} aria-label={`연속 ${streak}`} className="vocab-bump tabular inline-flex items-center gap-0.5 font-extrabold text-warning-600">
+              <Flame size={18} className="fill-warning text-warning" />{streak}
+            </span>
+          )}
+          <span className="tabular ml-auto inline-flex items-center gap-1 text-foreground-light" aria-label="남은 시간"><Clock3 size={15} />{minutesLabel(left)}</span>
+        </div>
       </div>
       {saveError && <button type="button" onClick={() => void retry()} className="self-start rounded-md border border-destructive/40 px-2 py-1 text-xs text-destructive">저장 안 됨</button>}
+      <Judged value={judged}>
       <div className="flex flex-1 flex-col justify-center">
-        {mode === "flash" && <Flash key={`${card.id}-${state.answered}`} card={card} dir={dir} onSort={(k) => update(flashSort(state, card.id, k))} />}
-        {mode === "choice" && <Choice key={`${card.id}-${state.answered}`} card={card} pool={pool} dir={dir} onAnswer={answered} clue={clueOf(card)} />}
-        {mode === "typing" && <Typing key={`${card.id}-${state.answered}`} card={card} dir={dir} onAnswer={answered} clue={clueOf(card)} />}
-        {mode === "example" && (examplesOf(card).length ? <ExampleQuiz key={`${card.id}-${state.answered}`} card={card} onAnswer={answered} />
-          : <Typing key={`${card.id}-${state.answered}`} card={card} dir="ko" onAnswer={answered} />)}
-        {mode === "listen" && (listen ? <ListenQuiz key={`${card.id}-${state.answered}`} card={card} onAnswer={answered} onMute={() => setQuiet(true)} />
-          : <Typing key={`${card.id}-${state.answered}-q`} card={card} dir="ko" onAnswer={silent} />)}
+        {mode === "flash" && <Flash card={card} next={byId.get(state.queue[1])} turn={state.answered} dir={dir} onSort={(k) => { record(flashSort(timed(card.id), card.id, k)); show(); }} />}
+        {mode === "choice" && <Choice key={turn} card={card} pool={cards} dir={dir} onAnswer={next} clue={clueOf(card)} />}
+        {mode === "typing" && <Typing key={turn} card={card} dir={dir} onAnswer={next} clue={clueOf(card)} />}
+        {mode === "example" && (examplesOf(card).length ? <ExampleQuiz key={turn} card={card} onAnswer={next} />
+          : <Typing key={turn} card={card} dir="ko" onAnswer={next} />)}
+        {mode === "irregular" && <VerbQuiz key={turn} card={card} fresh={!lv.get(card.id)?.level && !state.known.includes(card.id)} onAnswer={next} />}
+        {mode === "listen" && (listen ? <ListenQuiz key={turn} card={card} onAnswer={next} onMute={() => setQuiet(true)} />
+          : <Typing key={`${turn}-q`} card={card} dir="ko" onAnswer={next} />)}
       </div>
+      </Judged>
     </div>
   );
 }

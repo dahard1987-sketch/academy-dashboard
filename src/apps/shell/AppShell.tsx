@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   BookOpen, CalendarDays, Home, Users, LayoutGrid, DoorOpen, CalendarRange, FileText, Menu, X, PanelLeftDashed, LogOut, BellRing,
-  Layers, UserCog,
+  Layers, Library, UserCog,
 } from "lucide-react";
 import { LogoMark } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
@@ -27,6 +27,7 @@ const TEACHER_NAV: NavItem[] = [
   { href: to.handouts(), label: "유인물", icon: FileText },
   { href: to.books(), label: "교재", icon: BookOpen },
   { href: to.wordbook(), label: "단어장", icon: Layers },
+  { href: to.bookr(), label: "독서", icon: Library },
   { href: to.calendar(), label: "학원 일정", icon: CalendarRange },
 ];
 const NAV: Record<Role, NavItem[][]> = {
@@ -156,7 +157,7 @@ function SideLink({ item, active, expanded }: { item: NavItem; active: boolean; 
   const I = item.icon;
   return (
     <li>
-      <Link href={item.href} aria-current={active ? "page" : undefined}
+      <Link href={item.href} aria-current={active ? "page" : undefined} {...(item.href.startsWith("https:") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
         className={clsx(
           "flex h-8 items-center gap-2 overflow-hidden rounded-md px-[7px] text-sm transition-colors",
           active ? "bg-surface-300 text-foreground" : "text-foreground-lighter hover:bg-surface-200 hover:text-foreground",

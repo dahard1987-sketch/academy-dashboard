@@ -1,0 +1,39 @@
+import type { Tables } from "@core";
+import type { Dir, Mode } from "./api";
+
+/** 단어 세트의 학습 길. 단어시험지(단어, 불규칙동사, 예문)와 같은 것만 필수. 듣기와 전체 풀이는 자유 학습 */
+export const PATH = [
+  { mode: "flash", dir: "en" }, { mode: "choice", dir: "en" }, { mode: "typing", dir: "ko" }, { mode: "example", dir: "ko" }, { mode: "irregular", dir: "ko" },
+] as const satisfies readonly { mode: Mode; dir: Dir }[];
+export type StepMode = (typeof PATH)[number]["mode"];
+export type Phase = Pick<Tables<"study_phases">, "test_id" | "mode" | "dir" | "targets" | "solved" | "days">;
+/** 단계 하나. 아직 안 연 단계의 수는 예상 */
+export type Step = { mode: StepMode; dir: Dir; total: number; left: number; opened: boolean };
+
+/** 지금 시험 범위에서 연 단계만. 범위가 바뀐 뒤에는 안 연 것으로 보고, 다시 열 때 서버가 대상을 새로 정한다 */
+export function livePhases(rows: Phase[], days: { id: number }[]) {
+  const now = days.map((d) => d.id).sort((a, b) => a - b).join();
+  return rows.filter((r) => r.days.join() === now);
+}
+
+export const TAKE = { typing: 20, example: 10, verbsPast: 3 };
+
+/** 단계 목록(rows는 livePhases). alive: 아직 있는 카드. 낼 것이 없는 단계(예문 없음, 다 외움, 불규칙 없는 교재)는 뺀다 */
+export function stepsOf(rows: Phase[], n: { total: number; unknown: number; examples: number; verbs: number }, alive: (id: string, mode: StepMode) => boolean): Step[] {
+  const plan: Record<StepMode, number> = { flash: n.unknown, choice: n.unknown, typing: Math.min(TAKE.typing, n.total), example: Math.min(TAKE.example, n.examples), irregular: n.verbs };
+  // 뒤 단계를 이미 열었으면 건너뛴 앞 단계는 다시 생기지 않는다(다 외워 빠졌던 카드 단계가 쓰기에서 틀려 되살아나는 일)
+  const opened = Math.max(-1, ...rows.map((r) => PATH.findIndex((p) => p.mode === r.mode)));
+  return PATH.map(({ mode, dir }, i) => {
+    const row = rows.find((r) => r.mode === mode);
+    if (!row) { const n = i < opened ? 0 : plan[mode]; return { mode, dir, total: n, left: n, opened: false }; }
+    const targets = row.targets.filter((id) => alive(id, mode)), solved = new Set(row.solved);
+    return { mode, dir, total: targets.length, left: targets.filter((x) => !solved.has(x)).length, opened: true };
+  }).filter((s) => s.total > 0);
+}
+export const nextStep = (steps: Step[]) => steps.find((s) => s.left > 0);
+
+/** 불규칙동사 회차: Day 2k-1과 2k가 k회. 범위에 그 교재의 Day가 없으면 0 */
+export const verbRound = (days: { n: number; vocab_books: { verbs_book_id: number | null } | null }[]) =>
+  Math.max(0, ...days.filter((d) => d.vocab_books?.verbs_book_id).map((d) => Math.ceil(d.n / 2)));
+export const VERBS_PER_ROUND = 7;
+export const verbCount = (round: number) => (round ? VERBS_PER_ROUND + (round > 1 ? TAKE.verbsPast : 0) : 0);

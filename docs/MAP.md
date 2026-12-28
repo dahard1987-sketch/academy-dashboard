@@ -47,7 +47,9 @@
 | `app/calendar/page.tsx` | `/calendar?date=` | 학원 일정(`features/calendar`) |
 | `app/print/handout/page.tsx` | `/print/handout?class=&month=&doc=` | 유인물, 트래커, OX(`features/handout`) |
 | `src/apps/shell` | | `AppShell`(머리줄, 메뉴, 권한), 로고, 테마 |
-| `src/apps/home` | `/student`, `/parent` | `StudentHome` |
+| `src/apps/home` | `/student?tab=record`, `/parent` | `StudentHome`. 학생은 할 일(`Todo`)과 내 기록, 학부모는 기록만 |
+| `src/features/todo` | | `useTodo`(단어, 문법, 교재 숙제를 급한 순으로), `NextUp`(끝낸 화면의 다음 활동과 홈) |
+| `src/features/study` | | 학습 속도와 시간(024), 남은 시간 계산 `perCard`, `StudyTime` |
 
 ## 함께 쓰는 자료
 - `src/core/model.ts`: 행 타입(`ClassRow` `Student` `CalEvent` 등)과 표시 규칙(`STATUS_LABEL` `DAYS_OF` `passScore`)
