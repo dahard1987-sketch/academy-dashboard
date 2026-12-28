@@ -75,13 +75,15 @@ export function resultsOf(s: RunState, all: string[]): Result[] {
 // --- 문제 만들기 ---
 const norm = (t: string) => t.normalize("NFKC").replace(/[’‘`]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
 
-/** 쓰기 정답 판정: 공백, 대소문자, 따옴표 모양만 무시. ~와 괄호 부분은 있어도 없어도 된다. 오타는 오답 */
+/** 쓰기 정답 판정: 공백, 대소문자, 따옴표 모양만 무시. ~와 괄호 부분은 있어도 없어도 된다. a/b와 a[b]는 하나만 써도, "a/b"로 둘 다 써도 맞다. 오타는 오답 */
 export function typingOk(input: string, word: string) {
-  const a = norm(input);
+  const a = norm(input.replace(/~/g, " "));
   if (!a) return false;
-  const base = word.replace(/~/g, " ");
-  const forms = new Set([base, base.replace(/\([^)]*\)/g, " "), base.replace(/[()]/g, "")].flatMap((f) => f.split("/")).map(norm));
-  return forms.has(a);
+  const swap = /([^\s[\]]+)\[([^\]]+)\]/g; // draw on[upon]: draw on, draw upon
+  const forms = new Set([word.replace(swap, "$1"), word.replace(swap, "$2")].map((w) => w.replace(/~/g, " "))
+    .flatMap((w) => [w, w.replace(/\([^)]*\)/g, " "), w.replace(/[()]/g, "")]).flatMap((w) => w.split("/")).map(norm));
+  const bare = (t: string) => norm(t).replace(/[\s~]/g, "");
+  return bare(a) === bare(word) || a.split("/").every((x) => forms.has(norm(x)));
 }
 
 export const promptOf = (c: VocabCard, dir: Dir) => (dir === "en" ? c.word : displayMeaning(c.meaning));

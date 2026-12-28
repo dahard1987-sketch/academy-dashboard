@@ -5,9 +5,7 @@ import type { VocabCard } from "@features/vocab";
 import { AnswerRow, LINE, SubmitMark } from "./AnswerInput";
 import { ding } from "./sfx";
 import { Continue, OptionButton, QCard, useFeedback } from "./Quiz";
-import { verbChoices, verbOf } from "./plan";
-
-const same = (input: string, forms: string[]) => forms.includes(input.trim().toLowerCase());
+import { verbChoices, verbOf, verbOk } from "./plan";
 
 type Props = { card: VocabCard; onAnswer: () => void };
 /** 불규칙동사. 처음 보는 동사(fresh)는 보기에서 고르고(맞히면 onMet: 쓰기는 다른 동사들 뒤에), 그 뒤로는 과거와 과거분사 쓰기 */
@@ -54,7 +52,7 @@ function Write({ card, onAnswer }: Props) {
   const [vals, setVals] = useState(["", ""]);
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   useEffect(() => { refs.current[0]?.focus(); }, []);
-  const answers = [v.p, v.pp], marks = answers.map((a, k) => same(vals[k], a));
+  const answers = [v.p, v.pp], marks = answers.map((a, k) => verbOk(vals[k], a));
   const submit = () => { if (ok === null && vals.every((x) => x.trim())) setOk(marks.every(Boolean)); };
   return (
     <QCard card={card} done={ok !== null}>
@@ -63,11 +61,17 @@ function Write({ card, onAnswer }: Props) {
         {(["과거", "과거분사"] as const).map((label, k) => (
           <label key={label} className="min-w-0 flex-1 text-sm font-medium text-foreground-lighter">
             {label}
-            <input ref={(el) => { refs.current[k] = el; }} value={vals[k]} lang="en" placeholder={answers[k].length > 1 ? "/" : undefined}
+            <span className="relative block">
+            <input ref={(el) => { refs.current[k] = el; }} value={vals[k]} lang="en"
               onChange={(e) => { if (ok === null) setVals(vals.map((x, j) => (j === k ? e.target.value : x))); }}
               onKeyDown={(e) => { if (e.key === "Enter" && k === 0 && !vals[1].trim()) { e.preventDefault(); refs.current[1]?.focus(); } }}
               autoCapitalize="off" autoComplete="off" autoCorrect="off" spellCheck={false}
-              className={clsx(LINE, ok === null ? "border-strong focus:border-brand" : marks[k] ? "border-success text-success-600 caret-transparent" : "vocab-shake border-destructive text-destructive caret-transparent")} />
+              className={clsx(LINE, ok === null ? "border-strong text-foreground focus:border-brand" : marks[k] ? "border-success text-success-600 caret-transparent" : "vocab-shake border-destructive text-destructive caret-transparent")} />
+            {/* 답이 두 가지라는 표시. 쓰는 중에도 쓴 글자 뒤에 남고, 직접 빗금을 치면 사라진다 */}
+            {ok === null && answers[k].length > 1 && !vals[k].includes("/") && (
+              <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre px-1 text-2xl font-semibold text-foreground-muted"><span className="invisible">{vals[k]}</span><span className={vals[k] ? "ml-1.5" : undefined}>/</span></span>
+            )}
+            </span>
             <AnswerRow show={ok === false && !marks[k]}>{answers[k].join(" / ")}</AnswerRow>
           </label>
         ))}

@@ -28,6 +28,11 @@ export function verbOf(c: VocabCard) {
   const [p, pp] = c.meaning.split(", ").map((x) => x.split("/"));
   return { base: c.word.split("(")[0], gloss: /\((.+)\)/.exec(c.word)?.[1], p, pp };
 }
+/** 불규칙 쓰기 채점: 두 가지로 쓰는 답은 하나만 써도, 둘 다 써도(순서와 띄어쓰기, 빗금이나 쉼표 상관없이) 맞다. 틀린 것이 섞이면 틀림 */
+export function verbOk(input: string, forms: string[]) {
+  const mine = input.normalize("NFKC").toLowerCase().split(/[\s/,\\]+/).filter(Boolean);
+  return mine.length > 0 && mine.every((x) => forms.includes(x));
+}
 /** 처음 보는 동사의 보기 4개: 규칙형, 과거와 과거분사를 바꾼 것처럼 헷갈리는 짝 */
 export function verbChoices(c: VocabCard): { text: string; ok: boolean }[] {
   const { base, p: [p], pp: [pp] } = verbOf(c);
