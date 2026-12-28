@@ -36,7 +36,7 @@ export function lessonText(progress: string): { title: string; sub: string | nul
   if (pg) p = p.slice(0, pg.index);
   else p = tidyPages(p);
   // 위치(챕터·유닛·레슨·쪽수)만 남긴다: 따옴표 제목·단원 제목·교재명 접두어는 지운다
-  let title = p.replace(/[“"][^”"\n]*[”"]/g, " ").replace(/[“”"]/g, "")
+  let title = p.replace(/[\u201c"][^\u201d"\n]*[\u201d"]/g, " ").replace(/[\u201c\u201d"]/g, "")
     .replace(/^(grammar|writing|listening|reading)\b\s*:?\s*(?=\S)(?!star\b)/i, "")
     .replace(/\b\d{2,3}-\d\b\s*:?/g, "")
     .replace(/\s*\bFocus\s*\d+(?:\s*[-~–]\s*\d+)?/gi, "")

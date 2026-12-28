@@ -13,7 +13,7 @@ const out = outArg ?? ".local/vocab-export/examples-text.sql";
 
 const words = new Map(readFileSync(wordsFile, "utf8").split(/\r?\n/).filter(Boolean).map((l) => { const [n, s, w] = l.split("\t"); return [`${n}|${s}`, w]; }));
 const segs = (t) => t.split(/(\{[^}]*\})/).filter(Boolean).map((p) => (p.startsWith("{") ? [1, p.slice(1, -1)] : [0, p]));
-const toks = (t) => t.toLowerCase().replace(/’/g, "'").match(/[a-z][a-z'-]*/g) ?? [];
+const toks = (t) => t.toLowerCase().replace(/\u2019/g, "'").match(/[a-z][a-z'-]*/g) ?? [];
 const PLACE = new Set(["sb", "sth", "one's", "oneself", "someone", "something", "v-ing", "to-v", "a", "an", "the"]);
 const related = (blank, word) => {
   const hs = toks(word.replace(/\([^)]*\)/g, " ")).filter((t) => !PLACE.has(t));

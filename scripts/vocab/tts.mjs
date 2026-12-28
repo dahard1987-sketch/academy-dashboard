@@ -7,7 +7,7 @@
 // 읽는 법이 둘 이상인 단어는 heteronyms.mjs, 그 밖에 pron.ipa가 있으면 미국 목소리만 그 발음을 쓴다. 표시용 ~와 괄호는 읽지 않는다.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { HETERONYMS } from "./heteronyms.mjs";
+import { heteronym } from "./heteronyms.mjs";
 
 const env = Object.fromEntries(readFileSync(".local/google-tts.env", "utf8").split(/\r?\n/)
   .map((l) => l.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/)).filter(Boolean).map((m) => [m[1], m[2]]));
@@ -16,12 +16,12 @@ const OUT = ".local/vocab-audio";
 const key = env.SUPABASE_SERVICE_ROLE_KEY;
 const auth = { apikey: key, authorization: `Bearer ${key}` };
 
-const spoken = (w) => w.replace(/’/g, "'").replace(/~/g, " ").replace(/\([^)]*\)|\[[^\]]*\]/g, " ").replace(/\s*\/\s*/g, ", ").replace(/\s+/g, " ").trim();
+const spoken = (w) => w.replace(/\u2019/g, "'").replace(/~/g, " ").replace(/\([^)]*\)|\[[^\]]*\]/g, " ").replace(/\s*\/\s*/g, ", ").replace(/\s+/g, " ").trim();
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 const letters = (s) => s.replace(/\b[AB]\b/g, '<say-as interpret-as="characters">$&</say-as>');
 function ssml(card, voice) {
   const text = spoken(card.word), uk = voice.startsWith("uk");
-  const ipa = HETERONYMS[text]?.[uk ? 1 : 0] ?? (uk ? null : card.pron?.ipa?.replace(/[[\]/()]/g, ""));
+  const ipa = heteronym(text, card.meaning)?.[uk ? 1 : 0] ?? (uk ? null : card.pron?.ipa?.replace(/[[\]/()]/g, ""));
   return `<speak>${ipa ? `<phoneme alphabet="ipa" ph="${esc(ipa)}">${esc(text)}</phoneme>` : letters(esc(text))}</speak>`;
 }
 const fileOf = (card, voice) => `${OUT}/${createHash("sha256").update(ssml(card, voice)).digest("hex").slice(0, 16)}-${voice}.mp3`;
@@ -43,7 +43,7 @@ async function pool(items, size, work) {
 async function cards(url, filter = "") {
   const all = [];
   for (;;) {
-    const page = await (await request("카드 목록", `${url}/rest/v1/vocab_cards?select=id,word,pron&active=is.true${filter}&order=id&limit=1000&offset=${all.length}`, { headers: auth })).json();
+    const page = await (await request("카드 목록", `${url}/rest/v1/vocab_cards?select=id,word,meaning,pron&active=is.true${filter}&order=id&limit=1000&offset=${all.length}`, { headers: auth })).json();
     all.push(...page);
     if (page.length < 1000) return all;
   }

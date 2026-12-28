@@ -15,6 +15,8 @@ type Ghost = { id: number; card: VocabCard; flipped: boolean; side: Side; x: num
 const FAR = 0.25;       // 폭의 이만큼 끌면 넘어간다
 const FLICK = 0.5;      // 놓기 직전 속도(px/ms). 짧게 튕겨도 넘어간다
 const FLICK_MIN = 30;
+const WHEEL = 50;       // 터치패드 두 손가락 밀기가 이만큼 모이면 넘어간다
+const WHEEL_REST = 150; // 이만큼 조용해야 다음 밀기(관성으로 여러 장 넘어가지 않게)
 const tilt = (x: number) => Math.max(-6, Math.min(6, x / 40));
 /** 멀리 끌수록 옅게 */
 const faint = (x: number, w: number) => 1 - 0.6 * Math.min(1, Math.max(0, Math.abs(x) / w - 0.12) / 0.6);
@@ -78,6 +80,27 @@ export function Deck({ ref, card, turn, dir, peek, onToss, onFlip, right, stamps
     return () => window.removeEventListener("keydown", on);
   });
 
+  // 터치패드 두 손가락 밀기. 브라우저의 뒤로 가기를 막아야 해서 passive가 아닌 리스너로 단다
+  const wheel = useRef({ sum: 0, done: false, t: 0 });
+  const onWheel = (e: WheelEvent) => {
+    if (e.ctrlKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    const w = wheel.current;
+    if (e.timeStamp - w.t > WHEEL_REST) { w.sum = 0; w.done = false; }
+    w.t = e.timeStamp;
+    w.sum += e.deltaX;
+    if (w.done || start.current || Math.abs(w.sum) < WHEEL) return;
+    w.done = true;
+    toss(w.sum > 0 ? -1 : 1);
+  };
+  const latest = useRef(onWheel);
+  useEffect(() => { latest.current = onWheel; });
+  useEffect(() => {
+    const el = box.current, on = (e: WheelEvent) => latest.current(e);
+    el?.addEventListener("wheel", on, { passive: false });
+    return () => el?.removeEventListener("wheel", on);
+  }, []);
+
   const down = (e: PointerEvent) => {
     if (e.button !== 0 || start.current) return;
     start.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -92,7 +115,7 @@ export function Deck({ ref, card, turn, dir, peek, onToss, onFlip, right, stamps
     if (!held.current) {
       if (Math.max(Math.abs(x), Math.abs(y)) < 8) return;
       moved.current = true;
-      if (Math.abs(y) > Math.abs(x)) { start.current = null; return; } // 세로는 긴 뜻 읽기
+      if (Math.abs(y) > Math.abs(x)) return; // 세로는 긴 뜻 읽기. 옆으로 꺾으면 그때부터 끈다
       held.current = true;
       setDragging(true);
     }
@@ -124,7 +147,9 @@ export function Deck({ ref, card, turn, dir, peek, onToss, onFlip, right, stamps
           </div>
         )}
         <div key={turn} className={clsx("absolute inset-0 origin-bottom", turn > 0 && "vocab-rise")} style={{ "--y0": `${10 * (1 - from)}px`, "--s0": 0.95 + 0.05 * from } as CSSProperties}>
-          <div role="button" tabIndex={0} aria-label="뒤집기" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={drop} onLostPointerCapture={() => { if (start.current) drop(); }}
+          <div role="button" tabIndex={0} aria-label="뒤집기" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={drop}
+            // Safari는 손가락을 댈 때 안쪽 글자의 것이 올라온다. 카드 자신의 것만 본다
+            onLostPointerCapture={(e) => { if (start.current && e.target === e.currentTarget) drop(); }}
             onClick={() => { if (!moved.current) flip(); }} onKeyDown={(e) => { if (e.key === "Enter" && !e.repeat) flip(); }}
             className={clsx("size-full cursor-pointer touch-pan-y rounded-3xl", !dragging && "transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none")}
             style={{ transform: dx ? `translateX(${dx}px) rotate(${tilt(dx)}deg)` : "translateX(0)", opacity: dx ? faint(dx, width()) : 1 }}>
@@ -174,7 +199,7 @@ function Face({ card, lang, back, hidden, dim = 0, tools }: { card: VocabCard; l
   const stop = (e: SyntheticEvent) => e.stopPropagation();
   return (
     <div inert={hidden} className={clsx("absolute inset-0 rounded-3xl border border-default bg-surface-100 shadow-sm [backface-visibility:hidden]", back && "[transform:rotateX(180deg)]")}>
-      <div className="flex size-full flex-col items-center overflow-y-auto p-8" style={{ opacity: 1 - dim }}>
+      <div className="flex size-full flex-col items-center overflow-y-auto touch-pan-y p-8" style={{ opacity: 1 - dim }}>
         <span lang={lang} className={clsx("mt-auto whitespace-pre-line text-center leading-snug text-foreground",
           lang === "en" ? "text-4xl font-semibold" : text.length > 24 ? "text-xl" : "text-3xl")}>
           {lang === "ko" ? text.replace(/;\s*/g, ";\n") : text}

@@ -37,7 +37,7 @@ export const ERRORS: [id: string, wrong: string, right: string, reason: string][
   ["multiple-errors-004","The sun raise from east.","The sun rises in the east.","자기가 떠오르니까 자동사 rise 사용 / '동쪽에서'는 전치사 in 사용"],
   ["multiple-errors-005","Sun rise at east.","The sun rises in the east.","3인칭 단수라 동사에 -s / '동쪽에서'는 전치사 in 사용"],
   ["multiple-errors-006","The sun rise at east.","The sun rises in the east.","3인칭 단수라 동사에 -s / '동쪽에서'는 전치사 in 사용"],
-  ["fixed-expression-002","He doesn’t talk lie.","He doesn't tell a lie.","...를 말하다'로는 talk가 아니라 tell 사용"],
+  ["fixed-expression-002","He doesn't talk lie.","He doesn't tell a lie.","...를 말하다'로는 talk가 아니라 tell 사용"],
   ["subject-verb-agreement-005","Birds looks beautiful.","Birds look beautiful.","주어가 복수니까 동사에서 -s 제거"],
   ["article-012","It sounds like good idea.","It sounds like a good idea.","idea는 셀 수 있는 명사. 관사 a 사용"],
   ["verb-complement-001","It sounds a good idea.","It sounds like a good idea.","idea가 명사니까 감각동사 sound 뒤에 like 필요"],

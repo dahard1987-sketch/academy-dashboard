@@ -36,7 +36,7 @@ for (const [base, forms] of Object.entries(IRREGULAR)) for (const f of forms.spl
 const VOWEL = /[aeiou]/;
 /** 낱말 하나의 기본형 후보(자기 자신 포함). 3글자 미만 후보는 버린다 */
 export function lemmasOf(word: string): Set<string> {
-  const w = word.toLowerCase().replace(/’/g, "'");
+  const w = word.toLowerCase().replace(/\u2019/g, "'");
   const out = new Set<string>([w, ...(BACK.get(w) ?? [])]);
   const add = (s: string) => { if (s.length >= 3 || BACK.has(w)) out.add(s); };
   const undouble = (s: string) => (/([b-df-hj-np-tv-z])\1$/.test(s) ? s.slice(0, -1) : s);
@@ -78,7 +78,7 @@ export const sameWord = (a: string, b: string) => {
   return [...lemmasOf(b)].some((x) => la.has(x) && formsOf(x).has(a.toLowerCase()) && formsOf(x).has(b.toLowerCase()));
 };
 
-const tokens = (t: string) => t.toLowerCase().normalize("NFKC").replace(/[’‘`]/g, "'").replace(/[^a-z' -]/g, " ").split(/[\s-]+/).filter(Boolean);
+const tokens = (t: string) => t.toLowerCase().normalize("NFKC").replace(/[\u2019\u2018`]/g, "'").replace(/[^a-z' -]/g, " ").split(/[\s-]+/).filter(Boolean);
 
 /**
  * 빈칸 답 판정. ok: 정확히 같음(공백, 대소문자, 따옴표 모양 무시)

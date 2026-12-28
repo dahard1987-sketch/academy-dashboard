@@ -18,7 +18,7 @@ export const N_WORDS = 30, N_EX = 10;
 // 어느 예문에나 나오는 말이라 힌트로 치지 않는다
 const PLAIN = new Set(["was", "were", "been", "had", "did", "done"]);
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-const STOP = new Set("a an the be to of one’s one's oneself someone something sb sth v-ing to-v up out in on for with at by and so or down off away into from about over as it is am are was were do does".split(" "));
+const STOP = new Set("a an the be to of one\u2019s one's oneself someone something sb sth v-ing to-v up out in on for with at by and so or down off away into from about over as it is am are was were do does".split(" "));
 
 function hashSeed(str: string) {
   let h = 1779033703 ^ str.length;
@@ -58,7 +58,7 @@ function koKeys(item: string) {
   return [...keys];
 }
 const koStem = (k: string) => (k.length >= 3 && k.endsWith("다") ? k.slice(0, -1) : k);
-const enTokens = (s: string) => (s.toLowerCase().replace(/’/g, "'").match(/[a-z][a-z'-]*/g) || []).flatMap((t) => t.split(/[\/-]/)).filter(Boolean);
+const enTokens = (s: string) => (s.toLowerCase().replace(/\u2019/g, "'").match(/[a-z][a-z'-]*/g) || []).flatMap((t) => t.split(/[\/-]/)).filter(Boolean);
 const stemOf = (t: string) => (t.length >= 5 ? t.slice(0, Math.max(4, t.length - 2)) : t);
 const enStems = (head: string) => [...new Set(enTokens(head).filter((t) => !STOP.has(t) && t.length >= 3).map(stemOf))];
 const allItems = (w: Word) => w.s.flatMap((g) => g.items.map((t) => ({ p: g.p, t })));

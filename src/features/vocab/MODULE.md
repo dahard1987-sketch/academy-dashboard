@@ -15,4 +15,5 @@
 - `vocab_cards.no`(교재 번호), `senses`(품사별 뜻), `examples`(예문, `[0|1, 글자]` 조각, 1은 문제 칸), `related`(관련어: `{w, m[]}` 파생어, `t:"유"|"반"` 유의어와 반의어, `of` 그 파생어에 딸린 것).. `CardEditor`에서 뜻을 고치면 senses는 비워지고 시험지가 뜻에서 다시 나눈다
 - 가져오기: `node scripts/vocab/examples.mjs <data.json> "<교재 제목>"` → `.local/vocab-export/examples.sql`. Day와 Day 안 순서(sort)로 대응, 단어가 다르면 멈춤. 천일문은 단어시험지 data.json(1000).
 - 더블보카 Core(표제어 960, Day 40): `.local/doublevoca/book.json`과 새로 쓴 예문 `.local/doublevoca/ex`(형식은 해커스와 같음) → `scripts/vocab/book.mjs`. 카드 id가 고정이라 로컬과 원격이 같다.
+- 능률VOCA 고등 기본 2025개정(표제어 1200, Day 40, M1_L1_Inter): 출판사 어휘리스트 docx → `.local/neungyule/book.json`과 `ex` → `scripts/vocab/book.mjs`. 뜻은 원본 글자 그대로, 파생어는 related에 저장(학생 화면에는 안 나옴). 첫 뜻에 따라 발음이 갈리는 단어는 `heteronyms.mjs`의 "단어|첫 뜻".
 - 해커스: 교재 예문은 쓰지 않는다(교재 PDF는 2차 활용 금지). 예문은 단어와 뜻만 보고 새로 쓴 것: `.local/vocab-export/hk-ex/*.txt`(Day|순서|영어{빈칸}|우리말{굵게}) → `node scripts/vocab/examples-text.mjs <폴더> <words.tsv> <교재 id>`. 우리말 굵은 부분이 시제와 형태 힌트. 번호는 `scripts/vocab/day-numbers.sql`(Day-순번, 01-03).

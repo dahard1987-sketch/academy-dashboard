@@ -25,7 +25,7 @@ for (const r of rows) {
   const senses = (r.s ?? []).map((x) => ({ pos: x.p, items: x.items }));
   lines.push(`insert into _ex values (${r.d}, ${i}, ${q(r.w)}, ${q(r.n)}, ${j(senses)}, ${j(r.ex)}, ${j(r.rel)});`);
 }
-const norm = "lower(regexp_replace(replace(%s, '’', ''''), '\\s+', ' ', 'g'))";
+const norm = "lower(regexp_replace(replace(%s, '\u2019', ''''), '\\s+', ' ', 'g'))";
 const same = `${norm.replace("%s", "c.word")} like ${norm.replace("%s", "e.word")} || '%'`;
 lines.push(`do $$ declare n int; m int; begin
   select count(*), count(*) filter (where not (${same})) into n, m

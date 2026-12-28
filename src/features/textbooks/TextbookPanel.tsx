@@ -63,7 +63,7 @@ export function TextbookPanel({ row, filters, me, options, titles, retryTitles, 
     }
   };
   const remove = async () => {
-    if (!row || lock.current || !window.confirm(`“${row.title}” 사용 이력을 삭제할까요?`)) return;
+    if (!row || lock.current || !window.confirm(`"${row.title}" 사용 이력을 삭제할까요?`)) return;
     lock.current = true;
     setDeleting(true);
     setDeleteError(undefined);

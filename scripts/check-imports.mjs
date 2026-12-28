@@ -1,4 +1,4 @@
-// 모듈 경계 검사: index.ts로만 import, 의존 방향(app → features/entities → ui → core), src/ 파일 250줄 상한.
+// 모듈 경계 검사: index.ts로만 import, 의존 방향(app → features/entities → ui → core), src/ 파일 250줄 상한, 굽은 따옴표 금지.
 // 사용: node scripts/check-imports.mjs   (위반 있으면 exit 1)
 import fs from "node:fs";
 import path from "node:path";
@@ -26,6 +26,7 @@ for (const file of ["app", "src"].flatMap((d) => walk(path.join(ROOT, d)))) {
   const rel = path.relative(ROOT, file).split(path.sep).join("/"); // Windows
   const src = fs.readFileSync(file, "utf8");
   const me = where(rel);
+  if (/[\u2018-\u201f]|&[lr][sd]quo;/.test(src)) bad.push(`${rel}: 굽은 따옴표 → 곧은 따옴표(규칙식 안에서는 \\u2019처럼)`);
   if (me && !SKIP_SIZE.includes(rel) && !SKIP_RE.test(rel) && src.split("\n").length > MAX_LINES) bad.push(`${rel}: ${src.split("\n").length}줄 (상한 ${MAX_LINES})`);
   for (const [, st, dyn] of src.matchAll(/(?:import|export)[^"'`]*?from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)) {
     const spec = st ?? dyn;

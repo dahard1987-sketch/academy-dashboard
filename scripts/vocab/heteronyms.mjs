@@ -1,4 +1,5 @@
 // 읽는 법이 둘 이상인 단어: 카드의 첫 뜻에 맞춘 [미국, 영국] 발음. 카드의 pron.ipa보다 먼저 쓴다.
+// 단어장마다 첫 뜻의 품사가 달라 읽는 법이 갈리면 "단어|첫 뜻의 앞부분"으로 적고, 그것을 먼저 본다.
 export const HETERONYMS = {
   associate: ["əˈsoʊʃieɪt", "əˈsəʊʃɪeɪt"], attribute: ["əˈtɹɪbjut", "əˈtɹɪbjuːt"], conduct: ["kənˈdʌkt", "kənˈdʌkt"],
   conflict: ["ˈkɑnflɪkt", "ˈkɒnflɪkt"], content: ["ˈkɑntɛnt", "ˈkɒntɛnt"], contract: ["ˈkɑntɹækt", "ˈkɒntɹækt"],
@@ -12,4 +13,14 @@ export const HETERONYMS = {
   subject: ["ˈsʌbdʒɛkt", "ˈsʌbdʒɛkt"], survey: ["ˈsɝveɪ", "ˈsɜːveɪ"], suspect: ["səˈspɛkt", "səˈspɛkt"],
   tear: ["ˈtɪɹ", "ˈtɪə"], transfer: ["tɹænsˈfɝ", "tɹænsˈfɜː"], transport: ["tɹænsˈpɔɹt", "tɹænsˈpɔːt"],
   wound: ["ˈwund", "ˈwuːnd"],
+  "advocate|옹호": ["ˈædvəkeɪt", "ˈædvəkeɪt"], "appropriate|적절": ["əˈpɹoʊpɹiət", "əˈpɹəʊpɹɪət"],
+  "bow|고개": ["ˈbaʊ", "ˈbaʊ"], "compound|화합": ["ˈkɑmpaʊnd", "ˈkɒmpaʊnd"], "construct|건설": ["kənˈstɹʌkt", "kənˈstɹʌkt"],
+  "content|만족": ["kənˈtɛnt", "kənˈtɛnt"], "contrast|대조[대비]하다": ["kənˈtɹæst", "kənˈtɹɑːst"], "convert|바꾸": ["kənˈvɝt", "kənˈvɜːt"],
+  "coordinate|조직": ["koʊˈɔɹdɪneɪt", "kəʊˈɔːdɪneɪt"], "elaborate|정교": ["ɪˈlæbəɹət", "ɪˈlæbəɹət"], "export|수출하": ["ɪkˈspɔɹt", "ɪkˈspɔːt"],
+  "protest|시위": ["ˈpɹoʊtɛst", "ˈpɹəʊtɛst"], "refund|환불": ["ˈɹifʌnd", "ˈɹiːfʌnd"], "reject|거절": ["ɹɪˈdʒɛkt", "ɹɪˈdʒɛkt"],
+};
+
+export const heteronym = (word, meaning = "") => {
+  const k = Object.keys(HETERONYMS).find((x) => x.startsWith(`${word}|`) && meaning.startsWith(x.slice(word.length + 1)));
+  return HETERONYMS[k ?? word];
 };
