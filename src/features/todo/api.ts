@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { addDays, to, today } from "@core";
 import { fetchStudentHomework, type StudentHw } from "@features/homework";
-import { bestOf, useStudentAssignments } from "@features/learning";
+import { bestOf, useStudentAssignments, type AppName } from "@features/learning";
 import { NO_PACE, perCard, usePace } from "@features/study";
 import { dayNames, nextStep, useMySets, type Step } from "@features/vocab";
 
-/** 온라인으로 푸는 할 일 하나. key는 `vocab:시험` 또는 `grammar:과제` */
+/** 온라인으로 푸는 할 일 하나. key는 `vocab:시험`, `grammar:과제`, `listening:과제` */
 export type Todo = {
-  key: string; kind: "vocab" | "grammar"; title: string; due: string; href: string; done: boolean; started: boolean;
+  key: string; kind: "vocab" | AppName; title: string; due: string; href: string; done: boolean; started: boolean;
   /** 남은 시간(ms) */
   left: number;
   /** 단어 세트의 단계 */
@@ -32,10 +32,10 @@ export function useTodo(student: string) {
     left: s.steps.reduce((a, x) => a + x.left * perCard(x.mode, p), 0),
   }));
   const grammar = (tasks.data ?? []).filter((r) => !r.revoked_at && r.learning_assignments!.opens_on <= t && t <= r.learning_assignments!.due_on).map((r): Todo => {
-    const a = r.learning_assignments!, best = bestOf(r.learning_attempts), done = r.learning_attempts.some((x) => x.passed);
+    const a = r.learning_assignments!, app: AppName = a.app === "listening" ? "listening" : "grammar", best = bestOf(r.learning_attempts), done = r.learning_attempts.some((x) => x.passed);
     return {
-      key: `grammar:${a.id}`, kind: "grammar", title: a.title, due: a.due_on, href: to.learn({ assignment: a.id }), done, started: !!best && !done,
-      left: done ? 0 : ((a.config as { questionCount?: number }).questionCount ?? 0) * perCard(`grammar:${a.activity}`, p),
+      key: `${app}:${a.id}`, kind: app, title: a.title, due: a.due_on, href: to.learn({ assignment: a.id }), done, started: !!best && !done,
+      left: done ? 0 : ((a.config as { questionCount?: number }).questionCount ?? 0) * perCard(`${app}:${a.activity}`, p),
       score: best && { got: best.score, max: best.max_score },
     };
   });

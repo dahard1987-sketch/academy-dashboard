@@ -1,4 +1,5 @@
 // 로컬 Supabase 흉내: /rest/v1 → PostgREST, /auth/v1 → JWT 발급 스텁. 개발 전용.
+import fs from "node:fs";
 import http from "node:http";
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -64,13 +65,22 @@ function rest(req, res, url) {
   req.pipe(p);
 }
 
+// 리스닝 음원: 로그인한 사람에게만 .local/listening/out의 mp3
+function listening(req, res, url) {
+  const m = url.pathname.match(/^\/listening\/([a-z0-9-]+\/\d+\/\d+\.mp3)$/), file = m && `.local/listening/out/${m[1]}`;
+  if (!verify((req.headers.authorization || "").replace(/^Bearer /, ""))?.sub) return send(res, 401, { error: "unauthorized" });
+  if (!file || !fs.existsSync(file)) return send(res, 404, { error: "not_found" });
+  res.writeHead(200, { ...cors, "content-type": "audio/mpeg", "cache-control": "private, max-age=31536000" });
+  fs.createReadStream(file).pipe(res);
+}
+
 if (process.argv[2] === "--anon-key") { console.log(ANON_KEY); process.exit(0); }
-if (process.argv[2] === "--service-key") { console.log(SERVICE_KEY); process.exit(0); }
 if (process.argv[2] === "--service-key") { console.log(SERVICE_KEY); process.exit(0); }
 http.createServer((req, res) => {
   const url = new URL(req.url, "http://x");
   if (req.method === "OPTIONS") return send(res, 204);
   if (url.pathname.startsWith("/auth/v1")) return auth(req, res, url).catch((e) => send(res, 500, { message: String(e) }));
   if (url.pathname.startsWith("/rest/v1")) return rest(req, res, url);
+  if (url.pathname.startsWith("/listening/")) return listening(req, res, url);
   send(res, 404, { error: "not_found" });
 }).listen(PORT, "127.0.0.1", () => console.log(`gateway http://127.0.0.1:${PORT}`));

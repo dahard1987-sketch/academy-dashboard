@@ -53,6 +53,7 @@ case "${1:-}" in
   reset) "$0" stop; rm -rf "$L/pg"; "$0" init ;;
   env)
     echo "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321"
+    echo "NEXT_PUBLIC_LISTENING_URL=http://127.0.0.1:54321/listening"
     echo "NEXT_PUBLIC_SUPABASE_KEY=$(node $H/gateway.mjs --anon-key)" ;;
   *) echo "사용: $0 init|start|stop|reset|env"; exit 1 ;;
 esac

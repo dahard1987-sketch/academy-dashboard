@@ -32,7 +32,7 @@ export const to = {
   studentHome: (tab?: "record") => q("/student", { tab }),
   parentHome: () => "/parent",
   books: (o: { term?: string; class?: string; student?: string; teacher?: string; title?: string } = {}) => q("/books", o),
-  learn: (o: { assignment?: number; activity?: string } = {}) => q("/learn", o),
+  learn: (o: { assignment?: number; activity?: string; app?: "listening"; v?: number; pass?: number } = {}) => q("/learn", o),
   /** go: 열자마자 다음 단계 시작 */
   vocab: (test: number, o: { go?: boolean } = {}) => q("/learn/vocab", { test, go: o.go ? 1 : undefined }),
   /** 직원 단어장. day는 Day 번호 */

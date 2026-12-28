@@ -2,12 +2,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { changed, must, supabase, type Tables } from "@core";
 
 export type Assignment = Tables<"learning_assignments">;
+/** 과제를 푸는 앱 */
+export type AppName = "grammar" | "listening";
 export type Attempt = Pick<Tables<"learning_attempts">, "id" | "score" | "max_score" | "passed" | "submitted_at">;
 /** 반 과제 한 개와 대상 학생별 제출 */
 export type ClassAssignment = Assignment & { learning_recipients: { student_id: string; revoked_at: string | null; learning_attempts: Attempt[] }[] };
 /** 학생 한 명이 받은 과제와 그 학생의 제출 */
 export type MyAssignment = { revoked_at: string | null; learning_assignments: Assignment | null; learning_attempts: Attempt[] };
-export type NewAssignment = Pick<Assignment, "class_id" | "title" | "activity" | "content_version" | "opens_on" | "due_on"> & { config: Record<string, unknown> };
+export type NewAssignment = Pick<Assignment, "class_id" | "title" | "app" | "activity" | "content_version" | "opens_on" | "due_on"> & { config: Record<string, unknown> };
 
 const ATT = "learning_attempts(id,score,max_score,passed,submitted_at)";
 export const learnKeys = {

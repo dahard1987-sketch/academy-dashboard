@@ -856,6 +856,66 @@ export type Database = {
         }
         Relationships: []
       }
+      listening_drafts: {
+        Row: {
+          assignment_id: number
+          student_id: string
+          words: Json
+          ms: number
+          updated_at: string
+        }
+        Insert: {
+          assignment_id: number
+          student_id: string
+          words?: Json
+          ms?: number
+          updated_at?: string
+        }
+        Update: {
+          assignment_id?: number
+          student_id?: string
+          words?: Json
+          ms?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      listening_sets: {
+        Row: {
+          key: string
+          version: number
+          book: string
+          title: string
+          sort: number
+          blanks: number
+          audio: string
+          script: Json
+          created_at: string
+        }
+        Insert: {
+          key: string
+          version?: number
+          book: string
+          title: string
+          sort?: number
+          blanks: number
+          audio: string
+          script: Json
+          created_at?: string
+        }
+        Update: {
+          key?: string
+          version?: number
+          book?: string
+          title?: string
+          sort?: number
+          blanks?: number
+          audio?: string
+          script?: Json
+          created_at?: string
+        }
+        Relationships: []
+      }
       onehour_checks: {
         Row: {
           class_id: string

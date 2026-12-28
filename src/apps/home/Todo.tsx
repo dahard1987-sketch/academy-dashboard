@@ -1,14 +1,14 @@
 "use client";
 import Link from "next/link";
 import clsx from "clsx";
-import { ArrowRight, Check, Clock3, Layers, PenLine } from "lucide-react";
+import { ArrowRight, Check, Clock3, Headphones, Layers, PenLine } from "lucide-react";
 import type { Student } from "@core";
 import { LoadError, PageContainer, Skeleton } from "@ui";
 import { PathBar } from "@apps/vocab";
 import { minutesLabel } from "@features/study";
 import { DueChip, dueLabel, dueTone, useTodo, type Todo as Item } from "@features/todo";
 
-const KIND = { vocab: { label: "단어", icon: Layers }, grammar: { label: "문법", icon: PenLine } };
+const KIND = { vocab: { label: "단어", icon: Layers }, grammar: { label: "문법", icon: PenLine }, listening: { label: "리스닝", icon: Headphones } };
 function Kind({ k }: { k: Item["kind"] }) {
   const { label, icon: Icon } = KIND[k];
   return <span className="inline-flex items-center gap-1.5 text-sm font-semibold"><Icon size={16} />{label}</span>;
@@ -33,7 +33,7 @@ export function Todo({ s }: { s: Student }) {
           <span className="text-xl font-extrabold">다 했어</span>
         </div>
       )}
-      {rest.length > 0 && <ul className="grid gap-3 sm:grid-cols-2">{rest.map((x) => <li key={x.key}><Small x={x} /></li>)}</ul>}
+      {rest.length > 0 && <ul className="grid gap-3 sm:grid-cols-2">{rest.map((x) => <li key={x.key} className="min-w-0"><Small x={x} /></li>)}</ul>}
       {q.paper.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-bold text-foreground">숙제</h2>

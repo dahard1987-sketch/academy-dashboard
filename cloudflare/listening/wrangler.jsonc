@@ -1,0 +1,10 @@
+{
+  "name": "mpick-listening",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "r2_buckets": [{ "binding": "AUDIO", "bucket_name": "mpick-listening" }],
+  // SUPABASE_KEY는 브라우저에도 나가는 공개 키다
+  "vars": { "SITE": "https://dahard1987-sketch.github.io", "SUPABASE_URL": "https://wmotpbxzvmgpbpwzeetj.supabase.co", "SUPABASE_KEY": "sb_publishable_Xzbac33RNksQLtZeV2c72A_fCuzIGKg" }
+}

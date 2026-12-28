@@ -11,22 +11,14 @@ import { useBookTitles } from "@features/textbooks";
 type Hit = { key: string; label: string; sub?: string; href: string; icon: typeof User };
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, "");
 
-/** Ctrl(⌘)+K 검색: 학생(한글, 영어 이름), 지금 학기 반, 선생님, 교실, 교재 제목 */
-export function SearchButton() {
-  const [open, setOpen] = useState(false);
+/** Ctrl(⌘)+K 검색: 학생(한글, 영어 이름), 지금 학기 반, 선생님, 교실, 교재 제목. 창은 여는 단추가 사라져도 남게 틀에 한 번만 둔다 */
+export function SearchHost({ open, onOpen, onClose }: { open: boolean; onOpen: () => void; onClose: () => void }) {
   useEffect(() => {
-    const on = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen(true); } };
+    const on = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); onOpen(); } };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
-  }, []);
-  return (
-    <>
-      <button onClick={() => setOpen(true)} aria-label="검색" className="inline-flex h-[26px] items-center gap-1.5 rounded-md px-2 text-xs text-foreground-lighter hover:bg-surface-300 hover:text-foreground">
-        <Search size={14} /><kbd className="hidden font-sans text-[11px] lg:inline">Ctrl K</kbd>
-      </button>
-      {open && <Dialog onClose={() => setOpen(false)} />}
-    </>
-  );
+  }, [onOpen]);
+  return open ? <Dialog onClose={onClose} /> : null;
 }
 
 function Dialog({ onClose }: { onClose: () => void }) {

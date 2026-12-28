@@ -2,18 +2,17 @@
 import clsx from "clsx";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  BookOpen, CalendarDays, Home, Users, LayoutGrid, DoorOpen, CalendarRange, FileText, Menu, X, PanelLeftDashed, LogOut, BellRing,
+  BookOpen, CalendarDays, Home, Users, LayoutGrid, DoorOpen, CalendarRange, FileText, Menu, X, PanelLeftDashed, BellRing, Search,
   Layers, Library, UserCog,
 } from "lucide-react";
 import { LogoMark } from "./Logo";
-import { ThemeToggle } from "./ThemeToggle";
+import { AccountMenu } from "./AccountMenu";
 import { FocusContext } from "./FocusButton";
 import { useFocus } from "./useFocus";
 import { useKeyboardFit } from "./useKeyboardFit";
-import { SearchButton } from "@features/search";
-import { MyPasswordButton } from "@features/account";
+import { SearchHost } from "@features/search";
 import { LoadError } from "@ui";
 import { useBaseRetry } from "@entities/class";
 import { Profile, Role, homeOf, signOut, useProfile, mdLabel, today, to } from "@core";
@@ -65,6 +64,8 @@ export function AppShell({
   const router = useRouter();
   const profile = useProfile();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const openSearch = useCallback(() => { setMobileOpen(false); setSearching(true); }, []);
   const baseRetry = useBaseRetry();
   const focus = useFocus(focusable);
   const frame = useRef<HTMLDivElement>(null);
@@ -80,6 +81,7 @@ export function AppShell({
 
   const groups = NAV[profile.role];
   const active = activeHref(pathname, groups);
+  const staff = STAFF.includes(profile.role);
   const logout = async () => { await signOut(); router.replace(to.login()); };
 
   return (
@@ -96,20 +98,13 @@ export function AppShell({
           <Divider className="hidden sm:block" />
           <span className="flex items-center gap-1.5 px-1.5">
             <span className="text-foreground-light">{ROLE_LABEL[profile.role]}</span>
-            <span className="hidden text-foreground sm:inline">{profile.display_name}</span>
           </span>
           <Divider />
           <span className="truncate text-foreground">{page}</span>
         </nav>
         <div className="flex items-center gap-2 pr-3">
           <span className="tabular hidden text-xs text-foreground-lighter lg:inline">{mdLabel(today())}</span>
-          {STAFF.includes(profile.role) && <SearchButton />}
-          <MyPasswordButton />
-          <ThemeToggle />
-          <button onClick={logout} aria-label="로그아웃" className="inline-flex h-[26px] items-center gap-1.5 rounded-md px-2 text-xs text-foreground-lighter transition-colors hover:bg-surface-300 hover:text-foreground">
-            <LogOut size={14} strokeWidth={STROKE} />
-            <span className="hidden sm:inline">로그아웃</span>
-          </button>
+          <AccountMenu name={profile.display_name} onLogout={() => void logout()} />
         </div>
       </header>}
 
@@ -117,6 +112,7 @@ export function AppShell({
         <div className={clsx("relative hidden w-12 shrink-0", !focus?.on && "md:block")}>
           <aside className="group/sb absolute inset-y-0 left-0 z-40 flex w-12 flex-col overflow-hidden border-r bg-background-sidebar transition-[width] duration-200 ease-out hover:w-52 hover:shadow-overlay">
             <nav className="flex-1 py-2" aria-label="주 메뉴">
+              {staff && <SideSearch onClick={openSearch} />}
               {groups.map((g, gi) => (
                 <ul key={gi} className={clsx("flex flex-col gap-0.5 px-2", gi > 0 && "mt-2 border-t pt-2")}>
                   {g.map((it) => <SideLink key={it.href} item={it} active={active === it.href} />)}
@@ -136,6 +132,7 @@ export function AppShell({
         <main className="min-w-0 flex-1 overflow-y-auto">{baseRetry && <LoadError onRetry={baseRetry} />}<FocusContext.Provider value={focus}>{children(profile)}</FocusContext.Provider></main>
       </div>
 
+      {staff && <SearchHost open={searching} onOpen={openSearch} onClose={() => setSearching(false)} />}
       {mobileOpen && (
         <div className="fixed inset-0 z-[70] md:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
@@ -145,6 +142,7 @@ export function AppShell({
               <button onClick={() => setMobileOpen(false)} className="rounded-md p-1 text-foreground-lighter hover:bg-surface-300" aria-label="메뉴 닫기"><X size={18} /></button>
             </div>
             <nav className="flex-1 overflow-y-auto py-2" onClick={() => setMobileOpen(false)}>
+              {staff && <SideSearch onClick={openSearch} expanded />}
               {groups.map((g, gi) => (
                 <ul key={gi} className={clsx("flex flex-col gap-0.5 px-2", gi > 0 && "mt-2 border-t pt-2")}>
                   {g.map((it) => <SideLink key={it.href} item={it} active={active === it.href} expanded />)}
@@ -152,10 +150,26 @@ export function AppShell({
               ))}
               {productMenu && <div className="mt-2 border-t pt-2">{productMenu}</div>}
             </nav>
-            <div className="border-t p-3 text-xs text-foreground-lighter">{ROLE_LABEL[profile.role]} · {profile.display_name}</div>
           </aside>
         </div>
       )}
+    </div>
+  );
+}
+
+const SIDE = "flex h-8 w-full items-center gap-2 overflow-hidden rounded-md px-[7px] text-sm transition-colors";
+const SIDE_OFF = "text-foreground-lighter hover:bg-surface-200 hover:text-foreground";
+const sideLabel = (expanded?: boolean) => clsx("truncate whitespace-nowrap transition-opacity duration-150", !expanded && "opacity-0 group-hover/sb:opacity-100");
+
+/** 왼쪽 메뉴 맨 위의 검색 */
+function SideSearch({ onClick, expanded }: { onClick: () => void; expanded?: boolean }) {
+  return (
+    <div className="mb-2 border-b px-2 pb-2">
+      <button type="button" onClick={onClick} className={clsx(SIDE, SIDE_OFF)}>
+        <Search size={ICON} strokeWidth={STROKE} className="shrink-0" />
+        <span className={sideLabel(expanded)}>검색</span>
+        <kbd className={clsx(sideLabel(expanded), "ml-auto hidden font-sans text-[11px] md:inline")}>Ctrl K</kbd>
+      </button>
     </div>
   );
 }
@@ -165,12 +179,9 @@ function SideLink({ item, active, expanded }: { item: NavItem; active: boolean; 
   return (
     <li>
       <Link href={item.href} aria-current={active ? "page" : undefined} {...(item.href.startsWith("https:") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-        className={clsx(
-          "flex h-8 items-center gap-2 overflow-hidden rounded-md px-[7px] text-sm transition-colors",
-          active ? "bg-surface-300 text-foreground" : "text-foreground-lighter hover:bg-surface-200 hover:text-foreground",
-        )}>
+        className={clsx(SIDE, active ? "bg-surface-300 text-foreground" : SIDE_OFF)}>
         <I size={ICON} strokeWidth={STROKE} className="shrink-0" />
-        <span className={clsx("truncate whitespace-nowrap transition-opacity duration-150", !expanded && "opacity-0 group-hover/sb:opacity-100")}>{item.label}</span>
+        <span className={sideLabel(expanded)}>{item.label}</span>
       </Link>
     </li>
   );

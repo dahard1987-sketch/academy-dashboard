@@ -1,6 +1,6 @@
 # features/learning
 
-온라인 학습 과제: 반에 배정, 대상 학생, 제출 기록(012). 문제 화면은 `src/apps/grammar`(이 모듈은 apps를 import하지 않는다, 활동 목록은 app 층에서 넘긴다).
+온라인 학습 과제: 반에 배정, 대상 학생, 제출 기록(012). 문제 화면은 `src/apps/grammar`, `src/apps/listening`(이 모듈은 apps를 import하지 않는다, 활동 목록은 app 층에서 넘긴다).
 
 - `AssignPanel({ classId, students, activities })`: 반 숙제 탭. 배정 목록, 통과 n/m, 학생별 최고 점수, 새 과제, 삭제, 미리보기
 - `StudentAssignments({ id, solve })`: 숙제 목록 위 온라인 과제. 학생 본인만 풀기 버튼

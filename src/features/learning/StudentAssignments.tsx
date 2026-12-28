@@ -29,8 +29,8 @@ export function StudentAssignments({ id, solve }: { id: string; solve?: boolean 
             {passed ? <Badge tone="success">완료</Badge>
               : a.due_on < t ? <Badge tone="destructive">마감 지남</Badge>
               : best && best.score < pass ? <Badge tone="warning">다시</Badge> : null}
-            {solve && open && (
-              <Link prefetch={false} href={to.learn({ assignment: a.id })} aria-label="풀기" className={buttonClass(passed ? "default" : "primary", "tiny")}>
+            {solve && (open || (a.app === "listening" && !r.revoked_at && a.opens_on <= t)) && (
+              <Link prefetch={false} href={to.learn({ assignment: a.id })} aria-label={open ? "풀기" : "복습"} className={buttonClass(passed || !open ? "default" : "primary", "tiny")}>
                 <Play size={13} />
               </Link>
             )}

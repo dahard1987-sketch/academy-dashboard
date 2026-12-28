@@ -1,24 +1,11 @@
 "use client";
-import { Check, KeyRound } from "lucide-react";
+import { Check } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button, Field, Input, SidePanel } from "@ui";
 import { WRONG, changeMyPassword, pwProblem } from "./api";
 
-/** 위쪽 막대의 열쇠: 본인 비밀번호 바꾸기 */
-export function MyPasswordButton() {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button type="button" onClick={() => setOpen(true)} aria-label="비밀번호 바꾸기"
-        className="inline-flex h-[26px] w-[26px] items-center justify-center rounded-md text-foreground-lighter transition-colors hover:bg-surface-300 hover:text-foreground">
-        <KeyRound size={15} strokeWidth={1.5} />
-      </button>
-      {open && <MyPasswordPanel onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
-function MyPasswordPanel({ onClose }: { onClose: () => void }) {
+/** 본인 비밀번호 바꾸기 */
+export function MyPasswordPanel({ onClose }: { onClose: () => void }) {
   const [f, setF] = useState({ old: "", next: "", again: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
