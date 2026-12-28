@@ -5,6 +5,7 @@ export {
 } from "./api";
 export { loadPrefs, savePrefs } from "./prefs";
 export { PATH, TAKE, dayNames, stepsOf, nextStep, type Phase, type Step, type StepMode } from "./path";
+export { briefOf, displayMeaning, fullUnique, meaningItems, parseMeaning, rangeIndex, typeable } from "./senses";
 export { ProgressReset } from "./ResetProgress";
 export { StudentVocab } from "./StudentVocab";
 export { DaysPicker } from "./DaysPicker";

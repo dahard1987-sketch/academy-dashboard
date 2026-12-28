@@ -31,7 +31,7 @@ const sameNote = (a: NewNote, b: NewNote) => a.content === b.content && a.kind =
 
 export function useNotes(ids: string[]) {
   const q = useQuery({ queryKey: noteKeys.students(ids), queryFn: () => fetchAll(ids), enabled: ids.length > 0 });
-  const done = () => q.refetch();
+  const done = () => changed.records(ids);
 
   const addNote = async (row: NewNote, sent?: SentNote): Promise<{ error?: string; sent?: SentNote }> => {
     /** 같은 제출로 들어간 행. 연결이 끊겨 브라우저가 요청을 다시 보냈으면 두 개가 되므로 하나만 남긴다 */
@@ -101,7 +101,6 @@ export function useNotes(ids: string[]) {
     };
     const error = await run().catch((e: Error) => e.message);
     await done();
-    void changed.records([student_id]);
     return { error, form };
   };
   const removeContact = async (id: number) => {

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import type { VocabCard } from "@features/vocab";
+import { panelOpen } from "@ui";
 import { AnswerRow, LINE, SubmitMark } from "./AnswerInput";
 import { ding } from "./sfx";
 import { Continue, OptionButton, QCard, useFeedback } from "./Quiz";
@@ -30,7 +31,7 @@ function Pick({ card, onAnswer, onMet }: Props & { onMet: () => void }) {
   const right = picked !== null && options[picked].ok;
   useEffect(() => { if (!right) return; const t = setTimeout(() => met.current(), 650); return () => clearTimeout(t); }, [right]);
   useEffect(() => {
-    const on = (e: KeyboardEvent) => { const n = Number(e.key); if (n >= 1 && n <= options.length) pick(n - 1); };
+    const on = (e: KeyboardEvent) => { if (panelOpen()) return; const n = Number(e.key); if (n >= 1 && n <= options.length) pick(n - 1); };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
   });

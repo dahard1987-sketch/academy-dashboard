@@ -23,8 +23,8 @@ export const dayNames = (days: { title: string }[]) =>
 export const TAKE = { typing: 20, example: 10, verbsPast: 3 };
 
 /** 단계 목록(rows는 livePhases). alive: 아직 있는 카드. 낼 것이 없는 단계(예문 없음, 다 외움, 불규칙 없는 교재)는 뺀다 */
-export function stepsOf(rows: Phase[], n: { total: number; unknown: number; examples: number; verbs: number }, alive: (id: string, mode: StepMode) => boolean): Step[] {
-  const plan: Record<StepMode, number> = { flash: n.unknown, choice: n.unknown, typing: Math.min(TAKE.typing, n.total), example: Math.min(TAKE.example, n.examples), irregular: n.verbs };
+export function stepsOf(rows: Phase[], n: { /** 쓰기로 낼 수 있는 카드(typeable) */ typing: number; unknown: number; examples: number; verbs: number }, alive: (id: string, mode: StepMode) => boolean): Step[] {
+  const plan: Record<StepMode, number> = { flash: n.unknown, choice: n.unknown, typing: Math.min(TAKE.typing, n.typing), example: Math.min(TAKE.example, n.examples), irregular: n.verbs };
   // 뒤 단계를 이미 열었으면 건너뛴 앞 단계는 다시 생기지 않는다(다 외워 빠졌던 카드 단계가 쓰기에서 틀려 되살아나는 일)
   const opened = Math.max(-1, ...rows.map((r) => PATH.findIndex((p) => p.mode === r.mode)));
   return PATH.map(({ mode, dir }, i) => {

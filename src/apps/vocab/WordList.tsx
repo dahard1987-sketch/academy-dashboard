@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { ChevronDown, Star } from "lucide-react";
 import type { VocabCard } from "@features/vocab";
-import { displayMeaning } from "./senses";
+import { displayMeaning } from "@features/vocab";
 import { Speak } from "./Speak";
 
 /** 접힌 목록 한 줄 */

@@ -49,7 +49,11 @@ function DayCards({ dayId }: { dayId: number }) {
 
   const save = async (c: Card, patch: Partial<Card>) => {
     const error = await put(c.id, patch);
-    setErrors((e) => { const n = { ...e }; if (error) n[c.id] = { msg: error, patch: { ...e[c.id]?.patch, ...patch } }; else delete n[c.id]; return n; });
+    setErrors((e) => { const n = { ...e }; if (error) n[c.id] = { msg: error, patch: { ...e[c.id]?.patch, ...patch } }; else if (n[c.id]) {
+        const left = Object.fromEntries(Object.entries(n[c.id].patch).filter(([k]) => !(k in patch))); // 같은 카드의 다른 칸 실패는 남긴다
+        if (Object.keys(left).length) n[c.id] = { ...n[c.id], patch: left }; else delete n[c.id];
+      }
+      return n; });
   };
   const field = (c: Card, k: "word" | "meaning", label: string) => (
     <input key={`${k}${c[k]}`} defaultValue={c[k]} aria-label={label} lang={k === "word" ? "en" : "ko"} className={clsx(BOX, k === "word" && "font-medium")}

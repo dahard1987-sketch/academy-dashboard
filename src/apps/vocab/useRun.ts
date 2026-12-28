@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { changed } from "@core";
 import { finishRun, saveRun, type Result, type Run } from "@features/vocab";
-import { initState, resultsOf, timeOf, type RunState } from "./engine";
+import { initState, prune, resultsOf, timeOf, type RunState } from "./engine";
 
 /** 다른 기기가 먼저 저장했거나, 선생님이 리셋해 회차가 없어짐 */
 const gone = (e: unknown) => (e as { code?: string }).code === "40001" || (e as Error).message === "not_found";
@@ -9,6 +10,9 @@ const gone = (e: unknown) => (e as { code?: string }).code === "40001" || (e as 
 const SAVE_EVERY = 10;
 const keyOf = (user: string, run: string) => `vocab-run:${user}:${run}`;
 type Local = { version: number; state: RunState };
+/** 이 탭에서 회차마다 하나(마지막 상태와 그 버전). 나갔다가 바로 이어 해도 앞의 저장이 끝난 뒤에, 그 저장이 만든 버전으로 보낸다 */
+type Line = { tail: Promise<unknown>; version: number; state?: RunState };
+const lines = new Map<string, Line>();
 
 // 저장 공간이 없거나 막혀 있어도 풀이와 서버 저장은 계속한다
 const writeLocal = (k: string, v: Local) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 이 기기에는 못 남긴다 */ } };
@@ -23,18 +27,20 @@ const validState = (s: unknown): s is RunState => !!s && Array.isArray((s as Run
  */
 export function useRun(run: Run, user: string, alive: Set<string>, onConflict: () => void) {
   const key = keyOf(user, run.id);
-  const [state, setState] = useState<RunState>(() => {
-    const local = readLocal(key);
-    const s = local && local.version >= run.version && validState(local.state) ? local.state
-      : validState(run.state) ? (run.state as unknown as RunState) : initState(run.cards);
-    // 범위에서 빠지거나 숨긴 카드는 건너뛴다
-    return { ...s, queue: s.queue.filter((id) => alive.has(id)), later: s.later.filter((id) => alive.has(id)) };
+  // 상태와 버전은 같은 곳(이 기기나 서버)에서 함께 고른다
+  const [{ first, line }] = useState(() => {
+    const line: Line = lines.get(run.id) ?? { tail: Promise.resolve(), version: -1 };
+    const local = readLocal(key), least = Math.max(run.version, local?.version ?? 0);
+    const mine = line.state && line.version >= least ? line : local && local.version >= run.version && validState(local.state) ? local : null;
+    const first = prune(mine?.state ?? (validState(run.state) ? (run.state as unknown as RunState) : initState(run.cards)), alive);
+    Object.assign(line, { version: mine?.version ?? run.version, state: first });
+    lines.set(run.id, line);
+    return { line, first };
   });
-  const chain = useRef<Promise<unknown>>(Promise.resolve());
+  const [state, setState] = useState(first);
   const closed = useRef(false);
   /** 서버 요청은 한 번에 하나씩(저장과 완료가 같은 버전으로 겹치지 않게) */
-  const serial = <T,>(job: () => Promise<T>) => { const p = chain.current.then(job, job); chain.current = p.catch(() => undefined); return p; };
-  const version = useRef(run.version);
+  const serial = <T,>(job: () => Promise<T>) => { const p = line.tail.then(job, job); line.tail = p.catch(() => undefined); return p; };
   const stateRef = useRef(state);
   const dirty = useRef(false);
   const [saveError, setSaveError] = useState(false);
@@ -43,10 +49,10 @@ export function useRun(run: Run, user: string, alive: Set<string>, onConflict: (
     if (!dirty.current || closed.current) return;
     const snap = stateRef.current;
     try {
-      version.current = await saveRun(run.id, version.current, snap);
+      line.version = await saveRun(run.id, line.version, snap);
       setSaveError(false);
       if (stateRef.current === snap) dirty.current = false;
-      writeLocal(key, { version: version.current, state: stateRef.current });
+      writeLocal(key, { version: line.version, state: line.state ?? snap }); // 이 탭의 마지막 상태. 다른 탭이 쓴 것에 이 버전을 붙이지 않는다
     } catch (e) {
       if (gone(e)) { onConflict(); return; }
       setSaveError(true);
@@ -56,9 +62,9 @@ export function useRun(run: Run, user: string, alive: Set<string>, onConflict: (
   /** 기록만 남긴다(채점 순간). 화면은 show가 부를 때 바뀐다 */
   const record = (next: RunState) => {
     if (closed.current) return;
-    stateRef.current = next;
+    stateRef.current = line.state = next;
     dirty.current = true;
-    writeLocal(key, { version: version.current, state: next });
+    writeLocal(key, { version: line.version, state: next });
     if (next.answered % SAVE_EVERY === 0) void save();
   };
 
@@ -67,15 +73,16 @@ export function useRun(run: Run, user: string, alive: Set<string>, onConflict: (
   useEffect(() => {
     const hide = () => { if (document.visibilityState === "hidden") void save(); };
     document.addEventListener("visibilitychange", hide);
-    return () => { document.removeEventListener("visibilitychange", hide); void save(); };
+    return () => { document.removeEventListener("visibilitychange", hide); if (dirty.current) void save().then(() => changed.records()); };
   }, [save]);
 
   /** 끝내기(다 했거나 중간에 그만). 본 카드만 기록 */
   const finish = () => serial(async (): Promise<{ results: Result[] } | null> => {
     const results = resultsOf(stateRef.current, run.cards);
     try {
-      await finishRun(run.id, version.current, results, { known: results.filter((r) => r.known).length, hard: results.filter((r) => r.hard).length, total: run.cards.length, ...timeOf(stateRef.current) });
+      await finishRun(run.id, line.version, results, { known: results.filter((r) => r.known).length, hard: results.filter((r) => r.hard).length, total: run.cards.length, ...timeOf(stateRef.current) });
       try { localStorage.removeItem(key); } catch { /* 남아도 끝난 회차라 쓰이지 않는다 */ }
+      lines.delete(run.id);
       dirty.current = false;
       closed.current = true;
       return { results };

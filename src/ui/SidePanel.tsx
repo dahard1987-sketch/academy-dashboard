@@ -2,6 +2,9 @@
 import { X } from "lucide-react";
 import { useEffect } from "react";
 
+/** 패널이나 검색 창이 떠 있음: 뒤 화면의 단축키는 쉰다 */
+export const panelOpen = () => !!document.querySelector('[role="dialog"]');
+
 /* ───────── SidePanel — Supabase SidePanel (오른쪽 시트) ───────── */
 export function SidePanel({ open, onClose, title, description, children, footer }: { open: boolean; onClose: () => void; title: string; description?: string; children: React.ReactNode; footer?: React.ReactNode }) {
   useEffect(() => {

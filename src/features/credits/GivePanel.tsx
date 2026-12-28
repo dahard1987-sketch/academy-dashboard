@@ -59,6 +59,7 @@ export function GivePanel({ ids, title, reasons, give, onGiven, onClose }: {
           <Button onClick={close} disabled={busy}>닫기</Button>
         </div>
       )}
+      <fieldset disabled={busy} className="min-w-0">
       <Tabs value={tab} onChange={setTab} items={[{ value: "plus", label: "칭찬" }, { value: "minus", label: "개선 필요" }, { value: "use", label: "사용" }]} />
       {tab === "use" ? (
         <div className="mt-4 space-y-4">
@@ -96,6 +97,7 @@ export function GivePanel({ ids, title, reasons, give, onGiven, onClose }: {
           </div>
         </>
       )}
+      </fieldset>
     </SidePanel>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 import { Fragment, useEffect, type ReactNode } from "react";
 import clsx from "clsx";
+import { panelOpen } from "@ui";
 import type { Activity, Config } from "./types";
 import { rng, shuffle } from "./rng";
 
@@ -29,7 +30,7 @@ const COLS = ["", "grid-cols-1", "grid-cols-2", "grid-cols-3", "grid-cols-2 sm:g
 export function Choices({ options, answer, answered, onAnswer }: { options: Option[]; answer: string; answered?: string; onAnswer: (v: string) => void }) {
   useEffect(() => {
     if (answered) return;
-    const on = (e: KeyboardEvent) => { const o = options[Number(e.key) - 1]; if (o && !e.ctrlKey && !e.metaKey && !e.altKey) onAnswer(o.value); };
+    const on = (e: KeyboardEvent) => { if (panelOpen()) return; const o = options[Number(e.key) - 1]; if (o && !e.ctrlKey && !e.metaKey && !e.altKey) onAnswer(o.value); };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
   });

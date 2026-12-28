@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { Check } from "lucide-react";
+import { panelOpen } from "@ui";
 import { Rows } from "../../choice";
 import type { Activity } from "../../types";
 import { rng, shuffle } from "../../rng";
@@ -24,7 +25,7 @@ function Question({ item, answered, onAnswer }: { item: Item; answered?: string;
   const submit = () => { if (full && !answered) onAnswer(words.map((w, i) => (w.role ? paint[i] : "")).join("")); };
   useEffect(() => {
     if (answered) return;
-    const on = (e: KeyboardEvent) => { const r = ROLES[Number(e.key) - 1]; if (r) setTool(r); if (e.key === "Enter" && full && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); submit(); } };
+    const on = (e: KeyboardEvent) => { if (panelOpen()) return; const r = ROLES[Number(e.key) - 1]; if (r) setTool(r); if (e.key === "Enter" && full && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); submit(); } };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
   });

@@ -1,6 +1,6 @@
 # features/attendance
 
-반 출결: 날짜 하나의 학생별 출결과 사유. 저장 버튼을 눌러야 보낸다.
+반 출결: 날짜 하나의 학생별 출결과 사유. 저장 버튼을 눌러야 보낸다. 날짜는 그 반 학기 안에서만 고른다.
 
 - 공개: `AttendanceBoard({ classId, days, students, me, date?, onDate })`, `attendanceKeys`
 - 테이블: attendance (그날 기록이 있으면 반을 옮긴 학생도 보인다)

@@ -8,7 +8,7 @@ import { nextStep, openPhase, staffProgress, startRun, stepsOf, TAKE, useSet, ty
 import { shuffle } from "./engine";
 import { runFor, targetsFor } from "./plan";
 import { prefs, syncPrefs, unmute } from "./prefs";
-import { fullUnique, rangeIndex } from "./senses";
+import { fullUnique, rangeIndex } from "@features/vocab";
 import { prepare } from "./speech";
 import { SetView } from "./SetView";
 import { Intro } from "./Intro";
@@ -24,7 +24,7 @@ const cardsOf = (d: SetData) => [...d.cards, ...d.verbs.now, ...d.verbs.past];
 function stepsFor(d: SetData) {
   const ids = new Set(cardsOf(d).map((c) => c.id));
   const plan = (m: StepMode) => targetsFor(m, d.cards, d.verbs, d.state).length;
-  return stepsOf(d.phases, { total: plan("typing"), unknown: plan("flash"), examples: plan("example"), verbs: d.verbs.now.length + Math.min(d.verbs.past.length, TAKE.verbsPast) }, (id) => ids.has(id));
+  return stepsOf(d.phases, { typing: plan("typing"), unknown: plan("flash"), examples: plan("example"), verbs: d.verbs.now.length + Math.min(d.verbs.past.length, TAKE.verbsPast) }, (id) => ids.has(id));
 }
 
 /** 단어 학습: 세트 화면 → 단계 시작 → 풀이 → 완료 → 다음 단계. go면 열자마자 다음 단계.

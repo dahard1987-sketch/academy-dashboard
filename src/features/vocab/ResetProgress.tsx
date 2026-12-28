@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { Eraser, Undo2, Users } from "lucide-react";
 import { changed } from "@core";
 import { VocabBar } from "./DaysPicker";
-import { resetProgress, undoReset, useUndos, type Progress } from "./api";
+import { resetProgress, markUndo, undoReset, useUndos, type Progress } from "./api";
 
 /** student가 없으면 반 전체 */
 type Who = { test: number; student?: string; name: string };
@@ -26,7 +26,7 @@ function useReset({ test, student }: Who) {
   }, [open]);
   const run = async (kind: "reset" | "undo") => {
     setBusy(true); setErr(null);
-    try { await (kind === "undo" ? undoReset : resetProgress)(test, student); await changed.vocabProgress(student); return true; } catch (e) { setErr((e as Error).message); return false; } finally { setBusy(false); }
+    try { await (kind === "undo" ? undoReset : resetProgress)(test, student); markUndo(`${test}:${student ?? "*"}`, kind === "reset"); await changed.vocabProgress(student); return true; } catch (e) { setErr((e as Error).message); return false; } finally { setBusy(false); }
   };
   return { open, setOpen, busy, err, box, run, undo };
 }

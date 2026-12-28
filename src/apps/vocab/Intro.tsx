@@ -1,6 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import type { Step, StepMode } from "@features/vocab";
+import { panelOpen } from "@ui";
 import { FocusButton } from "@apps/shell";
 import { minutesLabel } from "@features/study";
 import { modeLabel } from "./engine";
@@ -13,7 +14,7 @@ const STAY = 1300;
 export function Intro({ steps, mode, count, left, onGo }: { steps: Step[]; mode: StepMode; count: number; left: number; onGo: () => void }) {
   useEffect(() => {
     const t = setTimeout(onGo, STAY);
-    const on = (e: KeyboardEvent) => { if (!e.repeat) { e.preventDefault(); onGo(); } };
+    const on = (e: KeyboardEvent) => { if (panelOpen()) return; if (!e.repeat) { e.preventDefault(); onGo(); } };
     window.addEventListener("keydown", on);
     return () => { clearTimeout(t); window.removeEventListener("keydown", on); };
   }, [onGo]);

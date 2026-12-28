@@ -22,14 +22,14 @@ function Editor({ slot, init, term, onClose }: { slot?: Slot; init: SlotForm; te
   const act = useSlotActions();
   const [del, setDel] = useState<{ busy?: boolean; error?: string }>({});
   // 수정 초안은 그 행의 지금 값에 묶는다. 그사이 다른 사람이 고쳤으면 새 값에서 다시 시작해 덮어쓰지 않는다
-  const key = slot ? `slot|${slot.id}|${JSON.stringify(init)}` : "slot|new";
+  const key = slot ? `slot|${slot.id}|${JSON.stringify(init)}` : `slot|new|${term ?? ""}`;
   const d = useFormDraft(key, init, (f, sent) => (slot ? act.update(slot, f) : act.add(f, sent)));
   const f = d.form;
   const classById = new Map(base?.classes.map((c) => [c.id, c]) ?? []);
   const teacherById = new Map(base?.teachers.map((t) => [t.id, t]) ?? []);
   // 초안을 쓰는 사이 삭제된 선생님은 새로 배정하지 않는다(원래 담당이면 그대로)
   const gone = !!teacherById.get(f.teacher_id)?.removed_at && f.teacher_id !== slot?.teacher_id;
-  const ok = !gone && !!f.class_id && !!f.start_time && !!f.end_time && f.end_time > f.start_time;
+  const ok = !gone && classById.has(f.class_id) && !!f.start_time && !!f.end_time && f.end_time > f.start_time;
   const busy = d.saving || !!del.busy;
 
   const save = async () => { if (ok && !del.busy && (await d.submit())) onClose(); };

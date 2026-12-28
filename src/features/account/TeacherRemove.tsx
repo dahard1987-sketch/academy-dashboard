@@ -8,7 +8,7 @@ import { removeTeacher, useTeacherLoad } from "./api";
 
 /** 원장: 선생님 삭제. 이번 학기와 다음 학기의 담임과 수업을 다른 선생님에게 넘긴다. 이름은 지난 기록에 남는다 */
 export function TeacherRemove({ id, name, onClose }: { id: string; name: string; onClose: () => void }) {
-  const staff = useBase()?.staff.filter((t) => t.id !== id) ?? [];
+  const base = useBase(), staff = base?.staff.filter((t) => t.id !== id) ?? [];
   const load = useTeacherLoad(id);
   const [next, setNext] = useState("");
   const [busy, setBusy] = useState(false);
@@ -27,7 +27,7 @@ export function TeacherRemove({ id, name, onClose }: { id: string; name: string;
       footer={<>
         {err && <span role="alert" className="mr-auto self-center text-xs text-destructive-600">{err}</span>}
         <Button onClick={onClose}>닫기</Button>
-        <Button variant="danger" onClick={run} disabled={!load.data || busy} loading={busy}><Trash2 />삭제</Button>
+        <Button variant="danger" onClick={run} disabled={!load.data || (load.data.length > 0 && !base) || busy} loading={busy}><Trash2 />삭제</Button>
       </>}>
       {load.isPending ? <Skeleton rows={3} /> : !load.data ? <LoadError onRetry={() => void load.refetch()} /> : (
         <div className="space-y-5">

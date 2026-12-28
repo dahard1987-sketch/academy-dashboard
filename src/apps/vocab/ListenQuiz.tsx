@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { Volume2, VolumeX } from "lucide-react";
 import { voicesOf, type VocabCard } from "@features/vocab";
 import { typingOk } from "./engine";
-import { displayMeaning } from "./senses";
+import { displayMeaning } from "@features/vocab";
 import { muteHour, unmute, useMuted } from "./prefs";
 import { hush, say } from "./speech";
 import { AnswerInput } from "./AnswerInput";

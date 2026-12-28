@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef,
 import clsx from "clsx";
 import { ArrowRight, Check, X } from "lucide-react";
 import type { Dir, VocabCard } from "@features/vocab";
+import { panelOpen } from "@ui";
 import { AnswerInput } from "./AnswerInput";
 import { answerOf, choicesFor, promptOf, typingOk } from "./engine";
 import { muted, prefs } from "./prefs";
@@ -38,7 +39,7 @@ export function useFeedback(onAnswer: () => void, voice?: (ok: boolean) => Promi
   }, [ok, onAnswer]);
   useEffect(() => {
     if (ok === null) return;
-    const on = (e: KeyboardEvent) => { if (e.key === "Enter" && !e.repeat && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); onAnswer(); } };
+    const on = (e: KeyboardEvent) => { if (panelOpen()) return; if (e.key === "Enter" && !e.repeat && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); onAnswer(); } };
     const t = setTimeout(() => window.addEventListener("keydown", on), HOLD); // 답을 낸 Enter가 이어져 정답을 못 보고 넘어가지 않게
     return () => { clearTimeout(t); window.removeEventListener("keydown", on); };
   }, [ok, onAnswer]);
@@ -120,7 +121,7 @@ export function Choice({ card, pool, dir, onAnswer, brief }: Props) {
   const [picked, setPicked] = useState<string | null>(null);
   const pick = (id: string) => { if (ok !== null) return; setPicked(id); setOk(id === card.id); };
   useEffect(() => {
-    const on = (e: KeyboardEvent) => { const n = Number(e.key); if (n >= 1 && n <= options.length) pick(options[n - 1].id); };
+    const on = (e: KeyboardEvent) => { if (panelOpen()) return; const n = Number(e.key); if (n >= 1 && n <= options.length) pick(options[n - 1].id); };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
   });

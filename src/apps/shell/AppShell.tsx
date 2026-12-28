@@ -106,7 +106,7 @@ export function AppShell({
           {STAFF.includes(profile.role) && <SearchButton />}
           <MyPasswordButton />
           <ThemeToggle />
-          <button onClick={logout} className="inline-flex h-[26px] items-center gap-1.5 rounded-md px-2 text-xs text-foreground-lighter transition-colors hover:bg-surface-300 hover:text-foreground">
+          <button onClick={logout} aria-label="로그아웃" className="inline-flex h-[26px] items-center gap-1.5 rounded-md px-2 text-xs text-foreground-lighter transition-colors hover:bg-surface-300 hover:text-foreground">
             <LogOut size={14} strokeWidth={STROKE} />
             <span className="hidden sm:inline">로그아웃</span>
           </button>

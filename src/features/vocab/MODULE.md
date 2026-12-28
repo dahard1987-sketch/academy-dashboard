@@ -12,7 +12,7 @@
 - 음성: 비공개 버킷 vocab-audio, audio jsonb `{목소리: 경로}`(us-m, us-f, uk-m, uk-f). `scripts/vocab/tts.mjs gen|upload <supabase url>`(키는 .local/google-tts.env, 카드 목록은 그 DB에서 읽음, 발음이 둘인 단어는 `heteronyms.mjs`). 재생은 있는 목소리 중 무작위. 파일 없으면 스피커 없음
 
 ## 카드 자료 (015)
-- `vocab_cards.no`(교재 번호), `senses`(품사별 뜻), `examples`(예문, `[0|1, 글자]` 조각, 1은 문제 칸), `related`(관련어: `{w, m[]}` 파생어, `t:"유"|"반"` 유의어와 반의어, `of` 그 파생어에 딸린 것).
+- `vocab_cards.no`(교재 번호), `senses`(품사별 뜻), `examples`(예문, `[0|1, 글자]` 조각, 1은 문제 칸), `related`(관련어: `{w, m[]}` 파생어, `t:"유"|"반"` 유의어와 반의어, `of` 그 파생어에 딸린 것).. `CardEditor`에서 뜻을 고치면 senses는 비워지고 시험지가 뜻에서 다시 나눈다
 - 가져오기: `node scripts/vocab/examples.mjs <data.json> "<교재 제목>"` → `.local/vocab-export/examples.sql`. Day와 Day 안 순서(sort)로 대응, 단어가 다르면 멈춤. 천일문은 단어시험지 data.json(1000).
 - 더블보카 Core(표제어 960, Day 40): `.local/doublevoca/book.json`과 새로 쓴 예문 `.local/doublevoca/ex`(형식은 해커스와 같음) → `scripts/vocab/book.mjs`. 카드 id가 고정이라 로컬과 원격이 같다.
 - 해커스: 교재 예문은 쓰지 않는다(교재 PDF는 2차 활용 금지). 예문은 단어와 뜻만 보고 새로 쓴 것: `.local/vocab-export/hk-ex/*.txt`(Day|순서|영어{빈칸}|우리말{굵게}) → `node scripts/vocab/examples-text.mjs <폴더> <words.tsv> <교재 id>`. 우리말 굵은 부분이 시제와 형태 힌트. 번호는 `scripts/vocab/day-numbers.sql`(Day-순번, 01-03).

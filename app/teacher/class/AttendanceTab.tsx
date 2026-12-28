@@ -7,6 +7,6 @@ import type { TabProps } from "./types";
 export function AttendanceTab({ cls, students, me }: TabProps) {
   const router = useRouter();
   const date = useSearchParams().get("date");
-  return <AttendanceBoard key={cls.id} classId={cls.id} days={DAYS_OF[cls.days]} students={students} me={me.user_id} date={date}
+  return <AttendanceBoard key={cls.id} classId={cls.id} term={cls.term_id} days={DAYS_OF[cls.days]} students={students} me={me.user_id} date={date}
     onDate={(d) => router.replace(to.class(cls.id, { tab: "attendance", date: d }))} />;
 }

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { ArrowRight, Check, X } from "lucide-react";
 import { FocusButton } from "@apps/shell";
+import { panelOpen } from "@ui";
 import { useClock } from "@features/study";
 import type { AnyActivity, Result } from "./types";
 
@@ -47,7 +48,7 @@ export function Runner({ activity, items, answers, spent, left, onAnswer, onSpen
 
   useEffect(() => {
     if (answered === undefined) return;
-    const on = (e: KeyboardEvent) => { if (e.key === "Enter") { e.preventDefault(); next(); } };
+    const on = (e: KeyboardEvent) => { if (panelOpen()) return; if (e.key === "Enter") { e.preventDefault(); next(); } };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
   });

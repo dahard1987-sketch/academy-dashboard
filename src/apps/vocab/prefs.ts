@@ -12,6 +12,8 @@ type Kept = { prefs: Partial<Prefs>; dirty?: boolean };
 const OLD = "vocab-prefs", keyOf = (user: string) => `vocab-prefs:${user}`;
 const read = (k: string) => { try { return JSON.parse(localStorage.getItem(k) ?? "null") as unknown; } catch { return null; } };
 let now: Prefs = ON, user: string | null = null, dirty = false;
+let rev = 0; // 바꿀 때마다 하나씩: 읽는 사이에 바꿨으면 읽은 것을 버린다
+let sending: Promise<unknown> = Promise.resolve(); // 저장은 한 번에 하나씩, 누른 순서대로
 let timer: ReturnType<typeof setTimeout> | undefined;
 const subs = new Set<() => void>();
 export const prefs = () => now;
@@ -27,12 +29,12 @@ function send() {
   timer = setTimeout(async () => {
     const who = user, sent = now;
     if (!who) return;
-    try { await savePrefs(who, sent); } catch { return; } // 다음에 열 때 다시 보낸다
+    try { await (sending = sending.catch(() => undefined).then(() => savePrefs(who, sent))); } catch { return; } // 다음에 열 때 다시 보낸다
     if (user === who && now === sent) { dirty = false; put(now); }
   }, 600);
 }
 export function setPref<K extends keyof Prefs>(k: K, v: Prefs[K]) {
-  dirty = true;
+  dirty = true; rev++;
   put({ ...now, [k]: v });
   send();
 }
@@ -46,8 +48,9 @@ export async function syncPrefs(who: string) {
     if (old) try { localStorage.removeItem(OLD); } catch { /* 다음에 */ } // 계정마다 나누기 전의 설정은 처음 연 계정이 이어받는다
   }
   if (dirty) return send();
+  const at = rev;
   const saved = await loadPrefs(who).catch(() => undefined);
-  if (user !== who || dirty || saved === undefined) return; // 그사이 바꿨거나 못 읽음
+  if (user !== who || rev !== at || saved === undefined) return; // 그사이 바꿨거나 못 읽음
   if (saved) put(saved as Partial<Prefs>);
   else if (JSON.stringify(now) !== JSON.stringify(ON)) { dirty = true; send(); }
 }

@@ -1,6 +1,6 @@
 // 단어 학습 진행 규칙(화면 없음). 상태는 그대로 서버(vocab_runs.state)와 localStorage에 저장한다.
 import type { Dir, Mode, Result, VocabCard } from "@features/vocab";
-import { displayMeaning, parseMeaning } from "./senses";
+import { displayMeaning, parseMeaning } from "@features/vocab";
 
 export type RunState = {
   queue: string[];   // 이번 라운드에 남은 카드(맨 앞이 지금)
@@ -57,6 +57,12 @@ export function timeOf(s: RunState) {
 /** 소리 없이 푼 카드 표시(듣기 회차) */
 export const markMuted = (s: RunState, id: string): RunState => (s.muted?.includes(id) ? s : { ...s, muted: [...(s.muted ?? []), id] });
 
+/** 범위에서 빠지거나 숨긴 카드를 뺀다. 이번 라운드가 비면 몰라 무더기로 넘어간다 */
+export function prune(s: RunState, alive: Set<string>): RunState {
+  const queue = s.queue.filter((id) => alive.has(id)), later = s.later.filter((id) => alive.has(id));
+  return queue.length || !later.length ? { ...s, queue, later } : { ...s, queue: later, later: [], round: s.round + 1 };
+}
+
 /** 지금 카드는 두고 남은 카드만 섞거나 책 순서(book)로 되돌린다. 기록은 그대로 */
 export function arrange(s: RunState, mix: boolean, book: string[]): RunState {
   const [now, ...rest] = s.queue, at = new Map(book.map((id, i) => [id, i]));
@@ -83,7 +89,8 @@ export function typingOk(input: string, word: string) {
   const forms = new Set([word.replace(swap, "$1"), word.replace(swap, "$2")].map((w) => w.replace(/~/g, " "))
     .flatMap((w) => [w, w.replace(/\([^)]*\)/g, " "), w.replace(/[()]/g, "")]).flatMap((w) => w.split("/")).map(norm));
   const bare = (t: string) => norm(t).replace(/[\s~]/g, "");
-  return bare(a) === bare(word) || a.split("/").every((x) => forms.has(norm(x)));
+  const mine = a.split("/").map(norm);
+  return bare(a) === bare(word) || (new Set(mine).size === mine.length && mine.every((x) => forms.has(x)));
 }
 
 export const promptOf = (c: VocabCard, dir: Dir) => (dir === "en" ? c.word : displayMeaning(c.meaning));

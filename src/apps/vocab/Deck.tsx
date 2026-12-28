@@ -2,8 +2,9 @@
 import { useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type Ref, type SyntheticEvent } from "react";
 import clsx from "clsx";
 import type { Dir, VocabCard } from "@features/vocab";
+import { panelOpen } from "@ui";
 import { Related } from "./Related";
-import { displayMeaning } from "./senses";
+import { displayMeaning } from "@features/vocab";
 import "./motion.css";
 
 /** 왼쪽으로 던짐 -1, 오른쪽으로 던짐 1 */
@@ -65,7 +66,7 @@ export function Deck({ ref, card, turn, dir, peek, onToss, onFlip, right, stamps
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       const t = e.target;
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement) return;
+      if (panelOpen() || e.repeat || e.ctrlKey || e.metaKey || e.altKey || t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement) return;
       if (e.key === " ") {
         // Tab으로 고른 버튼의 Space는 그 버튼 것
         if (t instanceof HTMLButtonElement || t instanceof HTMLAnchorElement) return;

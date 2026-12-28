@@ -5,7 +5,7 @@ import { changed, supabase, type CreditEvent, type CreditReason } from "@core";
 export type Grant = { ids: string[]; points: number; reason_id: number | null; note: string; created_at: string; unsure?: boolean };
 export type GrantResult = { ok: true } | { ok: false; error: string; unsure: boolean; stop?: boolean };
 
-export const creditKeys = { events: (classId: string) => ["class", classId, "credits"] as const, reasons: (classId: string) => ["class", classId, "credit-reasons"] as const };
+export const creditKeys = { events: (classId: string) => ["credits", classId] as const, reasons: (classId: string) => ["class", classId, "credit-reasons"] as const };
 
 const PAGE = 1000; // 서버가 한 번에 주는 최대 행 수. 넘으면 나눠 받아야 합계가 맞다
 async function fetchEvents(ids: string[]) {

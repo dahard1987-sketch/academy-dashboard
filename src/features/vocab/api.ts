@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { livePhases, stepsOf, verbCount, verbRound, type Phase } from "./path";
-import { today, addDays, changed, fetchAll, must, supabase, type Tables } from "@core";
+import { typeable } from "./senses";
+import { today, addDays, changed, fetchAll, must, queryClient, supabase, type Tables } from "@core";
 
 export type VocabCard = Pick<Tables<"vocab_cards">, "id" | "day_id" | "word" | "meaning" | "audio" | "sort" | "examples" | "related">;
 export type VocabDay = Pick<Tables<"vocab_days">, "id" | "n" | "title" | "book_id"> & { vocab_books: { title: string; verbs_book_id: number | null } | null };
@@ -40,7 +41,7 @@ export const useMySets = (student: string) => useQuery({
     const sets: VocabSet[] = tests.map(({ word_test_days, ...t }) => ({ ...t, days: daysOf(word_test_days) }));
     const dayIds = [...new Set(sets.flatMap((s) => s.days.map((d) => d.id)))];
     if (!dayIds.length) return [];
-    const cards = await fetchAll<{ id: string; day_id: number; ex: unknown }>((a, b) => supabase.from("vocab_cards").select("id,day_id,ex:examples->0->en->0->0").in("day_id", dayIds).eq("active", true).order("id").range(a, b));
+    const cards = await fetchAll<{ id: string; day_id: number; word: string; meaning: string; ex: unknown }>((a, b) => supabase.from("vocab_cards").select("id,day_id,word,meaning,ex:examples->0->en->0->0").in("day_id", dayIds).eq("active", true).order("id").range(a, b));
     const state = await fetchAll<{ card_id: string; status: string }>((a, b) => supabase.from("vocab_state").select("card_id,status").eq("student_id", student).order("card_id").range(a, b));
     const seen = new Set(state.map((x) => x.card_id)), known = new Set(state.filter((x) => x.status === "known").map((x) => x.card_id));
     const phases = must<Phase[]>(await supabase.from("study_phases").select(PHASE).eq("student_id", student).in("test_id", sets.map((s) => s.id)));
@@ -50,7 +51,7 @@ export const useMySets = (student: string) => useQuery({
       const inSet = new Set(mine.map((c) => c.id));
       const k = mine.filter((c) => known.has(c.id)).length;
       const steps = stepsOf(livePhases(phases.filter((p) => p.test_id === s.id), s.days),
-        { total: mine.length, unknown: mine.length - k, examples: mine.filter((c) => c.ex != null).length, verbs: verbCount(verbRound(s.days)) },
+        { typing: typeable(mine).length, unknown: mine.length - k, examples: mine.filter((c) => c.ex != null).length, verbs: verbCount(verbRound(s.days)) },
         (id, mode) => mode === "irregular" || inSet.has(id));
       return { ...s, total: mine.length, known: k, steps, some: mine.some((c) => seen.has(c.id)) || phases.some((p) => p.test_id === s.id) };
     });
@@ -120,6 +121,11 @@ export const useUndos = () => useQuery({
     await supabase.from("vocab_undo").select("test_id,student_id,batch").gte("made_at", new Date(Date.now() - 7 * 86400_000).toISOString())).flatMap((r) => [`${r.test_id}:${r.student_id}`, ...(r.batch ? [`${r.test_id}:*`] : [])])),
 });
 
+/** 다시 읽기가 실패해도 방금 한 리셋은 되돌릴 수 있게 먼저 적어 둔다 */
+export const markUndo = (key: string, on: boolean) => queryClient.setQueryData<Set<string>>(vocabKeys.undos, (old) => {
+  const s = new Set(old); if (on) s.add(key); else s.delete(key); return s;
+});
+
 /** 음성 파일 주소(비공개 버킷, 1시간). 파일이 없으면 null */
 /** 카드에 있는 음성(미국 남녀, 영국 남녀) 중 하나 */
 export const voicesOf = (card: VocabCard) => Object.keys((card.audio as Record<string, string> | null) ?? {});
@@ -186,10 +192,11 @@ export const useDayCards = (dayId: number) => useQuery({
   queryKey: vocabKeys.day(dayId),
   queryFn: async () => must<EditCard[]>(await supabase.from("vocab_cards").select("id,word,meaning,pron,active,sort,audio").eq("day_id", dayId).order("sort")),
 });
+/** 뜻을 고치면 시험지용으로 나눠 둔 뜻(senses)은 비운다: 시험지도 고친 뜻에서 다시 나눈다 */
 export function useCardSave(dayId: number) {
   const qc = useQueryClient();
   return async (id: string, patch: Partial<EditCard>) => {
-    const { error } = await supabase.from("vocab_cards").update({ ...patch, updated_at: new Date().toISOString() } as never).eq("id", id);
+    const { error } = await supabase.from("vocab_cards").update({ ...patch, ...(patch.meaning === undefined ? {} : { senses: null }), updated_at: new Date().toISOString() } as never).eq("id", id);
     if (!error) {
       qc.setQueryData<EditCard[]>(vocabKeys.day(dayId), (xs) => xs?.map((x) => (x.id === id ? { ...x, ...patch } : x)));
       void changed.cards();

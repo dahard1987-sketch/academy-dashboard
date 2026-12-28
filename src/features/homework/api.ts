@@ -127,10 +127,7 @@ export function usePersonalHomework(classId: string, ids: string[]) {
     queryKey: key, enabled: ids.length > 0,
     queryFn: () => fetchAll<PersonalHw>((a, b) => supabase.from("student_homework").select("*").in("student_id", ids).order("due_date").order("id").range(a, b)),
   });
-  const refresh = async (sids: string[]) => {
-    await q.refetch();
-    void changed.records(sids);
-  };
+  const refresh = (sids: string[]) => changed.records(sids);
   const draft = useDrafts();
   const state = (h: PersonalHw) => {
     const d = draft<{ done: boolean }>(`phw|${h.id}`);

@@ -31,8 +31,7 @@ export function useReadingLogs(ids: string[], me: string) {
       remove: (extra) => supabase.from("reading_logs").delete().in("id", extra),
       used: () => false,
     });
-    await q.refetch();
-    void changed.records([student_id]);
+    await changed.records([student_id]);
     return r;
   };
   return { ...q, add };

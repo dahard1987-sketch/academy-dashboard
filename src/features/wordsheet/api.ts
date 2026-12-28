@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { changed, fetchAll, must, supabase, type Tables } from "@core";
+import { meaningItems } from "@features/vocab";
 import type { Seg, Sheet, Word } from "./engine";
 import type { PastSheet } from "./irregular";
 
@@ -45,8 +46,6 @@ export const useSheetContext = (testId: number) => useQuery({
 });
 
 type CardRow = Pick<Tables<"vocab_cards">, "no" | "word" | "meaning" | "senses" | "examples" | "related" | "sort"> & { vocab_days: { n: number } | null };
-/** 뜻 글자를 품사 없는 뜻 목록으로(품사별 뜻이 없는 카드) */
-const splitMeaning = (m: string) => m.replace(/\d+\.\s*/g, ",").split(/[,;/]/).map((x) => x.trim()).filter(Boolean);
 
 /** 교재 전체 단어(출제는 교재 전체를 보고 헷갈리는 뜻을 피한다) */
 export const useBookWords = (bookId: number | null) => useQuery({
@@ -60,7 +59,7 @@ export const useBookWords = (bookId: number | null) => useQuery({
     return rows.filter((r) => r.vocab_days)
       .sort((x, y) => x.vocab_days!.n - y.vocab_days!.n || x.sort - y.sort)
       .map((r) => {
-        const senses = (r.senses as { pos: string; items: string[] }[] | null) ?? [{ pos: "", items: splitMeaning(r.meaning) }];
+        const senses = (r.senses as { pos: string; items: string[] }[] | null) ?? [{ pos: "", items: meaningItems(r.meaning) }];
         return {
           n: r.no ?? "", d: r.vocab_days!.n, w: r.word,
           s: senses.map((x) => ({ p: x.pos, items: x.items })),

@@ -144,15 +144,14 @@ function Composition() {
 function AddStudent({ open, classId, onClose }: { open: boolean; classId: string; onClose: () => void }) {
   const [f, setF] = useState({ name_ko: "", name_en: "", grade: "", school: "" });
   const [err, setErr] = useState<string>();
-  const [made, setMade] = useState<string>();  // 만들었지만 반에 못 넣은 학생(다시 누르면 이 학생을 넣는다)
   const [saving, setSaving] = useState(false);
   const save = async () => {
     if (saving) return;
     setSaving(true);
-    const r = await addStudent(classId, f, made);
+    const e = await addStudent(classId, f).catch((x: Error) => x.message);
     setSaving(false);
-    if (r.error) { setErr(r.error); if (r.made) setMade(r.made); return; }
-    setF({ name_ko: "", name_en: "", grade: "", school: "" }); setErr(undefined); setMade(undefined); onClose();
+    if (e) { setErr(e); return; }
+    setF({ name_ko: "", name_en: "", grade: "", school: "" }); setErr(undefined); onClose();
   };
   return (
     <SidePanel open={open} onClose={() => onClose()} title="학생 추가"

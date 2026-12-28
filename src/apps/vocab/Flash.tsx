@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { Dir, VocabCard } from "@features/vocab";
 import { CardTools } from "./CardTools";
 import { Deck, type DeckHandle, type Side } from "./Deck";
-import { prefs } from "./prefs";
+import { muted, prefs } from "./prefs";
 import { Speak } from "./Speak";
 import { announce, cue, hush, say } from "./speech";
 
@@ -30,7 +30,7 @@ export function Flash({ card, next, turn, dir, onSort, onMix }: {
   return (
     <div className="flex flex-col gap-4">
       <CardTools onMix={onMix} />
-      <Deck ref={deck} card={card} turn={turn} dir={dir} peek={() => next} onToss={(side) => { hush(); spoke.current = !!next; announce(next); onSort(side > 0); }} onFlip={() => { if (prefs().sound) void say(card); }} right={1} stamps
+      <Deck ref={deck} card={card} turn={turn} dir={dir} peek={() => next} onToss={(side) => { hush(); spoke.current = !!next; announce(next); onSort(side > 0); }} onFlip={() => { if (prefs().sound && !muted()) void say(card); }} right={1} stamps
         className="h-[min(52dvh,22rem)]"
         tools={(c) => <div className="absolute bottom-3 right-3"><Speak card={c} /></div>} />
       <div className="mt-2 grid grid-cols-2 gap-3">{button(-1)}{button(1)}</div>

@@ -1,6 +1,6 @@
 "use client";
 import clsx from "clsx";
-import { addDays, isDate, mdLabel, today, weekdayOf, ATT_LABEL } from "@core";
+import { addDays, isDate, mdLabel, termRange, today, weekdayOf, ATT_LABEL } from "@core";
 import { StudentLink } from "@entities/student";
 import { LoadError, SaveFailed, Skeleton, Button, EmptyState, Input, Select } from "@ui";
 import { useAttendanceDay, type Status } from "./api";
@@ -14,19 +14,19 @@ const STYLE: Record<Status, string> = {
   absent: "bg-destructive/10 text-destructive-600 border-destructive-500",
 };
 
-/** 반 수업일 목록 (오늘 기준 3주 전부터 1주 뒤까지) */
-function classDates(days: number[]) {
-  const t = today(), out: string[] = [];
-  for (let i = -21; i <= 7; i++) { const d = addDays(t, i); if (days.includes(weekdayOf(d))) out.push(d); }
+/** 그 반 학기의 수업일 목록 (오늘 기준 3주 전부터 1주 뒤까지, 다른 학기 반이면 가까운 쪽 끝) */
+function classDates(days: number[], { start, end }: { start: string; end: string }) {
+  const t = today(), at = t < start ? start : t >= end ? addDays(end, -1) : t, out: string[] = [];
+  for (let i = -21; i <= 7; i++) { const d = addDays(at, i); if (d >= start && d < end && days.includes(weekdayOf(d))) out.push(d); }
   return out;
 }
 
 /** 반 출결. date는 링크로 들어온 날짜, 없으면 오늘이나 가장 최근 수업일 */
-export function AttendanceBoard({ classId, days, students, me, date: asked, onDate }: {
-  classId: string; days: number[]; students: Student[]; me: string; date?: string | null; onDate: (d: string) => void;
+export function AttendanceBoard({ classId, term, days, students, me, date: asked, onDate }: {
+  classId: string; term: string; days: number[]; students: Student[]; me: string; date?: string | null; onDate: (d: string) => void;
 }) {
-  const base = classDates(days);
-  const date = isDate(asked) ? asked : [...base].reverse().find((d) => d <= today()) ?? base[0];
+  const range = termRange(term), base = classDates(days, range);
+  const date = isDate(asked) && asked >= range.start && asked < range.end ? asked : [...base].reverse().find((d) => d <= today()) ?? base[0];
   const a = useAttendanceDay(classId, date, me);
   const dates = [...new Set([...base, date, ...a.unsaved])].sort();
   const others = a.unsaved.filter((d) => d !== date).sort();

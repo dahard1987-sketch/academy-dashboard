@@ -6,7 +6,7 @@ import type { VocabCard } from "@features/vocab";
 import { CardTools } from "./CardTools";
 import { Deck, type DeckHandle } from "./Deck";
 import { shuffle } from "./engine";
-import { prefs, usePrefs } from "./prefs";
+import { muted, prefs, usePrefs } from "./prefs";
 import { Speak } from "./Speak";
 import { announce, cue, hush, say } from "./speech";
 
@@ -35,7 +35,7 @@ export function Preview({ cards, starred, onStar }: {
       <CardTools onMix={restart} onFront={() => setAt((a) => ({ ...a, turn: a.turn + 1 }))} />
       <Deck ref={deck} card={c} turn={turn} dir={front} right={-1} className="h-64 sm:h-72"
         peek={(side) => (order.length > 1 ? order[at(side < 0 ? 1 : -1)] : undefined)}
-        onFlip={() => { if (sound) void say(c); }}
+        onFlip={() => { if (sound && !muted()) void say(c); }}
         onToss={(side) => { const j = at(side < 0 ? 1 : -1); hush(); announce(order[j]); setAt({ i: j, turn: turn + 1 }); }}
         tools={(x) => (
           <div className="absolute right-3 top-3 flex items-center">

@@ -6,7 +6,7 @@ import { minutesLabel, perCard, useClock, type Pace } from "@features/study";
 import type { CardState, Mode, Result, Run, Step, StepMode, VocabCard } from "@features/vocab";
 import { addTime, arrange, examplesOf, flashSort, isDone, markMuted, meet, modeLabel, quizAnswer, timeOf } from "./engine";
 import { useRun } from "./useRun";
-import { briefOf, rangeIndex } from "./senses";
+import { briefOf, rangeIndex } from "@features/vocab";
 import { Flash } from "./Flash";
 import { Choice, Judged, Typing } from "./Quiz";
 import { ExampleQuiz } from "./ExampleQuiz";
@@ -28,6 +28,8 @@ export function Study({ run, cards, levels, user, pace, steps, onDone, onExit, o
   const alive = useMemo(() => new Set(cards.map((c) => c.id)), [cards]);
   const { state, latest, record, show, finish, saveError, retry } = useRun(run, user, alive, onConflict);
   const ending = useRef(false);
+  // 끝내기를 누르면 더 풀지 않는다. 실패해도 "저장 다시"만: 응답만 잃었으면 서버에는 이미 끝난 회차다
+  const [stopping, setStopping] = useState<"busy" | "failed">();
   const quiet = useMuted();
   // 연속 정답(낱말카드 빼고). 이 화면에만, 저장하지 않는다
   const [streak, setStreak] = useState(0);
@@ -55,20 +57,20 @@ export function Study({ run, cards, levels, user, pace, steps, onDone, onExit, o
 
   const end = async () => {
     if (ending.current) return;
-    ending.current = true;
+    ending.current = true; setStopping("busy");
     const whole = isDone(latest());
     const r = await finish();
     if (r) await onDone(r.results, whole);
-    ending.current = false;
+    ending.current = false; setStopping("failed");
   };
 
   const finished = isDone(state) || !card;
   useEffect(() => { if (finished) void end(); }, [finished]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (finished) {
+  if (finished || stopping) {
     return (
       <div className="flex min-h-[50dvh] items-center justify-center">
-        {saveError ? <button type="button" onClick={() => void end()} className="rounded-2xl bg-brand px-5 py-3 font-bold text-white">저장 다시</button>
+        {stopping === "failed" ? <button type="button" onClick={() => void end()} className="rounded-2xl bg-brand px-5 py-3 font-bold text-white">저장 다시</button>
           : <span className="size-6 animate-spin rounded-full border-2 border-brand border-t-transparent" />}
       </div>
     );

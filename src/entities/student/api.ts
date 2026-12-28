@@ -36,7 +36,7 @@ export const useAttendance = (id: string) => useQuery({
 
 export const useCredits = (id: string) => useQuery({
   queryKey: key(id, "credits"),
-  queryFn: async () => must(await supabase.from("credit_events").select("*, credit_reasons(name)").eq("student_id", id).order("created_at", { ascending: false })) as (CreditEvent & { credit_reasons: { name: string } | null })[],
+  queryFn: () => fetchAll<CreditEvent & { credit_reasons: { name: string } | null }>((a, b) => supabase.from("credit_events").select("*, credit_reasons(name)").eq("student_id", id).order("created_at", { ascending: false }).order("id").range(a, b)),
 });
 
 /** 크레딧 내역에 보일 사유. 지급할 때 사유 이름을 note에도 남기므로 같은 말은 한 번만 */
