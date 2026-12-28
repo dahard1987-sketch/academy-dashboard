@@ -4,8 +4,8 @@ import { displayMeaning, parseMeaning } from "./senses";
 
 export type RunState = {
   queue: string[];   // 이번 라운드에 남은 카드(맨 앞이 지금)
-  later: string[];   // 낱말카드: 몰라요 무더기(다음 라운드)
-  known: string[];   // 끝난 카드(낱말카드 알아요, 문제는 맞힘)
+  later: string[];   // 낱말카드: 몰라 무더기(다음 라운드)
+  known: string[];   // 끝난 카드(낱말카드 알아, 문제는 맞힘)
   misses: Record<string, number>; // 몰라요나 틀린 횟수(한 번이라도면 어려움)
   answered: number;  // 저장 간격 세기
   round: number;
@@ -23,7 +23,7 @@ export const shuffle = <T,>(xs: T[], rand = Math.random) => {
 
 export const initState = (cards: string[]): RunState => ({ queue: [...cards], later: [], known: [], misses: {}, answered: 0, round: 1 });
 
-/** 낱말카드 분류. 라운드가 끝나면 몰라요 무더기로 다음 라운드 */
+/** 낱말카드 분류. 라운드가 끝나면 몰라 무더기로 다음 라운드 */
 export function flashSort(s: RunState, id: string, know: boolean): RunState {
   const queue = s.queue.filter((x) => x !== id);
   const later = know ? s.later : [...s.later, id];

@@ -24,7 +24,7 @@ export function Flash({ card, next, turn, dir, onSort, onMix }: {
     <button type="button" onMouseDown={(e) => e.preventDefault()} onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }} onClick={() => deck.current?.toss(side)}
       className={clsx("inline-flex h-14 items-center justify-center gap-2 rounded-xl border-2 border-default bg-surface-100 font-bold text-foreground transition duration-150 active:scale-95 motion-reduce:transform-none",
         side < 0 ? "hover:border-destructive hover:text-destructive" : "hover:border-success hover:text-success")}>
-      {side < 0 ? <><ArrowLeft size={18} />몰라요</> : <>알아요<ArrowRight size={18} /></>}
+      {side < 0 ? <><ArrowLeft size={18} />몰라</> : <>알아<ArrowRight size={18} /></>}
     </button>
   );
   return (

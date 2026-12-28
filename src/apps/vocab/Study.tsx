@@ -10,9 +10,9 @@ import { briefOf, rangeIndex } from "./senses";
 import { Flash } from "./Flash";
 import { Choice, Judged, Typing } from "./Quiz";
 import { ExampleQuiz } from "./ExampleQuiz";
-import { hasAudio, ListenQuiz } from "./ListenQuiz";
+import { HearSwitch, hasAudio, ListenQuiz } from "./ListenQuiz";
 import { PathBar } from "./PathBar";
-import { muted, usePrefs } from "./prefs";
+import { usePrefs, useMuted } from "./prefs";
 import { onType } from "./sfx";
 import { FocusButton } from "@apps/shell";
 import { SoundMenu } from "./SoundMenu";
@@ -28,7 +28,7 @@ export function Study({ run, cards, levels, user, pace, steps, onDone, onExit, o
   const alive = useMemo(() => new Set(cards.map((c) => c.id)), [cards]);
   const { state, latest, record, show, finish, saveError, retry } = useRun(run, user, alive, onConflict);
   const ending = useRef(false);
-  const [quiet, setQuiet] = useState(() => muted());
+  const quiet = useMuted();
   // 연속 정답(낱말카드 빼고). 이 화면에만, 저장하지 않는다
   const [streak, setStreak] = useState(0);
   const { front } = usePrefs();
@@ -39,6 +39,8 @@ export function Study({ run, cards, levels, user, pace, steps, onDone, onExit, o
   const card = byId.get(state.queue[0]);
   const turn = `${card?.id}-${state.answered}`;
   const clock = useClock(turn);
+  const ears = useRef(false); // 이 문제를 듣고 푸는지. 채점한 뒤에는 소리를 켜고 꺼도 바뀌지 않는다
+  const [answered, setAnswered] = useState(""); // 채점까지 끝난 문제(아직 화면에 있음)
   const counted = useRef(0); // 이 문제에서 이미 더한 시간
   useEffect(() => { counted.current = 0; }, [turn]);
   /** 지금 문제에 쓴 시간 중 아직 안 더한 만큼을 더한 상태 */
@@ -72,9 +74,11 @@ export function Study({ run, cards, levels, user, pace, steps, onDone, onExit, o
     );
   }
 
-  const listen = mode === "listen" && !quiet && hasAudio(card);
+  if (answered !== turn) ears.current = mode === "listen" && !quiet && hasAudio(card);
+  const listen = ears.current;
   /** 채점 순간: 결과를 바로 남긴다. 듣기 회차에서 소리 없이 푼 카드는 단계가 덜 오른다 */
   const judged = (ok: boolean) => {
+    setAnswered(turn);
     setStreak((n) => (ok ? n + 1 : 0));
     const s = timed(card.id);
     record(quizAnswer(mode === "listen" && !listen ? markMuted(s, card.id) : s, card.id, ok));
@@ -120,8 +124,8 @@ export function Study({ run, cards, levels, user, pace, steps, onDone, onExit, o
           : <Typing key={turn} card={card} dir="ko" onAnswer={next} brief={brief} />)}
         {mode === "irregular" && <VerbQuiz key={turn} card={card} fresh={!lv.get(card.id)?.level && !state.met?.includes(card.id)} onAnswer={next}
           onMet={() => { record(meet(timed(card.id), card.id)); show(); }} />}
-        {mode === "listen" && (listen ? <ListenQuiz key={turn} card={card} onAnswer={next} onMute={() => setQuiet(true)} />
-          : <Typing key={`${turn}-q`} card={card} dir="ko" onAnswer={next} brief={brief} />)}
+        {mode === "listen" && (listen ? <ListenQuiz key={turn} card={card} onAnswer={next} />
+          : <div className="flex flex-col gap-4"><Typing key={`${turn}-q`} card={card} dir="ko" onAnswer={next} brief={brief} />{quiet && hasAudio(card) && <HearSwitch off={answered === turn} />}</div>)}
       </div>
       </Judged>
     </div>

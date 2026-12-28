@@ -162,7 +162,7 @@ function Stamp({ side, show }: { side: Side; show: number }) {
   return (
     <span className={clsx("pointer-events-none absolute inset-0", side < 0 ? "text-destructive" : "text-success-600")} aria-hidden>
       <span className={clsx("absolute inset-0 rounded-3xl border-[3px]", side < 0 ? "border-destructive" : "border-success")} style={{ opacity: show }} />
-      <span className="absolute inset-0 flex items-center justify-center text-4xl font-extrabold" style={{ opacity: Math.max(0, show * 2 - 1) }}>{side < 0 ? "몰라요" : "알아요"}</span>
+      <span className="absolute inset-0 flex items-center justify-center text-4xl font-extrabold" style={{ opacity: Math.max(0, show * 2 - 1) }}>{side < 0 ? "몰라" : "알아"}</span>
     </span>
   );
 }

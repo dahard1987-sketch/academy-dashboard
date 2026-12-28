@@ -7,7 +7,7 @@ import { NO_PACE, perCard, usePace } from "@features/study";
 import { nextStep, openPhase, staffProgress, startRun, stepsOf, TAKE, useSet, type Dir, type Mode, type Result, type Run, type StepMode } from "@features/vocab";
 import { shuffle } from "./engine";
 import { runFor, targetsFor } from "./plan";
-import { prefs, syncPrefs } from "./prefs";
+import { prefs, syncPrefs, unmute } from "./prefs";
 import { fullUnique, rangeIndex } from "./senses";
 import { prepare } from "./speech";
 import { SetView } from "./SetView";
@@ -67,6 +67,7 @@ export function Learn({ test, student, user, staff, go }: { test: number; studen
   });
   const start = (mode: Mode, dir: Dir, picked: string[]) => once(async () => {
     if (!data) return;
+    if (mode === "listen") unmute(); // 듣기를 골랐으면 듣겠다는 뜻
     // 뜻 보고 영어 문제: 범위 안에서 전체 뜻으로도 답이 하나로 안 정해지는 카드는 뺀다
     const ix = rangeIndex(data.cards), byId = new Map(data.cards.map((c) => [c.id, c]));
     const ids = mode === "typing" || (mode === "choice" && dir === "ko") ? picked.filter((id) => byId.has(id) && fullUnique(byId.get(id)!, ix)) : picked;
@@ -104,7 +105,7 @@ export function Learn({ test, student, user, staff, go }: { test: number; studen
       {error && <p className="mb-2 text-sm text-destructive">{error}</p>}
       <SetView set={data.set} cards={data.cards} verbs={data.verbs} state={data.state} stars={data.stars} open={data.open} steps={steps} pace={pace} busy={busy}
         onStaff={staff ? (kind) => { setError(null); void staffProgress(test, kind).then(() => changed.records(), (e: Error) => setError(e.message)); } : undefined}
-        onStep={() => void startNext()} onStart={(m, d, ids) => void start(m, d, ids)} onResume={(run) => setView({ kind: "study", run })} />
+        onStep={() => void startNext()} onStart={(m, d, ids) => void start(m, d, ids)} onResume={(run) => { if (run.mode === "listen") unmute(); setView({ kind: "study", run }); }} />
     </>
   );
 }

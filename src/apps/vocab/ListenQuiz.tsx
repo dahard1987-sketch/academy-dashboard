@@ -5,16 +5,26 @@ import { Volume2, VolumeX } from "lucide-react";
 import { voicesOf, type VocabCard } from "@features/vocab";
 import { typingOk } from "./engine";
 import { displayMeaning } from "./senses";
-import { muteHour } from "./prefs";
+import { muteHour, unmute, useMuted } from "./prefs";
 import { hush, say } from "./speech";
 import { AnswerInput } from "./AnswerInput";
 import { Continue, QCard, useFeedback } from "./Quiz";
 
 const REPLAYS = 2, GAP = 1200; // 처음 한 번 뒤로 더 들려주는 횟수와 간격(ms)
+/** 듣기 문제 아래: 소리 없이 풀기와 다시 듣고 풀기. 같은 자리에서 오간다 */
+export function HearSwitch({ off }: { off?: boolean }) {
+  const quiet = useMuted(), Icon = quiet ? Volume2 : VolumeX;
+  return (
+    <button type="button" disabled={off} onClick={quiet ? unmute : muteHour}
+      className={clsx("inline-flex h-10 items-center gap-2 self-center rounded-lg px-3 text-sm font-semibold hover:bg-surface-200", quiet ? "text-brand-600" : "text-foreground-light hover:text-foreground", off && "invisible")}>
+      <Icon size={16} />{quiet ? "이제 들을 수 있어" : "지금은 못 들어"}
+    </button>
+  );
+}
 export const hasAudio = (c: VocabCard) => voicesOf(c).length > 0;
 
 /** 듣기: 발음만 듣고 철자를 쓴다. 열리면 한 번, 간격을 두고 2번 더 저절로 들려주며 남은 횟수를 줄인다(누르면 기다리지 않고 바로). 목소리는 매번 무작위. 뜻은 답한 뒤에 */
-export function ListenQuiz({ card, onAnswer, onMute }: { card: VocabCard; onAnswer: () => void; onMute: () => void }) {
+export function ListenQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: () => void }) {
   const { ok, setOk, next } = useFeedback(onAnswer, (right) => { if (!right) void say(card); }); // 맞히면 방금 들은 말이라 틀렸을 때만
   const [text, setText] = useState("");
   const [left, setLeft] = useState(REPLAYS);
@@ -46,10 +56,7 @@ export function ListenQuiz({ card, onAnswer, onMute }: { card: VocabCard; onAnsw
         <AnswerInput value={text} onChange={setText} onSubmit={submit} ok={ok} inputRef={input} answer={card.word} />
         {ok === false && <Continue onNext={next} />}
       </QCard>
-      <button type="button" disabled={ok !== null} onClick={() => { muteHour(); onMute(); }}
-          className={clsx("inline-flex h-10 items-center gap-2 self-center rounded-lg px-3 text-sm font-semibold text-foreground-light hover:bg-surface-200 hover:text-foreground", ok !== null && "invisible")}>
-        <VolumeX size={16} />지금은 못 들어요
-      </button>
+      <HearSwitch off={ok !== null} />
     </div>
   );
 }

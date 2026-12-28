@@ -113,7 +113,7 @@ function Composition() {
                 <ul className="divide-y">
                   {inClass.map((r) => { const s = r.students; return (
                     <li key={s.id} className="flex flex-wrap items-center gap-3 px-5 py-2.5">
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
                         <p className="text-sm text-foreground"><StudentLink s={s} /> <span className="text-foreground-lighter">{s.name_en}{/* link-ok */}</span>
                           {!r.is_homeroom && <Badge className="ml-2">타 담임반</Badge>}
                           {s.status !== "active" && <Badge tone={s.status === "leaving" ? "destructive" : s.status === "new" ? "success" : "warning"} className="ml-2">{STATUS_LABEL[s.status]}</Badge>}</p>

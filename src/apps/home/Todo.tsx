@@ -30,7 +30,7 @@ export function Todo({ s }: { s: Student }) {
       {first ? <Hero x={first} /> : !q.failed && (
         <div className="flex flex-col items-center gap-4 rounded-3xl bg-success/10 py-14 text-success-600">
           <span className="inline-flex size-20 items-center justify-center rounded-full bg-success text-white"><Check size={44} strokeWidth={3} /></span>
-          <span className="text-xl font-extrabold">다 했어요</span>
+          <span className="text-xl font-extrabold">다 했어</span>
         </div>
       )}
       {rest.length > 0 && <ul className="grid gap-3 sm:grid-cols-2">{rest.map((x) => <li key={x.key}><Small x={x} /></li>)}</ul>}

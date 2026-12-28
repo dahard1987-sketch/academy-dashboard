@@ -52,7 +52,17 @@ export async function syncPrefs(who: string) {
   else if (JSON.stringify(now) !== JSON.stringify(ON)) { dirty = true; send(); }
 }
 const MUTE_KEY = "vocab-mute-until";
-/** "지금은 못 들어요"로 1시간 듣기 문제, 자동 발음, 효과음을 쉰다(이 기기만) */
-export const muted = () => { try { return Number(localStorage.getItem(MUTE_KEY) ?? 0) > Date.now(); } catch { return false; } };
-export const muteHour = () => { try { localStorage.setItem(MUTE_KEY, String(Date.now() + 36e5)); } catch { /* 저장 못 해도 이번 회차는 쉰다 */ } };
-export const usePrefs = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, prefs, () => ON);
+/** "지금은 못 들어"로 1시간 듣기 문제, 자동 발음, 효과음을 쉰다(이 기기만) */
+let until = 0;
+export const muted = () => { try { return Math.max(until, Number(localStorage.getItem(MUTE_KEY) ?? 0)) > Date.now(); } catch { return until > Date.now(); } };
+function mute(t: number) {
+  until = t;
+  try { if (t) localStorage.setItem(MUTE_KEY, String(t)); else localStorage.removeItem(MUTE_KEY); } catch { /* 이번 화면에서만 */ }
+  subs.forEach((f) => f());
+}
+export const muteHour = () => mute(Date.now() + 36e5);
+/** 언제든 되돌린다: 풀이 화면의 소리 꺼짐 단추, 듣기 문제 아래, 카드의 자동 발음 단추, 듣기를 새로 고를 때 */
+export const unmute = () => mute(0);
+const sub = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+export const useMuted = () => useSyncExternalStore(sub, muted, () => false);
+export const usePrefs = () => useSyncExternalStore(sub, prefs, () => ON);

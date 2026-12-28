@@ -1,6 +1,7 @@
+"use client";
 import clsx from "clsx";
 import { Info, AlertTriangle, CheckCircle2, AlertOctagon, Loader2 } from "lucide-react";
-import { forwardRef } from "react";
+import { forwardRef, useEffect, useRef } from "react";
 
 /* ───────── Button — Supabase packages/ui Button (primary/default/outline/text/danger, tiny/small/medium) ───────── */
 type ButtonVariant = "primary" | "default" | "outline" | "text" | "danger" | "secondary";
@@ -153,8 +154,14 @@ export function Select({ className, children, ...props }: React.SelectHTMLAttrib
 
 /* ───────── Tabs — Supabase tabs (밑줄은 foreground 색 h-px) ───────── */
 export function Tabs<T extends string>({ items, value, onChange, className }: { items: { value: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void; className?: string }) {
+  // 좁은 화면에서 고른 탭이 밖에 있으면 보이게 옮긴다
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = bar.current, on = el?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (el && on && el.scrollWidth > el.clientWidth) el.scrollLeft = on.offsetLeft - el.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
+  }, [value]);
   return (
-    <div role="tablist" className={clsx("scrollbar-none flex items-center gap-6 overflow-x-auto border-b", className)}>
+    <div ref={bar} role="tablist" className={clsx("scrollbar-none flex items-center gap-6 overflow-x-auto border-b", className)}>
       {items.map((it) => {
         const on = it.value === value;
         return (

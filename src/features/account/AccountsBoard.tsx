@@ -1,7 +1,7 @@
 "use client";
 import { Plus, RotateCcw, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Badge, Button, Chip, Input, PageContainer, PageHeader, Table, LoadError } from "@ui";
+import { Badge, Button, Chip, Input, PageContainer, PageHeader, Table, LoadError, Skeleton } from "@ui";
 import { StudentLink } from "@entities/student";
 import { TeacherLink } from "@entities/teacher";
 import { useAccounts, type Account } from "./api";
@@ -31,8 +31,9 @@ export function AccountsBoard() {
   }, [q.data, filter, text]);
 
   return (
-    <PageContainer>
-      <PageHeader title="계정" />
+    <>
+    <PageHeader title="계정" />
+    <PageContainer className="py-6">
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {FILTERS.map(([v, l]) => <Chip key={v} selected={filter === v} onClick={() => setFilter(v)}>{l}</Chip>)}
         <div className="relative ml-auto w-56">
@@ -41,14 +42,14 @@ export function AccountsBoard() {
         </div>
         <Button variant="primary" size="small" onClick={() => setAdding(true)}><Plus />선생님</Button>
       </div>
-      {q.isError ? <LoadError onRetry={() => void q.refetch()} /> : (
+      {q.isError ? <LoadError onRetry={() => void q.refetch()} /> : q.isPending ? <Skeleton rows={6} /> : (
         <div className="rounded-md border bg-surface-100">
           <Table>
             <thead><tr><th>이름</th><th>아이디</th><th>역할</th><th className="w-px" /></tr></thead>
             <tbody>
               {rows.map((a) => (
                 <tr key={a.user_id}>
-                  <td><Name a={a} /></td>
+                  <td className="whitespace-nowrap"><Name a={a} /></td>
                   <td className="tabular text-foreground-light">{a.login_id}</td>
                   <td><Badge tone={a.role === "director" ? "brand" : "default"}>{ROLE[a.role] ?? a.role}</Badge></td>
                   <td className="whitespace-nowrap text-right">
@@ -72,6 +73,7 @@ export function AccountsBoard() {
       {leaving && <StudentRemove user={leaving.user_id} student={leaving.role === "student" ? leaving.student_id : null} name={leaving.display_name} onClose={() => setLeaving(null)} />}
       {removing && <TeacherRemove {...removing} onClose={() => setRemoving(null)} />}
     </PageContainer>
+    </>
   );
 }
 

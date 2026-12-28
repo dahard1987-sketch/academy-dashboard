@@ -59,28 +59,26 @@ function DayCards({ dayId }: { dayId: number }) {
   const ipaOf = (c: Card) => (c.pron as { ipa?: string } | null)?.ipa ?? "";
 
   return (
-    <table className="w-full text-sm">
-      <tbody className="divide-y divide-border">
+    <ul className="divide-y divide-border text-sm">
         {q.data.map((c, i) => (
-          <tr key={c.id} className={clsx(!c.active && "opacity-40")}>
-            <td className="tabular w-10 py-1 text-right text-xs text-foreground-lighter">{i + 1}</td>
-            <td className="w-56 py-1">{field(c, "word", "단어")}</td>
-            <td className="py-1">{field(c, "meaning", "뜻")}</td>
-            <td className="w-40 py-1">
+          <li key={c.id} className={clsx("grid grid-cols-[2rem_1fr_7rem_2rem] items-center py-1 sm:grid-cols-[2.5rem_14rem_1fr_10rem_2.5rem]", !c.active && "opacity-40")}>
+            <span className="tabular text-right text-xs text-foreground-lighter">{i + 1}</span>
+            <span>{field(c, "word", "단어")}</span>
+            <span className="order-last col-span-3 col-start-2 sm:order-none sm:col-span-1 sm:col-start-auto">{field(c, "meaning", "뜻")}</span>
+            <span>
               <input key={ipaOf(c)} defaultValue={ipaOf(c)} aria-label="발음" placeholder="IPA" className={clsx(BOX, "font-mono text-xs")}
                 onBlur={(e) => { const v = e.target.value.trim(); if (v !== ipaOf(c)) void save(c, { pron: v ? { ipa: v } : null }); }}
                 onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
-            </td>
-            <td className="w-10 py-1">
+            </span>
+            <span>
               <button type="button" onClick={() => void save(c, { active: !c.active })} aria-label={c.active ? "숨기기" : "보이기"}
                 className="inline-flex size-8 items-center justify-center rounded text-foreground-lighter hover:bg-surface-200 hover:text-foreground">
                 {c.active ? <Eye size={15} /> : <EyeOff size={15} />}
               </button>
               {errors[c.id] && <SaveFailed error={errors[c.id].msg} onRetry={() => void save(c, errors[c.id].patch)} label={c.word} />}
-            </td>
-          </tr>
+            </span>
+          </li>
         ))}
-      </tbody>
-    </table>
+    </ul>
   );
 }

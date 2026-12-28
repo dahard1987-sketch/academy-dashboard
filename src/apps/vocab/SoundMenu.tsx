@@ -1,14 +1,16 @@
 "use client";
 import { useState } from "react";
 import clsx from "clsx";
-import { AudioLines, Check } from "lucide-react";
-import { KEYS, setPref, usePrefs, type KeySound } from "./prefs";
+import { AudioLines, Check, VolumeX } from "lucide-react";
+import { KEYS, setPref, unmute, useMuted, usePrefs, type KeySound } from "./prefs";
 import { clack, ding } from "./sfx";
 
-/** 효과음 고르기: 채점음 켜고 끄기, 자판 소리 종류. 고르면 바로 들려준다 */
+/** 효과음 고르기: 채점음 켜고 끄기, 자판 소리 종류. 고르면 바로 들려준다. 소리를 쉬는 중(muted)이면 다시 켜는 단추 */
 export function SoundMenu() {
   const { fx, keys } = usePrefs();
   const [open, setOpen] = useState(false);
+  const quiet = useMuted();
+  if (quiet) return <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { unmute(); if (fx) ding(true); }} aria-label="소리 켜기" className="-mr-2 inline-flex size-9 items-center justify-center rounded-full text-warning-600 hover:bg-surface-200"><VolumeX size={17} /></button>;
   const row = "flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-semibold text-foreground hover:bg-surface-200";
   const mark = (on: boolean) => <Check size={16} strokeWidth={3} className={clsx("ml-auto text-brand-600", !on && "invisible")} />;
   return (

@@ -29,7 +29,7 @@ export function StudentVocab({ id, learn, staff }: { id: string; learn?: boolean
             <Layers size={14} className="shrink-0 text-brand-600" />
             <span className={clsx("tabular w-16 shrink-0 text-xs", s.date === t ? "text-brand-600" : "text-foreground-light")}>{mdLabel(s.date)}</span>
             <span className="min-w-0 flex-1 truncate text-foreground">{dayNames(s.days)}</span>
-            <span className="h-1.5 w-20 overflow-hidden rounded-full bg-surface-300"><span className="block h-full bg-success" style={{ width: `${pct * 100}%` }} /></span>
+            <span className="hidden h-1.5 w-20 overflow-hidden sm:block rounded-full bg-surface-300"><span className="block h-full bg-success" style={{ width: `${pct * 100}%` }} /></span>
             <span className="tabular w-14 text-right text-xs text-foreground-light">{s.known}/{s.total}</span>
           </>
         );

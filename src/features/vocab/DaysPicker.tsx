@@ -1,12 +1,14 @@
 "use client";
 import { useState } from "react";
 import clsx from "clsx";
+import { LoadError, Skeleton } from "@ui";
 import { useBooks, useTestDayActions, useTestDays } from "./api";
 
 /** 단어시험 범위 Day 고르기(바로 저장). 고른 Day가 학생 학습 세트가 된다 */
 export function DaysPicker({ classId, test }: { classId: string; test: number }) {
   const books = useBooks();
-  const picked = new Set(useTestDays(classId).data?.get(test) ?? []);
+  const days = useTestDays(classId);
+  const picked = new Set(days.data?.get(test) ?? []);
   const toggle = useTestDayActions(classId);
   const list = books.data ?? [];
   const pickedBook = list.find((b) => b.vocab_days.some((d) => picked.has(d.id)));
@@ -14,6 +16,9 @@ export function DaysPicker({ classId, test }: { classId: string; test: number })
   const book = list.find((b) => b.id === bookId) ?? pickedBook ?? list.find((b) => !b.hidden) ?? list[0];
   const [err, setErr] = useState<string>();
   const [busy, setBusy] = useState<number>();
+  const bad = [books, days].filter((q) => q.isError && !q.data);
+  if (bad.length) return <LoadError onRetry={() => bad.forEach((q) => void q.refetch())} />;
+  if (books.isPending || days.isPending) return <Skeleton rows={3} />;
   if (!book) return null;
 
   const click = async (day: number) => {

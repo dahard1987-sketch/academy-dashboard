@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { changed, must, today, dropDrafts, saveDraft, supabase, useDrafts, type WordResult, type WordTest } from "@core";
+import { changed, fetchAll, must, today, dropDrafts, saveDraft, supabase, useDrafts, type WordResult, type WordTest } from "@core";
 import { fetchStudentClasses } from "@entities/student";
 
 export const wordKeys = { class: (id: string) => ["class", id, "words"] as const };
@@ -9,9 +9,8 @@ async function fetchWords(classId: string): Promise<WordsData> {
   const t = await supabase.from("word_tests").select("*").eq("class_id", classId).order("date");
   if (t.error) throw new Error(t.error.message);
   const ids = (t.data ?? []).map((x) => x.id);
-  const r = ids.length ? await supabase.from("word_test_results").select("*").in("test_id", ids) : { data: [], error: null };
-  if (r.error) throw new Error(r.error.message);
-  return { tests: t.data as WordTest[], results: (r.data ?? []) as WordResult[] };
+  const results = ids.length ? await fetchAll<WordResult>((a, b) => supabase.from("word_test_results").select("*").in("test_id", ids).order("test_id").order("student_id").range(a, b)) : [];
+  return { tests: t.data as WordTest[], results };
 }
 
 export function useWords(classId: string) {
