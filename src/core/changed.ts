@@ -17,7 +17,7 @@ export const changed = {
   /** 학생 기록(숙제 확인, 단어시험 점수, 독서, 원아워, 크레딧, 상담) */
   records: (ids?: string[]) => drop(["dashboard"], ...students(ids)),
   /** 학생의 단어 학습 진도(리셋, 되돌리기) */
-  vocabProgress: (id: string) => drop(["vocab", "progress"], ["vocab", "undo"], ["vocab", "upcoming"], ...students([id])),
+  vocabProgress: (id?: string) => drop(["vocab", "progress"], ["vocab", "undo"], ["vocab", "upcoming"], ...students(id ? [id] : undefined)),
   /** 반 진도와 숙제 */
   lessons: (classId: string) => drop(["class-peek", classId], ["lessons", classId], ["handout", classId], ["dashboard"], ...students()),
   /** 시간표. 시간표로 날짜를 정하는 숙제까지 */

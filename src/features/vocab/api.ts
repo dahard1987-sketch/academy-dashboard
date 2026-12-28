@@ -107,15 +107,17 @@ export const setStar = (card: string, on: boolean) => rpc<null>("vocab_star", { 
 export const staffLearner = (userId: string) => `staff:${userId}`;
 /** 교직원만: 시험 범위의 내 진도를 지우거나(reset) 모두 외움으로(pass) */
 export const staffProgress = (test: number, kind: "reset" | "pass") => rpc<null>(`vocab_staff_${kind}`, { p_test: test });
-/** 원장, 강사: 학생 한 명의 그 시험 진도를 지운다(029). 별표, 끝낸 회차, 점수는 남는다 */
-export const resetProgress = (test: number, student: string) => rpc<null>("vocab_reset", { p_test: test, p_student: student });
+/** 원장, 강사: 학생 한 명(없으면 반 전체, 031)의 그 시험 진도를 지운다(029). 별표, 끝낸 회차, 점수는 남는다 */
+export const resetProgress = (test: number, student?: string) =>
+  student ? rpc<null>("vocab_reset", { p_test: test, p_student: student }) : rpc<null>("vocab_reset_class", { p_test: test });
 /** 그 리셋을 되돌린다(030, 7일 안, 한 번) */
-export const undoReset = (test: number, student: string) => rpc<null>("vocab_unreset", { p_test: test, p_student: student });
-/** 되돌릴 수 있는 리셋. 값은 `${시험}:${학생}` */
+export const undoReset = (test: number, student?: string) =>
+  student ? rpc<null>("vocab_unreset", { p_test: test, p_student: student }) : rpc<null>("vocab_unreset_class", { p_test: test });
+/** 되돌릴 수 있는 리셋. 값은 `${시험}:${학생}`, 반 전체 리셋은 `${시험}:*` */
 export const useUndos = () => useQuery({
   queryKey: vocabKeys.undos,
-  queryFn: async () => new Set(must<{ test_id: number; student_id: string }[]>(
-    await supabase.from("vocab_undo").select("test_id,student_id").gte("made_at", new Date(Date.now() - 7 * 86400_000).toISOString())).map((r) => `${r.test_id}:${r.student_id}`)),
+  queryFn: async () => new Set(must<{ test_id: number; student_id: string; batch: string | null }[]>(
+    await supabase.from("vocab_undo").select("test_id,student_id,batch").gte("made_at", new Date(Date.now() - 7 * 86400_000).toISOString())).flatMap((r) => [`${r.test_id}:${r.student_id}`, ...(r.batch ? [`${r.test_id}:*`] : [])])),
 });
 
 /** 음성 파일 주소(비공개 버킷, 1시간). 파일이 없으면 null */

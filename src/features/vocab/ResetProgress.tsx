@@ -1,15 +1,17 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { RotateCcw, Undo2 } from "lucide-react";
+import clsx from "clsx";
+import { Eraser, Undo2, Users } from "lucide-react";
 import { changed } from "@core";
 import { VocabBar } from "./DaysPicker";
 import { resetProgress, undoReset, useUndos, type Progress } from "./api";
 
-type Props = { test: number; student: string; name: string };
+/** student가 없으면 반 전체 */
+type Who = { test: number; student?: string; name: string };
 
-/** 처음 누르면 열리고, 밖을 누르거나 Esc면 닫힌다. 열린 뒤 "리셋"을 눌러야 지운다. 지운 뒤에는 그 자리에 "되돌리기"가 남는다 */
-function useReset({ test, student }: Props) {
-  const undo = !!useUndos().data?.has(`${test}:${student}`);
+/** 처음 누르면 열리고, 밖을 누르거나 Esc면 닫힌다. 열린 뒤 지우개를 눌러야 지운다. 지운 뒤에는 그 자리에 되돌리기가 남는다 */
+function useReset({ test, student }: Who) {
+  const undo = !!useUndos().data?.has(`${test}:${student ?? "*"}`);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -22,34 +24,35 @@ function useReset({ test, student }: Props) {
     document.addEventListener("keydown", esc, true);
     return () => { document.removeEventListener("mousedown", out); document.removeEventListener("keydown", esc, true); };
   }, [open]);
-  const toggle = () => { setErr(null); setOpen((o) => !o); };
   const run = async (kind: "reset" | "undo") => {
     setBusy(true); setErr(null);
-    try { await (kind === "undo" ? undoReset : resetProgress)(test, student); await changed.vocabProgress(student); if (kind === "undo") setOpen(false); } catch (e) { setErr((e as Error).message); }
-    setBusy(false);
+    try { await (kind === "undo" ? undoReset : resetProgress)(test, student); await changed.vocabProgress(student); return true; } catch (e) { setErr((e as Error).message); return false; } finally { setBusy(false); }
   };
-  return { open, busy, err, box, toggle, run, undo };
+  return { open, setOpen, busy, err, box, run, undo };
 }
-const BTN = "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-xs font-medium disabled:opacity-50";
-const Go = ({ r, name, reset }: { r: ReturnType<typeof useReset>; name: string; /** 지울 것이 있음 */ reset: boolean }) => (<>
-  {r.undo && <button type="button" onClick={() => void r.run("undo")} disabled={r.busy} aria-label={`${name} 리셋 되돌리기`} className={`${BTN} bg-surface-300 text-foreground hover:bg-brand hover:text-white`}><Undo2 size={12} />되돌리기</button>}
-  {reset && <button type="button" onClick={() => void r.run("reset")} disabled={r.busy} aria-label={`${name} 단어 진도 리셋`}
-    className={`${BTN} bg-destructive-200 text-destructive-600 hover:bg-destructive hover:text-white`}><RotateCcw size={12} />리셋</button>}
-</>);
-const Err = ({ children }: { children: string }) => <span role="alert" className="break-words text-xs text-destructive-600">{children}</span>;
+const Err = ({ children }: { children: string }) => <span role="alert" className="break-words px-1 text-xs text-destructive-600">{children}</span>;
+const Tool = ({ label, tone, busy, onClick, children }: { label: string; tone: "plain" | "danger" | "undo"; busy: boolean; onClick: () => void; children: React.ReactNode }) => (
+  <button type="button" aria-label={label} disabled={busy} onClick={onClick}
+    className={clsx("inline-flex size-7 shrink-0 items-center justify-center rounded-full transition duration-150 active:scale-90 disabled:opacity-40 motion-reduce:transform-none",
+      tone === "danger" ? "bg-destructive-200 text-destructive-600 hover:bg-destructive hover:text-white" : tone === "undo" ? "text-brand-600 hover:bg-brand/10" : "text-foreground-lighter hover:bg-surface-300 hover:text-foreground")}>{children}</button>
+);
 
-/** 단어시험 표 칸의 진도 막대. 누르면 바로 아래에 진도와 리셋 */
-export function ProgressReset({ p, ...who }: Props & { p?: Progress }) {
+/** 단어시험 표의 진도 막대(학생 칸, 맨 아래 반 전체). 누르면 바로 아래에 진도와 지우개, 되돌리기. people: 반 전체에서 진도가 있는 학생 수 */
+export function ProgressReset({ p, people, ...who }: Who & { p?: Progress; people?: number }) {
   const r = useReset(who);
   if (!p?.total) return null;
   if (!p.seen && !r.undo) return <VocabBar p={p} />;
   return (
     <span ref={r.box} className="relative block">
-      <button type="button" onClick={r.toggle} aria-expanded={r.open} aria-label={`${who.name} 단어 진도 ${p.known}/${p.total}`}
+      <button type="button" onClick={() => r.setOpen(!r.open)} aria-expanded={r.open} aria-label={`${who.name} 단어 진도 ${p.known}/${p.total}`}
         className="-mb-1.5 -mt-0.5 block w-full rounded pb-1.5 pt-0.5 hover:bg-surface-300"><VocabBar p={p} /></button>
       {r.open && (
-        <span className="absolute left-0 top-full z-20 mt-2 flex min-w-32 flex-col gap-1 rounded-md border bg-background-alternative p-1.5 shadow-overlay">
-          <span className="flex items-center justify-between gap-2"><span className="tabular pl-1 text-xs text-foreground-light">{p.known}/{p.total}</span><span className="flex gap-1"><Go r={r} name={who.name} reset={p.seen > 0} /></span></span>
+        <span className="absolute left-1/2 top-full z-20 mt-2 flex -translate-x-1/2 flex-col rounded-2xl border bg-background-alternative p-1 shadow-overlay">
+          <span className="flex items-center gap-1">
+            {people !== 0 && <span className="tabular inline-flex items-center gap-1 whitespace-nowrap px-2 text-xs text-foreground-light">{people == null ? `${p.known}/${p.total}` : <><Users size={13} />{people}</>}</span>}
+            {r.undo && <Tool label={`${who.name} 리셋 되돌리기`} tone="undo" busy={r.busy} onClick={() => void r.run("undo").then((ok) => ok && r.setOpen(false))}><Undo2 size={15} /></Tool>}
+            {p.seen > 0 && <Tool label={`${who.name} 단어 진도 리셋`} tone="danger" busy={r.busy} onClick={() => void r.run("reset")}><Eraser size={15} /></Tool>}
+          </span>
           {r.err && <Err>{r.err}</Err>}
         </span>
       )}
@@ -57,15 +60,15 @@ export function ProgressReset({ p, ...who }: Props & { p?: Progress }) {
   );
 }
 
-/** 단어 세트 줄 끝의 리셋 아이콘. 누르면 그 위에 "리셋"이 뜬다(줄이 밀리지 않게) */
-export function ResetIcon({ some, ...who }: Props & { /** 지울 진도가 있음 */ some: boolean }) {
+/** 단어 세트 줄 끝. 지우개를 누르면 빨갛게 되고, 한 번 더 누르면 지운다. 지운 뒤에는 같은 자리가 되돌리기 */
+export function ResetIcon({ some, ...who }: Who & { /** 지울 진도가 있음 */ some: boolean }) {
   const r = useReset(who);
-  if (!some && !r.undo) return <span className="w-[26px] shrink-0" />;
-  const Icon = some ? RotateCcw : Undo2;
   return (
-    <span ref={r.box} className="relative shrink-0">
-      <button type="button" onClick={r.toggle} aria-expanded={r.open} aria-label={`${who.name} 리셋`} className="block rounded p-1.5 text-foreground-lighter hover:bg-surface-300 hover:text-foreground"><Icon size={14} /></button>
-      {r.open && <span className="absolute right-0 top-1/2 z-10 flex -translate-y-1/2 items-center gap-2 whitespace-nowrap bg-surface-100 pl-6">{r.err && <Err>{r.err}</Err>}<Go r={r} name={who.name} reset={some} /></span>}
+    <span ref={r.box} className="flex min-w-7 shrink-0 items-center justify-end">
+      {r.err && <Err>{r.err}</Err>}
+      {r.undo && <Tool label={`${who.name} 리셋 되돌리기`} tone="undo" busy={r.busy} onClick={() => void r.run("undo")}><Undo2 size={15} /></Tool>}
+      {some && <Tool label={`${who.name} ${r.open ? "단어 진도 " : ""}리셋`} tone={r.open ? "danger" : "plain"} busy={r.busy}
+        onClick={() => { if (!r.open) r.setOpen(true); else void r.run("reset").then(() => r.setOpen(false)); }}><Eraser size={15} /></Tool>}
     </span>
   );
 }

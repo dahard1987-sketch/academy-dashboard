@@ -1488,6 +1488,7 @@ export type Database = {
           state: Json
           runs: Json
           phases: Json
+          batch: string | null
         }
         Insert: {
           student_id: string
@@ -1496,6 +1497,7 @@ export type Database = {
           state: Json
           runs: Json
           phases: Json
+          batch?: string | null
         }
         Update: {
           student_id?: string
@@ -1504,6 +1506,7 @@ export type Database = {
           state?: Json
           runs?: Json
           phases?: Json
+          batch?: string | null
         }
         Relationships: []
       }

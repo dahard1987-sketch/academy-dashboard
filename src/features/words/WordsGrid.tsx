@@ -63,11 +63,13 @@ export function WordsGrid({ classId, students, focusTest }: { classId: string; s
             </tr>
           ))}
           <tr className="text-[11px] text-foreground-lighter">
-            <td className="sticky left-0 z-[1] bg-background px-4 py-2">입력 · 재시험</td>
+            <td className="sticky left-0 z-[1] bg-background px-4 py-2 align-top">입력 · 재시험</td>
             {tests.map((x) => {
               const rs = students.map((s) => w.cell(x.id, s.id).r).filter((r) => r?.score != null);
               const cut = passScore(x);
-              return <td key={x.id} className="tabular border-l px-2.5 py-2">{rs.length}/{students.length} · {cut == null ? "—" : rs.filter((r) => ["retest", "refail", "unable"].includes(wordState(r, cut) ?? "")).length}</td>;
+              const ps = students.map((s) => vp?.get(`${x.id}:${s.id}`)).filter((p) => !!p), sum = (k: keyof Progress) => ps.reduce((a, p) => a + p[k], 0);
+              return <td key={x.id} className="tabular border-l px-1.5 py-2 align-top"><span className="px-1">{rs.length}/{students.length} · {cut == null ? "—" : rs.filter((r) => ["retest", "refail", "unable"].includes(wordState(r, cut) ?? "")).length}</span>
+                <ProgressReset p={{ total: sum("total"), seen: sum("seen"), known: sum("known") }} people={ps.filter((p) => p.seen > 0).length} test={x.id} name="반 전체" /></td>;
             })}
             <td className="border-l" />
           </tr>
