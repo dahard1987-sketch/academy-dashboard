@@ -62,8 +62,8 @@ export function soloCandidates(c: VocabCard, ix: RangeIndex) {
 }
 
 /** 전체 뜻을 다 만족하는 범위 안 표제어가 이 카드 하나인가(아니면 뜻 보고 영어 문제로 못 낸다) */
-export function fullUnique(c: VocabCard, ix: RangeIndex) {
-  const items = parseMeaning(c.meaning).flat();
+export const fullUnique = (c: VocabCard, ix: RangeIndex) => unique(parseMeaning(c.meaning).flat(), ix);
+function unique(items: Item[], ix: RangeIndex) {
   if (!items.length) return false;
   let both = null as Set<string> | null;
   for (const it of items) {
@@ -71,6 +71,21 @@ export function fullUnique(c: VocabCard, ix: RangeIndex) {
     both = both ? new Set([...both].filter((w) => ws.has(w))) : ws;
   }
   return !both || both.size <= 1;
+}
+
+/** 익힌 만큼 줄인 뜻. step 1: 묶음마다 앞의 것 하나(묶음이 하나면 앞 절반), 2 이상: 하나만.
+ *  sure: 그 뜻만 보고 영어가 하나로 정해져야 할 때(뜻 보고 영어). 줄일 수 없으면 undefined(전체 뜻) */
+export function briefOf(c: VocabCard, ix: RangeIndex, step: number, seed: string, sure: boolean): string | undefined {
+  const groups = parseMeaning(c.meaning), all = groups.flat();
+  if (step < 1 || all.length < 2) return undefined;
+  if (step >= 2) {
+    const solo = soloCandidates(c, ix);
+    if (solo.length) return pick(solo, seed);
+    if (!sure) return all[0].show;
+  }
+  const some = groups.length > 1 ? groups.map((g) => g.slice(0, 1)) : [all.slice(0, Math.ceil(all.length / 2))];
+  if (some.flat().length === all.length || (sure && !unique(some.flat(), ix))) return undefined;
+  return some.map((g) => g.map((x) => x.show).join(", ")).join("; ");
 }
 
 /** 회차와 카드로 정해지는 수(같은 회차면 다시 나와도, 다른 기기에서 이어 해도 같은 뜻) */

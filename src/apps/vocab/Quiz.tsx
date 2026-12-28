@@ -11,8 +11,8 @@ import { Speak } from "./Speak";
 import { say } from "./speech";
 import "./motion.css";
 
-/** clue: 뜻 하나만 줄 때 그 뜻(뜻 보고 영어 문제). 답한 뒤에는 전체 뜻도 보인다 */
-type Props = { card: VocabCard; pool: VocabCard[]; dir: Dir; onAnswer: () => void; clue?: string };
+/** brief: 익힌 만큼 줄인 뜻(줄이지 않으면 undefined). 답한 뒤에는 전체 뜻도 보인다 */
+type Props = { card: VocabCard; pool: VocabCard[]; dir: Dir; onAnswer: () => void; brief: (c: VocabCard) => string | undefined };
 
 const HOLD = 350;
 
@@ -113,7 +113,8 @@ export function OptionButton({ n, text, lang, mark, onClick }: { n: number; text
 }
 
 /** 객관식: 보기 4개, 숫자 키 1에서 4 */
-export function Choice({ card, pool, dir, onAnswer, clue }: Props) {
+export function Choice({ card, pool, dir, onAnswer, brief }: Props) {
+  const clue = dir === "ko" ? brief(card) : undefined;
   const options = useMemo(() => choicesFor(card, pool, dir), [card, pool, dir]);
   const { ok, setOk, next } = useFeedback(onAnswer, () => { void say(card); });
   const [picked, setPicked] = useState<string | null>(null);
@@ -125,9 +126,9 @@ export function Choice({ card, pool, dir, onAnswer, clue }: Props) {
   });
   return (
     <QCard card={card} speak={dir === "en"} done={ok !== null}>
-      <Prompt text={clue ?? promptOf(card, dir)} lang={dir} full={clue && promptOf(card, dir)} open={ok !== null} />
+      <Prompt text={clue ?? promptOf(card, dir)} lang={dir} full={dir === "en" ? brief(card) && answerOf(card, dir) : clue && promptOf(card, dir)} open={ok !== null} />
       <div className="grid gap-3 sm:grid-cols-2">
-        {options.map((o, i) => <OptionButton key={o.id} n={i + 1} text={answerOf(o, dir)} lang={dir === "en" ? "ko" : "en"} onClick={() => pick(o.id)}
+        {options.map((o, i) => <OptionButton key={o.id} n={i + 1} text={(dir === "en" && brief(o)) || answerOf(o, dir)} lang={dir === "en" ? "ko" : "en"} onClick={() => pick(o.id)}
           mark={ok === null ? null : o.id === card.id ? "right" : o.id === picked ? "wrong" : "off"} />)}
       </div>
       {ok === false && <Continue onNext={next} />}
@@ -136,7 +137,8 @@ export function Choice({ card, pool, dir, onAnswer, clue }: Props) {
 }
 
 /** 쓰기: 뜻 보고 영어 쓰기. 오타는 오답 */
-export function Typing({ card, dir, onAnswer, clue }: Omit<Props, "pool">) {
+export function Typing({ card, dir, onAnswer, brief }: Omit<Props, "pool">) {
+  const clue = brief(card);
   const { ok, setOk, next } = useFeedback(onAnswer, () => { void say(card); });
   const [text, setText] = useState("");
   const input = useRef<HTMLInputElement>(null);

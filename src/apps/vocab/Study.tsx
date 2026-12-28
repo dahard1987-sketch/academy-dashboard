@@ -1,12 +1,12 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { Clock3, Square, X } from "lucide-react";
 import { minutesLabel, perCard, useClock, type Pace } from "@features/study";
 import type { CardState, Mode, Result, Run, Step, StepMode, VocabCard } from "@features/vocab";
 import { addTime, arrange, examplesOf, flashSort, isDone, markMuted, meet, modeLabel, quizAnswer, timeOf } from "./engine";
 import { useRun } from "./useRun";
-import { pick, rangeIndex, soloCandidates } from "./senses";
+import { briefOf, rangeIndex } from "./senses";
 import { Flash } from "./Flash";
 import { Choice, Judged, Typing } from "./Quiz";
 import { ExampleQuiz } from "./ExampleQuiz";
@@ -42,15 +42,13 @@ export function Study({ run, cards, levels, user, pace, steps, onDone, onExit, o
   useEffect(() => { counted.current = 0; }, [turn]);
   /** 지금 문제에 쓴 시간 중 아직 안 더한 만큼을 더한 상태 */
   const timed = (id: string) => { const ms = clock(), add = ms - counted.current; counted.current = ms; return addTime(latest(), id, add); };
-  // 뜻 하나만 주기: 뜻 보고 영어 문제, 단계 2 이상이고 부채 0인 카드. 회차와 카드로 정해져 다시 나와도 같은 뜻
+  // 익힌 만큼 뜻을 줄인다: 단계 0이나 부채가 있거나 이 회차에서 틀렸으면 전체, 1은 일부, 2부터 하나
   const ix = useMemo(() => rangeIndex(cards), [cards]);
   const lv = useMemo(() => new Map(levels.map((s) => [s.card_id, s])), [levels]);
-  const clueOf = (c: VocabCard) => {
-    const s = lv.get(c.id);
-    if (!(mode === "typing" || (mode === "choice" && dir === "ko")) || (s?.level ?? 0) < 2 || (s?.debt ?? 0) > 0) return undefined;
-    const xs = soloCandidates(c, ix);
-    return xs.length ? pick(xs, run.id + c.id) : undefined;
-  };
+  const stepOf = (id: string) => { const s = lv.get(id); return s?.debt || state.misses[id] ? 0 : s?.level ?? 0; };
+  const [step] = useMemo(() => [card ? stepOf(card.id) : 0], [turn]); // eslint-disable-line react-hooks/exhaustive-deps -- 채점한 순간 문제 글이 바뀌지 않게
+  /** 객관식 보기도 정답 카드와 같은 만큼 줄인다(길이로 정답이 드러나지 않게) */
+  const brief = useCallback((c: VocabCard) => briefOf(c, ix, step, run.id + c.id, dir === "ko"), [ix, step, run.id, dir]);
 
   const end = async () => {
     if (ending.current) return;
@@ -116,14 +114,14 @@ export function Study({ run, cards, levels, user, pace, steps, onDone, onExit, o
       <div onInput={onType} className={clsx("flex flex-1 flex-col justify-center", mode !== "flash" && mode !== "choice" && "[@media(pointer:coarse)]:justify-start")}>
         {mode === "flash" && <Flash card={card} next={byId.get(state.queue[1])} turn={state.answered} dir={dir} onSort={(k) => { record(flashSort(timed(card.id), card.id, k)); show(); }}
           onMix={(on) => { record(arrange(latest(), on, cards.map((c) => c.id))); show(); }} />}
-        {mode === "choice" && <Choice key={turn} card={card} pool={cards} dir={dir} onAnswer={next} clue={clueOf(card)} />}
-        {mode === "typing" && <Typing key={turn} card={card} dir={dir} onAnswer={next} clue={clueOf(card)} />}
+        {mode === "choice" && <Choice key={turn} card={card} pool={cards} dir={dir} onAnswer={next} brief={brief} />}
+        {mode === "typing" && <Typing key={turn} card={card} dir={dir} onAnswer={next} brief={brief} />}
         {mode === "example" && (examplesOf(card).length ? <ExampleQuiz key={turn} card={card} onAnswer={next} />
-          : <Typing key={turn} card={card} dir="ko" onAnswer={next} />)}
+          : <Typing key={turn} card={card} dir="ko" onAnswer={next} brief={brief} />)}
         {mode === "irregular" && <VerbQuiz key={turn} card={card} fresh={!lv.get(card.id)?.level && !state.met?.includes(card.id)} onAnswer={next}
           onMet={() => { record(meet(timed(card.id), card.id)); show(); }} />}
         {mode === "listen" && (listen ? <ListenQuiz key={turn} card={card} onAnswer={next} onMute={() => setQuiet(true)} />
-          : <Typing key={`${turn}-q`} card={card} dir="ko" onAnswer={next} />)}
+          : <Typing key={`${turn}-q`} card={card} dir="ko" onAnswer={next} brief={brief} />)}
       </div>
       </Judged>
     </div>
