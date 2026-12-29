@@ -6,7 +6,7 @@ import { today } from "@core";
 import { minutesLabel, perCard, type Pace } from "@features/study";
 import { DueChip } from "@features/todo";
 import { FocusButton } from "@apps/shell";
-import { dayNames, nextStep, setStar, type CardState, type Dir, type Mode, type Run, type Step, type VocabCard, type VocabSet } from "@features/vocab";
+import { dayNames, isTrial, nextStep, setStar, trialStar, type CardState, type Dir, type Mode, type Run, type Step, type VocabCard, type VocabSet } from "@features/vocab";
 import { examplesOf, modeLabel } from "./engine";
 import { hasAudio } from "./ListenQuiz";
 import { ModeIcon } from "./ModeIcon";
@@ -43,6 +43,7 @@ export function SetView({ set, cards, verbs, state, stars, open, steps, pace, bu
     const on = !starred.has(id);
     const flip = (add: boolean) => setStarred((s) => { const n = new Set(s); if (add) n.add(id); else n.delete(id); return n; });
     flip(on);
+    if (isTrial(set.id)) return trialStar(set.id, id, on);
     try { await setStar(id, on); } catch { flip(!on); }
   };
   const go = (mode: Mode) => {

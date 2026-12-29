@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { ArrowRight, Check, X } from "lucide-react";
 import { FocusButton } from "@apps/shell";
@@ -45,9 +45,15 @@ export function Runner({ activity, items, answers, spent, left, onAnswer, onSpen
     onFinish({ score: items.length - wrong.length, maxScore: items.length, payload: { wrong, ms } });
   };
   const ok = marks[at];
+  // 흐름이 있는 활동은 맞으면 저절로 넘어간다(틀리면 해설을 보고 직접 넘긴다)
+  const flow = ok && A.flow ? A.flow(item) : undefined;
+  const shown = answered !== undefined && flow === undefined;
+  const go = useRef(next);
+  useEffect(() => { go.current = next; });
+  useEffect(() => { if (flow === undefined) return; const t = setTimeout(() => go.current(), flow); return () => clearTimeout(t); }, [flow, at]);
 
   useEffect(() => {
-    if (answered === undefined) return;
+    if (!shown) return;
     const on = (e: KeyboardEvent) => { if (panelOpen()) return; if (e.key === "Enter") { e.preventDefault(); next(); } };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
@@ -63,22 +69,21 @@ export function Runner({ activity, items, answers, spent, left, onAnswer, onSpen
       </div>
       <div className="flex flex-1 flex-col justify-center gap-8">
         <A.Question key={item.id} item={item} answered={answered} onAnswer={answer} />
-        <div className={clsx("min-h-[9rem]")}>
-          {answered !== undefined && (
-            <div className={clsx("flex flex-col gap-4 rounded-xl border-l-4 bg-surface-100 p-5 sm:flex-row sm:items-end",
-              ok ? "border-success" : "border-destructive")}>
-              <div className="flex min-w-0 flex-1 flex-col gap-3">
-                <span className={clsx("inline-flex size-8 items-center justify-center rounded-full text-white", ok ? "bg-success" : "bg-destructive")}>
-                  {ok ? <Check size={18} strokeWidth={3} /> : <X size={18} strokeWidth={3} />}
-                </span>
-                <A.Explain item={item} />
-              </div>
-              <button type="button" onClick={next} autoFocus aria-label="다음"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-brand px-6 text-white transition-colors hover:bg-brand-hover">
-                <ArrowRight size={18} /><kbd className="rounded border border-white/40 px-1.5 text-[11px] font-normal text-white/80">Enter</kbd>
-              </button>
+        {/* 해설은 처음부터 안 보이게 자리를 잡아 둔다. 답이 나와도 문제가 밀리지 않는다 */}
+        <div className={clsx("min-h-[9rem]", !shown && "invisible")} aria-hidden={!shown}>
+          <div className={clsx("flex flex-col gap-4 rounded-xl border-l-4 bg-surface-100 p-5 sm:flex-row sm:items-end",
+            ok ? "border-success" : "border-destructive")}>
+            <div className="flex min-w-0 flex-1 flex-col gap-3">
+              <span className={clsx("inline-flex size-8 items-center justify-center rounded-full text-white", ok ? "bg-success" : "bg-destructive")}>
+                {ok ? <Check size={18} strokeWidth={3} /> : <X size={18} strokeWidth={3} />}
+              </span>
+              <A.Explain item={item} />
             </div>
-          )}
+            <button key={shown ? "on" : "off"} type="button" onClick={next} disabled={!shown} autoFocus={shown} aria-label="다음"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-brand px-6 text-white transition-colors hover:bg-brand-hover">
+              <ArrowRight size={18} /><kbd className="rounded border border-white/40 px-1.5 text-[11px] font-normal text-white/80">Enter</kbd>
+            </button>
+          </div>
         </div>
       </div>
     </div>

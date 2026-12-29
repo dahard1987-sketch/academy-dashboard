@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BookOpen, CalendarDays, Home, Users, LayoutGrid, DoorOpen, CalendarRange, FileText, Menu, X, PanelLeftDashed, BellRing, Search,
-  Layers, Library, UserCog,
+  Layers, Library, UserCog, GraduationCap,
 } from "lucide-react";
 import { LogoMark } from "./Logo";
 import { AccountMenu } from "./AccountMenu";
@@ -28,6 +28,7 @@ const TEACHER_NAV: NavItem[] = [
   { href: to.classList(), label: "반", icon: Users },
   { href: to.handouts(), label: "유인물", icon: FileText },
   { href: to.books(), label: "교재", icon: BookOpen },
+  { href: to.learn(), label: "학습", icon: GraduationCap },
   { href: to.wordbook(), label: "단어장", icon: Layers },
   { href: to.bookr(), label: "독서", icon: Library },
   { href: to.calendar(), label: "학원 일정", icon: CalendarRange },

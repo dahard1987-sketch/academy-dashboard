@@ -13,9 +13,9 @@ const TONE = { done: "success", partial: "warning", none: "destructive" } as con
 const link = (h: StudentHw) => h.class_id && to.class(h.class_id,
   h.kind === "lesson" ? { tab: "lessons", lesson: h.id } : h.kind === "class" ? { tab: "extra", date: h.date! } : { tab: "personal" });
 
-/** 학생 한 명의 교재, 반, 개별 숙제를 날짜순 한 목록으로. 보기만 한다. staff면 누르면 반의 그 숙제로 간다 */
-export function StudentHomework({ id, staff, limit, solve }: { id: string; staff?: boolean; limit?: number; solve?: boolean }) {
-  return <><StudentVocab id={id} learn={solve} staff={staff} /><StudentAssignments id={id} solve={solve} /><HomeworkList id={id} staff={staff} limit={limit} /></>;
+/** 학생 한 명의 교재, 반, 개별 숙제를 날짜순 한 목록으로. 보기만 한다. staff면 누르면 반의 그 숙제로 간다. classOnly: 온라인 개인 과제는 따로 보이는 화면 */
+export function StudentHomework({ id, staff, limit, solve, classOnly }: { id: string; staff?: boolean; limit?: number; solve?: boolean; classOnly?: boolean }) {
+  return <><StudentVocab id={id} learn={solve} staff={staff} /><StudentAssignments id={id} solve={solve} classOnly={classOnly} /><HomeworkList id={id} staff={staff} limit={limit} /></>;
 }
 
 function HomeworkList({ id, staff, limit }: { id: string; staff?: boolean; limit?: number }) {

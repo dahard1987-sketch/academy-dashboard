@@ -1,10 +1,10 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { changed, to } from "@core";
+import { changed, queryClient, to } from "@core";
 import { LoadError } from "@ui";
 import { NO_PACE, perCard, usePace } from "@features/study";
-import { nextStep, openPhase, staffProgress, startRun, stepsOf, TAKE, useSet, type Dir, type Mode, type Result, type Run, type StepMode } from "@features/vocab";
+import { isTrial, nextStep, openPhase, trialForget, vocabKeys, staffProgress, startRun, stepsOf, TAKE, useSet, type Dir, type Mode, type Result, type Run, type StepMode } from "@features/vocab";
 import { shuffle } from "./engine";
 import { runFor, targetsFor } from "./plan";
 import { prefs, syncPrefs, unmute } from "./prefs";
@@ -28,6 +28,7 @@ function stepsFor(d: SetData) {
 }
 
 /** 단어 학습: 세트 화면 → 단계 시작 → 풀이 → 완료 → 다음 단계. go면 열자마자 다음 단계.
+ *  시험 번호가 음수면(trialOf) 직원이 Day 하나를 기록 없이 해 보는 것.
  *  교직원(staff)도 학생처럼 진도가 쌓이고, 리셋과 통과를 쓸 수 있다 */
 export function Learn({ test, student, user, staff, go }: { test: number; student: string; /** 로그인 계정(설정 저장) */ user: string; staff?: boolean; go?: boolean }) {
   const q = useSet(test, student);
@@ -41,6 +42,7 @@ export function Learn({ test, student, user, staff, go }: { test: number; studen
   useEffect(() => { void prepare(all); }, [all]);
 
   useEffect(() => { void syncPrefs(user); }, [user]);
+  useEffect(() => { if (isTrial(test)) return () => { trialForget(test); queryClient.removeQueries({ queryKey: vocabKeys.set(test, student) }); }; }, [test, student]);
 
   const back = useCallback(() => { void changed.records(); setView({ kind: "set" }); }, []);
   /** 한 번에 하나만 시작한다(두 번 눌러 회차가 둘 생기지 않게) */
@@ -104,7 +106,7 @@ export function Learn({ test, student, user, staff, go }: { test: number; studen
     <>
       {error && <p className="mb-2 text-sm text-destructive">{error}</p>}
       <SetView set={data.set} cards={data.cards} verbs={data.verbs} state={data.state} stars={data.stars} open={data.open} steps={steps} pace={pace} busy={busy}
-        onStaff={staff ? (kind) => { setError(null); void staffProgress(test, kind).then(() => changed.records(), (e: Error) => setError(e.message)); } : undefined}
+        onStaff={staff ? (kind) => { setError(null); void staffProgress(test, kind, data.cards.map((c) => c.id)).then(() => changed.records(), (e: Error) => setError(e.message)); } : undefined}
         onStep={() => void startNext()} onStart={(m, d, ids) => void start(m, d, ids)} onResume={(run) => { if (run.mode === "listen") unmute(); setView({ kind: "study", run }); }} />
     </>
   );

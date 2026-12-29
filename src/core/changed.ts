@@ -11,7 +11,7 @@ const students = (ids?: string[]): QueryKey[] => (ids ? [...new Set(ids)].map((i
 
 export const changed = {
   /** 반 명단, 학생 상태, 새 학생 */
-  roster: () => drop(["roster"], ["student-index"], ["class-peek"], ["dashboard"], ["vocab", "progress"], ["vocab", "upcoming"], ["learning", "class"], ["textbooks", "uses"], ...students()),
+  roster: () => drop(["roster"], ["student-index"], ["class-peek"], ["dashboard"], ["vocab", "progress"], ["vocab", "upcoming"], ["learning", "given"], ["textbooks", "uses"], ...students()),
   /** 출결 */
   attendance: (ids: string[]) => drop(["attendance"], ["dashboard"], ...students(ids)),
   /** 학생 기록(숙제 확인, 단어시험 점수, 독서, 원아워, 크레딧, 상담) */

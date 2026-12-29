@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { changed } from "@core";
-import { finishRun, saveRun, type Result, type Run } from "@features/vocab";
+import { finishRun, isTrial, saveRun, type Result, type Run } from "@features/vocab";
 import { initState, prune, resultsOf, timeOf, type RunState } from "./engine";
 
 /** 다른 기기가 먼저 저장했거나, 선생님이 리셋해 회차가 없어짐 */
@@ -15,8 +15,9 @@ type Line = { tail: Promise<unknown>; version: number; state?: RunState };
 const lines = new Map<string, Line>();
 
 // 저장 공간이 없거나 막혀 있어도 풀이와 서버 저장은 계속한다
-const writeLocal = (k: string, v: Local) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 이 기기에는 못 남긴다 */ } };
-const readLocal = (k: string): Local | null => {
+const writeLocal = (k: string | null, v: Local) => { if (k) try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 이 기기에는 못 남긴다 */ } };
+const readLocal = (k: string | null): Local | null => {
+  if (!k) return null;
   try { return JSON.parse(localStorage.getItem(k) ?? "null") as Local | null; } catch { return null; }
 };
 const validState = (s: unknown): s is RunState => !!s && Array.isArray((s as RunState).queue) && Array.isArray((s as RunState).known);
@@ -26,7 +27,7 @@ const validState = (s: unknown): s is RunState => !!s && Array.isArray((s as Run
  * 서버 버전이 로컬보다 앞서면(다른 기기에서 이어 함) 서버 상태를 쓴다.
  */
 export function useRun(run: Run, user: string, alive: Set<string>, onConflict: () => void) {
-  const key = keyOf(user, run.id);
+  const key = isTrial(run.test_id) ? null : keyOf(user, run.id); // 해 보기는 이 기기에도 남기지 않는다
   // 상태와 버전은 같은 곳(이 기기나 서버)에서 함께 고른다
   const [{ first, line }] = useState(() => {
     const line: Line = lines.get(run.id) ?? { tail: Promise.resolve(), version: -1 };
@@ -81,7 +82,7 @@ export function useRun(run: Run, user: string, alive: Set<string>, onConflict: (
     const results = resultsOf(stateRef.current, run.cards);
     try {
       await finishRun(run.id, line.version, results, { known: results.filter((r) => r.known).length, hard: results.filter((r) => r.hard).length, total: run.cards.length, ...timeOf(stateRef.current) });
-      try { localStorage.removeItem(key); } catch { /* 남아도 끝난 회차라 쓰이지 않는다 */ }
+      try { if (key) localStorage.removeItem(key); } catch { /* 남아도 끝난 회차라 쓰이지 않는다 */ }
       lines.delete(run.id);
       dirty.current = false;
       closed.current = true;

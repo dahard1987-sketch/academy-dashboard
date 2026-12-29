@@ -724,7 +724,7 @@ export type Database = {
       learning_assignments: {
         Row: {
           id: number
-          class_id: string
+          class_id: string | null
           title: string
           app: string
           activity: string
@@ -734,10 +734,11 @@ export type Database = {
           due_on: string
           created_by: string | null
           created_at: string
+          student_id: string | null
         }
         Insert: {
           id?: number
-          class_id: string
+          class_id?: string | null
           title: string
           app?: string
           activity: string
@@ -747,10 +748,11 @@ export type Database = {
           due_on: string
           created_by?: string | null
           created_at?: string
+          student_id?: string | null
         }
         Update: {
           id?: number
-          class_id?: string
+          class_id?: string | null
           title?: string
           app?: string
           activity?: string
@@ -760,6 +762,7 @@ export type Database = {
           due_on?: string
           created_by?: string | null
           created_at?: string
+          student_id?: string | null
         }
         Relationships: []
       }

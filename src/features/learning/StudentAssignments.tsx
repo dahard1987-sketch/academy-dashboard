@@ -6,11 +6,11 @@ import { mdLabel, to, today } from "@core";
 import { LoadError, Badge, buttonClass } from "@ui";
 import { bestOf, useStudentAssignments } from "./api";
 
-/** 학생 한 명의 온라인 과제(숙제 목록 위). solve면 열린 과제에 풀기 버튼 */
-export function StudentAssignments({ id, solve }: { id: string; solve?: boolean }) {
+/** 학생 한 명의 온라인 과제(숙제 목록 위). solve면 열린 과제에 풀기 버튼, classOnly면 개인 과제는 뺀다 */
+export function StudentAssignments({ id, solve, classOnly }: { id: string; solve?: boolean; classOnly?: boolean }) {
   const q = useStudentAssignments(id);
   const t = today();
-  const rows = (q.data ?? []).filter((r) => !r.revoked_at || r.learning_attempts.length);
+  const rows = (q.data ?? []).filter((r) => (!r.revoked_at || r.learning_attempts.length) && !(classOnly && r.learning_assignments!.student_id));
   if (q.isError && !q.data) return <LoadError onRetry={() => void q.refetch()} />;
   if (!rows.length) return null;
   return (

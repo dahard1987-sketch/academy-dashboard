@@ -12,3 +12,5 @@ export { DaysPicker } from "./DaysPicker";
 export { useClassProgress, useTestDays, useBooks, type Progress } from "./api";
 export { CardEditor } from "./CardEditor";
 export { TestHub } from "./TestHub";
+export { DayCatalog } from "./DayCatalog";
+export { trialOf, isTrial, trialForget, trialStar } from "./trial";

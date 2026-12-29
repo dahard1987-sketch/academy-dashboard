@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { livePhases, stepsOf, verbCount, verbRound, type Phase } from "./path";
 import { typeable } from "./senses";
+import { isTrial, trial, trialFinish, trialPhase, trialProgress, trialSave, trialStart } from "./trial";
 import { today, addDays, changed, fetchAll, must, queryClient, supabase, type Tables } from "@core";
 
 export type VocabCard = Pick<Tables<"vocab_cards">, "id" | "day_id" | "word" | "meaning" | "audio" | "sort" | "examples" | "related">;
@@ -67,11 +68,11 @@ async function fetchVerbs(days: VocabDay[]) {
   return { now: rows.filter((r) => r.n === round).flatMap((r) => r.vocab_cards), past: rows.filter((r) => r.n < round).flatMap((r) => r.vocab_cards) };
 }
 
-/** 세트 하나: 카드, 불규칙동사, 내 상태, 별표, 단계, 끝나지 않은 회차 */
+/** 세트 하나: 카드, 불규칙동사, 내 상태, 별표, 단계, 끝나지 않은 회차. 해 보기(trial)면 진도는 메모리에서 */
 export const useSet = (test: number, student: string) => useQuery({
   queryKey: vocabKeys.set(test, student),
   queryFn: async () => {
-    const t = must<(Pick<Tables<"word_tests">, "id" | "class_id" | "date" | "range"> & { word_test_days: { vocab_days: VocabDay | null }[] }) | null>(
+    const t = isTrial(test) ? await trialSet(test) : must<(Pick<Tables<"word_tests">, "id" | "class_id" | "date" | "range"> & { word_test_days: { vocab_days: VocabDay | null }[] }) | null>(
       await supabase.from("word_tests").select(`id,class_id,date,range,word_test_days(vocab_days(${DAY}))`).eq("id", test).maybeSingle());
     if (!t) return null;
     const { word_test_days, ...rest } = t;
@@ -81,6 +82,7 @@ export const useSet = (test: number, student: string) => useQuery({
       .in("day_id", days.map((d) => d.id)).eq("active", true).order("id").range(a, b)))
       .sort((a, b) => order.get(a.day_id)! - order.get(b.day_id)! || a.sort - b.sort);
     const verbs = await fetchVerbs(days);
+    if (isTrial(test)) { const x = trial(test); return { set: { ...rest, days } as VocabSet, cards, verbs, state: [...x.state.values()], stars: [...x.stars], phases: livePhases(x.phases, days), open: [...x.runs] }; }
     const ids = new Set([...cards, ...verbs.now, ...verbs.past].map((c) => c.id));
     const state = (await fetchAll<CardState>((a, b) => supabase.from("vocab_state").select("card_id,status,hard,level,debt").eq("student_id", student).order("card_id").range(a, b))).filter((s) => ids.has(s.card_id));
     const stars = must<{ card_id: string }[]>(await supabase.from("vocab_stars").select("card_id").eq("student_id", student)).map((s) => s.card_id).filter((id) => ids.has(id));
@@ -90,24 +92,29 @@ export const useSet = (test: number, student: string) => useQuery({
   },
 });
 
+async function trialSet(test: number) {
+  const day = must<VocabDay | null>(await supabase.from("vocab_days").select(DAY).eq("id", -test).maybeSingle());
+  return day && { id: test, class_id: "", date: "", range: null, word_test_days: [{ vocab_days: day }] };
+}
+
 const rpc = async <T>(fn: string, args: Record<string, unknown>) => {
   const { data, error } = await supabase.rpc(fn as never, args as never);
   if (error) throw Object.assign(new Error(error.message), { code: error.code });
   return data as T;
 };
-export const startRun = (id: string, test: number, mode: Mode, dir: Dir, cards: string[]) =>
-  rpc<Run>("vocab_start", { p_id: id, p_test: test, p_mode: mode, p_dir: dir, p_cards: cards });
+export const startRun = async (id: string, test: number, mode: Mode, dir: Dir, cards: string[]) =>
+  isTrial(test) ? trialStart(id, test, mode, dir, cards) : rpc<Run>("vocab_start", { p_id: id, p_test: test, p_mode: mode, p_dir: dir, p_cards: cards });
 /** 단계 열기. 이미 열려 있으면 그 대상이 온다 */
-export const openPhase = (test: number, mode: Mode, dir: Dir, cards: string[]) => rpc<Phase>("study_open", { p_test: test, p_mode: mode, p_dir: dir, p_cards: cards });
+export const openPhase = async (test: number, mode: Mode, dir: Dir, cards: string[]) => isTrial(test) ? trialPhase(test, mode, dir, cards) : rpc<Phase>("study_open", { p_test: test, p_mode: mode, p_dir: dir, p_cards: cards });
 /** 버전이 다르면 code 40001(다른 탭이 먼저 저장) */
-export const saveRun = (run: string, version: number, state: object) => rpc<number>("vocab_save", { p_run: run, p_version: version, p_state: state });
-export const finishRun = (run: string, version: number, results: Result[], summary: object) =>
-  rpc<Run>("vocab_finish", { p_run: run, p_version: version, p_results: results, p_summary: summary });
+export const saveRun = async (run: string, version: number, state: object) => trialSave(run, state) ?? rpc<number>("vocab_save", { p_run: run, p_version: version, p_state: state });
+export const finishRun = async (run: string, version: number, results: Result[], summary: object) =>
+  trialFinish(run, results) ?? rpc<Run>("vocab_finish", { p_run: run, p_version: version, p_results: results, p_summary: summary });
 export const setStar = (card: string, on: boolean) => rpc<null>("vocab_star", { p_card: card, p_on: on });
 /** 교직원 학습자 키(학생 진도와 따로 쌓인다) */
 export const staffLearner = (userId: string) => `staff:${userId}`;
-/** 교직원만: 시험 범위의 내 진도를 지우거나(reset) 모두 외움으로(pass) */
-export const staffProgress = (test: number, kind: "reset" | "pass") => rpc<null>(`vocab_staff_${kind}`, { p_test: test });
+/** 교직원만: 범위(cards)의 내 진도를 지우거나(reset) 모두 외움으로(pass) */
+export const staffProgress = async (test: number, kind: "reset" | "pass", cards: string[]) => isTrial(test) ? trialProgress(test, kind, cards) : rpc<null>(`vocab_staff_${kind}`, { p_test: test });
 /** 원장, 강사: 학생 한 명(없으면 반 전체, 031)의 그 시험 진도를 지운다(029). 별표, 끝낸 회차, 점수는 남는다 */
 export const resetProgress = (test: number, student?: string) =>
   student ? rpc<null>("vocab_reset", { p_test: test, p_student: student }) : rpc<null>("vocab_reset_class", { p_test: test });
@@ -152,6 +159,14 @@ export const useBooks = () => useQuery({
   queryKey: vocabKeys.books,
   queryFn: async () => must<Book[]>(await supabase.from("vocab_books").select("id,title,hidden,vocab_days(id,n,title)").eq("kind", "words").order("sort").order("n", { referencedTable: "vocab_days" })),
   staleTime: 5 * 60_000,
+});
+
+/** Day마다 그 Day가 범위인 반 단어시험(지난 90일부터) */
+export const useDayTests = () => useQuery({
+  queryKey: [...vocabKeys.upcoming, "days"],
+  queryFn: async () => (await fetchAll<{ test_id: number; day_id: number; word_tests: Pick<Tables<"word_tests">, "id" | "class_id" | "date"> }>((a, b) => supabase.from("word_test_days")
+    .select("test_id,day_id,word_tests!inner(id,class_id,date)").gte("word_tests.date", addDays(today(), -90)).order("test_id").order("day_id").range(a, b)))
+    .sort((a, b) => a.word_tests.date.localeCompare(b.word_tests.date)),
 });
 
 /** 반 단어시험별 범위 Day id */
