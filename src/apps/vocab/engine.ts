@@ -81,15 +81,21 @@ export function resultsOf(s: RunState, all: string[]): Result[] {
 // --- 문제 만들기 ---
 const norm = (t: string) => t.normalize("NFKC").replace(/[\u2019\u2018`]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
 
-/** 쓰기 정답 판정: 공백, 대소문자, 따옴표 모양만 무시. ~와 괄호 부분은 있어도 없어도 된다. a/b와 a[b]는 하나만 써도, "a/b"로 둘 다 써도 맞다. 오타는 오답 */
+/** 표제어의 자리 표시: ~와 ...는 빈자리, to-v는 to만 쓰면 된다(allow ... to-v = allow to) */
+const plain = (t: string) => t.normalize("NFKC").replace(/~|\.{2,}/g, " ").replace(/\bto[- ]v\b/gi, "to");
+/** 쓰기 정답 판정: 공백, 대소문자, 따옴표 모양만 무시. 자리 표시와 괄호 부분은 있어도 없어도 된다. a/b와 a[b]는 하나만 써도, "a/b"로 둘 다 써도 맞다. 오타는 오답 */
 export function typingOk(input: string, word: string) {
-  const a = norm(input.replace(/~/g, " "));
+  const a = norm(plain(input));
   if (!a) return false;
   const swap = /([^\s[\]]+)\[([^\]]+)\]/g; // draw on[upon]: draw on, draw upon
-  const forms = new Set([word.replace(swap, "$1"), word.replace(swap, "$2")].map((w) => w.replace(/~/g, " "))
+  const forms = new Set([word.replace(swap, "$1"), word.replace(swap, "$2")].map(plain)
     .flatMap((w) => [w, w.replace(/\([^)]*\)/g, " "), w.replace(/[()]/g, "")]).flatMap((w) => w.split("/")).map(norm));
-  const bare = (t: string) => norm(t).replace(/[\s~]/g, "");
+  const bare = (t: string) => norm(plain(t)).replace(/\s/g, "");
   const mine = a.split("/").map(norm);
+  // take ... for granted: 사이를 채워 써도 맞다(take it for granted)
+  const parts = plain(word.replace(/~|\([^)]*\)/g, " ").replace(/\.{3}/g, "|")).split("|").map(norm).filter(Boolean);
+  const gap = parts.length > 1 && a.startsWith(`${parts[0]} `) && a.endsWith(` ${parts[1]}`) ? a.slice(parts[0].length, -parts[1].length).trim() : "";
+  if (/^[a-z'-]+( [a-z'-]+){0,2}$/.test(gap)) return true;
   return bare(a) === bare(word) || (new Set(mine).size === mine.length && mine.every((x) => forms.has(x)));
 }
 

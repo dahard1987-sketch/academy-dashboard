@@ -697,6 +697,87 @@ export type Database = {
         }
         Relationships: []
       }
+      exam_answers: {
+        Row: {
+          paper_id: number
+          no: number
+          student_id: string
+          response: string | null
+          mark: string | null
+          points: number | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          paper_id: number
+          no: number
+          student_id: string
+          response?: string | null
+          mark?: string | null
+          points?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          paper_id?: number
+          no?: number
+          student_id?: string
+          response?: string | null
+          mark?: string | null
+          points?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      exam_items: {
+        Row: {
+          paper_id: number
+          no: number
+          kind: string
+          answer: string
+          points: number
+          topic: string | null
+        }
+        Insert: {
+          paper_id: number
+          no: number
+          kind: string
+          answer: string
+          points?: number
+          topic?: string | null
+        }
+        Update: {
+          paper_id?: number
+          no?: number
+          kind?: string
+          answer?: string
+          points?: number
+          topic?: string | null
+        }
+        Relationships: []
+      }
+      exam_papers: {
+        Row: {
+          id: number
+          assessment_id: number
+          subject: string
+          sort: number
+        }
+        Insert: {
+          id?: number
+          assessment_id: number
+          subject: string
+          sort?: number
+        }
+        Update: {
+          id?: number
+          assessment_id?: number
+          subject?: string
+          sort?: number
+        }
+        Relationships: []
+      }
       homework_records: {
         Row: {
           lesson_item_id: number

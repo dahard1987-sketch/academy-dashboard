@@ -1,10 +1,10 @@
 // 단어 음성(Google Cloud TTS Neural2, 미국 남녀와 영국 남녀 4가지. 화면은 있는 것 중 무작위로 재생). 키는 .local/google-tts.env에만 둔다(화면, 저장소, 채팅에 쓰지 않는다).
 //   GOOGLE_TTS_API_KEY, SUPABASE_SERVICE_ROLE_KEY (sb_secret_ 키)
-//   node scripts/vocab/tts.mjs gen <supabase url>     그 DB의 카드 중 파일 없는 것만 .local/vocab-audio/<읽는 내용 해시>-<목소리>.mp3로 만든다
+//   node scripts/vocab/tts.mjs gen <supabase url> [--count]  그 DB의 카드 중 파일 없는 것만 .local/vocab-audio/<읽는 내용 해시>-<목소리>.mp3로 만든다
 //   node scripts/vocab/tts.mjs upload <supabase url>  음성이 아직 연결되지 않은 카드의 파일을 vocab-audio 버킷에 올리고 vocab_cards.audio를 채운다
 //   node scripts/vocab/tts.mjs gen-ex | upload-ex <supabase url>  예문도 같은 방식으로(숨기지 않은 단어장만). 주소는 vocab_cards.examples[].audio. 예문을 고치면 그 예문의 audio는 사라지므로 다시 돌린다
 // 카드 번호는 DB마다 달라서 늘 올릴 DB의 목록을 읽는다. 같은 단어는 한 번만 만든다. 둘 다 멈추면 다시 돌려 이어서 한다.
-// 읽는 법이 둘 이상인 단어는 heteronyms.mjs, 그 밖에 pron.ipa가 있으면 미국 목소리만 그 발음을 쓴다. 표시용 ~와 괄호는 읽지 않는다.
+// 읽는 법이 둘 이상인 단어는 heteronyms.mjs, 그 밖에 pron.ipa가 있으면 미국 목소리만 그 발음을 쓴다. 표시용 ~와 괄호는 읽지 않고, to-v는 to, 가운데 ...는 쉼으로 읽는다.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { heteronym } from "./heteronyms.mjs";
@@ -16,12 +16,14 @@ const OUT = ".local/vocab-audio";
 const key = env.SUPABASE_SERVICE_ROLE_KEY;
 const auth = { apikey: key, authorization: `Bearer ${key}` };
 
-const spoken = (w) => w.replace(/\u2019/g, "'").replace(/~/g, " ").replace(/\([^)]*\)|\[[^\]]*\]/g, " ").replace(/\s*\/\s*/g, ", ").replace(/\s+/g, " ").trim();
+const spoken = (w) => w.replace(/\u2019/g, "'").replace(/\bto-v\b/g, "to").replace(/^\s*(\.{3}|~)|(\.{3}|~)\s*$/g, " ").replace(/\s*\.{3}\s*/g, ", ").replace(/~/g, " ").replace(/\([^)]*\)|\[[^\]]*\]/g, " ").replace(/\s*\/\s*/g, ", ").replace(/\s+/g, " ").trim();
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 const letters = (s) => s.replace(/\b[AB]\b/g, '<say-as interpret-as="characters">$&</say-as>');
 function ssml(card, voice) {
   const text = spoken(card.word), uk = voice.startsWith("uk");
   const ipa = heteronym(text, card.meaning)?.[uk ? 1 : 0] ?? (uk ? null : card.pron?.ipa?.replace(/[[\]/()]/g, ""));
+  // be used to-v(...하는 데 사용되다)의 used는 z 소리
+  if (/^be used to-v$/.test(card.word)) return `<speak>be <phoneme alphabet="ipa" ph="${uk ? "ˈjuːzd" : "ˈjuzd"}">used</phoneme> to</speak>`;
   return `<speak>${ipa ? `<phoneme alphabet="ipa" ph="${esc(ipa)}">${esc(text)}</phoneme>` : letters(esc(text))}</speak>`;
 }
 const fileOf = (card, voice) => `${OUT}/${createHash("sha256").update(ssml(card, voice)).digest("hex").slice(0, 16)}-${voice}.mp3`;
@@ -58,6 +60,10 @@ async function gen(url) {
   mkdirSync(OUT, { recursive: true });
   const list = await cards(url), jobs = new Map();
   for (const c of list) for (const v of Object.keys(VOICES)) if (!existsSync(fileOf(c, v))) jobs.set(fileOf(c, v), [c, v]);
+  const chars = [...jobs.values()].reduce((a, [c, v]) => a + ssml(c, v).length, 0);
+  console.log(`새 파일 ${jobs.size}, 글자 ${chars}`);
+  if (process.argv[4] === "--count") return;
+  if (chars > 300_000) throw new Error("단어 음성치고 너무 많아 멈춘다");
   await pool([...jobs], 4, async ([file, [c, v]]) => {
     await turn();
     const res = await request(`${c.word} ${v}`, "https://texttospeech.googleapis.com/v1/text:synthesize", {

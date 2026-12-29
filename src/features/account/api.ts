@@ -92,14 +92,14 @@ export async function removeStudent(id: string) {
 export const useRecordCounts = (id: string | null, on: boolean) => useQuery({
   queryKey: ["student", id, "counts"], enabled: on && !!id, staleTime: 0,
   queryFn: async () => {
-    const count = async (label: string, table: "attendance" | "homework_records" | "word_test_results" | "assessment_results" | "credit_events" | "counseling_notes" | "reading_logs" | "vocab_runs") => {
+    const count = async (label: string, table: "attendance" | "homework_records" | "word_test_results" | "assessment_results" | "exam_answers" | "credit_events" | "counseling_notes" | "reading_logs" | "vocab_runs") => {
       const { count: n, error } = await supabase.from(table).select("*", { count: "exact", head: true }).eq("student_id", id!);
       if (error) throw new Error(error.message);
       return [label, n ?? 0] as const;
     };
     const [who, ...counts] = await Promise.all([
       supabase.from("students").select("name_ko").eq("id", id!).single(),
-      count("출결", "attendance"), count("숙제", "homework_records"), count("단어시험", "word_test_results"), count("평가", "assessment_results"),
+      count("출결", "attendance"), count("숙제", "homework_records"), count("단어시험", "word_test_results"), count("평가", "assessment_results"), count("성취도 평가", "exam_answers"),
       count("크레딧", "credit_events"), count("상담", "counseling_notes"), count("독서", "reading_logs"), count("단어 학습", "vocab_runs"),
     ]);
     return { name: must<{ name_ko: string }>(who).name_ko, counts: counts.filter(([, n]) => n > 0) };

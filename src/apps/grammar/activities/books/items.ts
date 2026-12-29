@@ -2,7 +2,7 @@ import { rng, shuffle } from "../../rng";
 import type { TypeKey } from "./list";
 
 export type BookItem = {
-  id: string; level: number;
+  id: string; level: number; type: TypeKey;
   /** 빈칸 앞, 뒤 */
   before: string; after: string;
   /** 맞는 말(첫 번째가 대표), 틀린 말 */
@@ -23,17 +23,26 @@ function parse(line: string, id: string) {
   return { id, level: Number(level), before: tidy(text.slice(0, at)), after: tidy(text.slice(at + m[0].length)), right, wrong: m[2], ko, chunks: whole.replace(/[.?]$/, "").split(" / ") };
 }
 
-/** 단원 문장에서 난이도에 맞는 것을 뽑아 유형에 맞게 꾸민다. 섞기(0)는 쉬운 것부터 */
-export function bookItems(source: string, type: TypeKey, level: number, count: number, seed: number): BookItem[] {
+/**
+ * 같은 문장들을 steps 차례로 푼다(고르기 다음에 직접 쓰기). 단계마다 쉬운 문장부터, 순서는 다시 섞는다.
+ * count가 전체보다 적으면 난이도별로 고르게 문장을 줄인다
+ */
+export function bookItems(source: string, steps: readonly (readonly TypeKey[])[], count: number, seed: number): BookItem[] {
   const next = rng(seed);
-  const all = source.split("\n").map((l, i) => parse(l, String(i + 1)));
-  const pool = shuffle(all.filter((x) => !level || x.level === level), next).slice(0, count).sort((a, b) => a.level - b.level);
-  // OX는 맞는 문장과 틀린 문장이 반씩
-  const show = shuffle(pool.map((_, i) => i % 2 === 0), next);
-  return pool.map(({ chunks, ...x }, i) => {
-    let cards = shuffle(chunks, next);
-    if (type === "order" && cards.join() === chunks.join()) cards = [...cards.slice(1), cards[0]];
-    return { ...x, options: shuffle([x.right[0], x.wrong], next), shown: show[i] ? x.right[0] : x.wrong, cards };
+  const all = shuffle(source.split("\n").map((l, i) => parse(l, String(i + 1))), next);
+  const levels = [1, 2, 3].map((n) => all.filter((x) => x.level === n));
+  // 난이도를 한 문장씩 돌아가며 뽑는다
+  const pool = all.map((_, i) => levels.flatMap((l) => l.slice(i, i + 1))).flat().slice(0, Math.ceil(count / steps.length));
+  return steps.flatMap((types, k) => {
+    const mine = shuffle(pool, next).slice(0, Math.floor((count + steps.length - 1 - k) / steps.length)).sort((a, b) => a.level - b.level);
+    const kinds = shuffle(mine.map((_, i) => types[i % types.length]), next);
+    // OX는 맞는 문장과 틀린 문장이 반씩
+    const show = shuffle(kinds.filter((x) => x === "ox").map((_, i) => i % 2 === 0), next);
+    return mine.map(({ chunks, ...x }, i) => {
+      let cards = shuffle(chunks, next);
+      if (cards.join() === chunks.join()) cards = [...cards.slice(1), cards[0]];
+      return { ...x, id: `${x.id}-${k + 1}`, type: kinds[i], options: shuffle([x.right[0], x.wrong], next), shown: kinds[i] !== "ox" || show.pop() ? x.right[0] : x.wrong, cards };
+    });
   });
 }
 
@@ -43,7 +52,8 @@ export const same = (a: string, b: string) => a.trim().toLowerCase().replace(/\s
 /** 첫 글자 힌트: "to leave" -> "t_ l____" */
 export const hint = (s: string) => s.replace(/[A-Za-z']+/g, (w) => w[0] + "_".repeat(w.length - 1));
 
-export function gradeBook(type: TypeKey, x: BookItem, a: string): boolean {
+export function gradeBook(x: BookItem, a: string): boolean {
+  const { type } = x;
   if (type === "pick") return a === x.right[0];
   if (type === "ox") return a === (x.shown === x.right[0] ? "O" : "X");
   if (type === "order") return a === sentenceOf(x);

@@ -25,6 +25,7 @@
 | `src/entities/student` | 학생 링크, 미리보기, 학생별 기록 목록 | `/s?id=&tab=` (조립 `app/s/page.tsx`) |
 | `src/features/words` | 단어시험 표, 학생별 단어시험 | `/teacher/class?tab=words&test=`, `/s?tab=words` |
 | `src/features/attendance` | 반 출결 | `/teacher/class?tab=attendance&date=` |
+| `src/features/scores` | 성취도 평가 성적(036): 과목별 정답, 문항별 답 입력, 채점 `scoreOf`, 결과 | `/teacher/class?tab=scores&exam=` |
 | `src/features/credits` | 반 크레딧, 잔액 | `/teacher/class?tab=credits` |
 | `src/features/lessons` | 반 LP, 내신 대비 기간, 평가 | `/teacher/class?tab=lessons&lesson=` (숙제 확인 패널은 `LessonsTab.tsx`에서 조립) |
 | `src/features/onehour`, `src/features/reading` | 원아워 체크와 완료율, 독서 누적 권수 | `tab=homework`, `tab=homework&section=reading` |

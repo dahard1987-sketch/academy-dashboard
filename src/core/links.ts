@@ -3,7 +3,7 @@
 
 export type StudentTab = "overview" | "classes" | "attendance" | "homework" | "words" | "credits" | "reading" | "notes" | "apps";
 // 현재 반 화면(/teacher/class)의 탭 값. P2에서 /c로 옮길 때 함께 정리
-export type ClassTab = "students" | "attendance" | "lessons" | "extra" | "personal" | "homework" | "words" | "credits" | "notes";
+export type ClassTab = "students" | "attendance" | "lessons" | "extra" | "personal" | "homework" | "words" | "scores" | "credits" | "notes";
 
 const q = (path: string, params: Record<string, string | number | undefined>) => {
   const s = Object.entries(params)
@@ -16,7 +16,7 @@ const q = (path: string, params: Record<string, string | number | undefined>) =>
 export const to = {
   student: (id: string, tab?: StudentTab) => q("/s", { id, tab }),
   // P2 전까지 기존 반 화면을 가리킨다
-  class: (id: string, o: { term?: string; tab?: ClassTab; test?: number; lesson?: number; date?: string; section?: "reading" } = {}) => q("/teacher/class", { id, ...o }),
+  class: (id: string, o: { term?: string; tab?: ClassTab; test?: number; lesson?: number; exam?: number; date?: string; section?: "reading" } = {}) => q("/teacher/class", { id, ...o }),
   print: (classId: string, month: string, doc?: "tracker" | "ox") => q("/print/handout", { class: classId, month, doc }),
   schedule: (o: { teacher?: string; class?: string; room?: string } = {}) => q("/teacher/schedule", o),
   teacher: (id: string) => q("/t", { id }),

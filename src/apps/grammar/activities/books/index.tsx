@@ -6,7 +6,7 @@ import { Input, panelOpen } from "@ui";
 import { Choices, Rows } from "../../choice";
 import type { Activity } from "../../types";
 import { bookItems, gradeBook, hint, same, type BookItem } from "./items";
-import { BOOK_ACTIVITIES, type TypeKey } from "./list";
+import { BOOK_ACTIVITIES, BOOKS } from "./list";
 
 type Ask = { item: BookItem; answered?: string; onAnswer: (a: string) => void };
 const LINE = "text-balance text-center text-2xl font-semibold leading-relaxed tracking-tight text-foreground sm:text-3xl";
@@ -19,12 +19,12 @@ const Slot = ({ tone = "ask", sizes = [], children }: { tone?: "ask" | "bad" | "
   </span>
 );
 
-function Pick({ item, answered, onAnswer, ko }: Ask & { ko: boolean }) {
+function Pick({ item, answered, onAnswer }: Ask) {
   return (
     <div className="flex flex-col gap-10">
       <div className="flex flex-col gap-3">
         <p className={LINE}>{item.before}<Slot sizes={item.options} tone={!answered ? "ask" : answered === item.right[0] ? "good" : "bad"}>{answered}</Slot>{item.after}</p>
-        {ko && <Ko>{item.ko}</Ko>}
+        <Ko>{item.ko}</Ko>
       </div>
       <Choices options={item.options.map((o) => ({ value: o, label: o }))} answer={item.right[0]} answered={answered} onAnswer={onAnswer} />
     </div>
@@ -34,7 +34,10 @@ function Pick({ item, answered, onAnswer, ko }: Ask & { ko: boolean }) {
 function Ox({ item, answered, onAnswer }: Ask) {
   return (
     <div className="flex flex-col gap-10">
-      <p className={LINE}>{item.before}<Slot>{item.shown}</Slot>{item.after}</p>
+      <div className="flex flex-col gap-3">
+        <p className={LINE}>{item.before}<Slot>{item.shown}</Slot>{item.after}</p>
+        <Ko>{item.ko}</Ko>
+      </div>
       <Choices options={[{ value: "O", label: "O" }, { value: "X", label: "X" }]} answer={item.shown === item.right[0] ? "O" : "X"} answered={answered} onAnswer={onAnswer} />
     </div>
   );
@@ -48,7 +51,7 @@ const Submit = ({ disabled, onClick }: { disabled: boolean; onClick?: () => void
 /** 직접 쓰기. fix면 틀린 말을 보여 주고 고치게, 아니면 해석과 첫 글자 힌트 */
 function Write({ item, answered, onAnswer, fix }: Ask & { fix: boolean }) {
   const [v, setV] = useState("");
-  const ok = answered !== undefined && gradeBook("write", item, answered), blank = fix ? item.wrong : hint(item.right[0]);
+  const ok = answered !== undefined && gradeBook(item, answered), blank = fix ? item.wrong : hint(item.right[0]);
   return (
     <div className="flex flex-col gap-10">
       <div className="flex flex-col gap-3">
@@ -74,7 +77,7 @@ function Order({ item, answered, onAnswer }: Ask) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
-  const ok = done && gradeBook("order", item, answered);
+  const ok = done && gradeBook(item, answered);
   const card = "min-h-10 rounded-lg border-2 px-2.5 text-base font-semibold transition-colors sm:min-h-12 sm:px-3 sm:text-lg";
   return (
     <div className="flex flex-col gap-4 sm:gap-8">
@@ -100,13 +103,19 @@ const Answer = ({ item }: { item: BookItem }) => <>{item.before}<strong classNam
 export async function loadBook(key: string): Promise<Activity<BookItem, string> | null> {
   const meta = BOOK_ACTIVITIES.find((a) => a.key === key);
   if (!meta) return null;
-  const [book, unit, t, lv] = key.split("-"), type = t as TypeKey;
-  const source = (book === "sh" ? (await import("./shorts")).SHORTS : (await import("./rank")).RANK)[Number(unit)];
+  const [book, unit] = key.split("-"), steps = BOOKS.find((b) => b.key === book)!.steps;
+  const u = Number(unit);
+  const source = book === "sh"
+    ? u < 7 ? (await import("./shorts-1")).SHORTS_1[u] : (await import("./shorts-2")).SHORTS_2[u]
+    : u < 9 ? (await import("./rank-1")).RANK_1[u] : (await import("./rank-2")).RANK_2[u];
   return {
-    key, label: meta.label, contentVersion: 1, maxQuestions: meta.maxQuestions, defaults: meta.defaults,
-    prepare: (c, seed) => bookItems(source, type, Number(lv), c.questionCount, seed),
-    grade: (item, a) => gradeBook(type, item, a),
-    Question: (p) => type === "pick" ? <Pick {...p} ko={book === "rk"} /> : type === "ox" ? <Ox {...p} /> : type === "order" ? <Order {...p} /> : <Write {...p} fix={type === "fix"} />,
+    key, label: meta.label, contentVersion: 1, maxQuestions: meta.maxQuestions, defaults: meta.defaults, retry: true,
+    prepare: (c, seed) => bookItems(source, steps, c.questionCount, seed),
+    grade: (item, a) => gradeBook(item, a),
+    Question: (p) => {
+      const { type } = p.item;
+      return type === "pick" ? <Pick {...p} /> : type === "ox" ? <Ox {...p} /> : type === "order" ? <Order {...p} /> : <Write {...p} fix={type === "fix"} />;
+    },
     Explain: ({ item }) => <Rows rows={[["정답", <Answer key="a" item={item} />], ["해석", item.ko]]} />,
   };
 }

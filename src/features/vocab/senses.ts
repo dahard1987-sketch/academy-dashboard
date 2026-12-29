@@ -29,7 +29,7 @@ function item(raw: string): Item {
   const show = t.replace(/\s*\[[^\]]*\]/g, "").trim();
   // 자세[포즈]를 취하다 → 포즈를 취하다(비교에만)
   const alts = [...t.matchAll(/([가-힣A-Za-z]+)\[([^\]]+)\]/g)].map((m) => t.replace(m[0], m[2]).replace(/\s*\[[^\]]*\]/g, ""));
-  const bare = (s: string) => s.replace(/\([^)]*\)/g, " ").trim();
+  const bare = (s: string) => s.replace(/\(+[^()]*\)+/g, " ").trim();
   const keys = [...new Set([show, bare(show), ...alts, ...alts.map(bare)].map(key).filter(Boolean))];
   return { show, keys, body: key(bare(show)) };
 }

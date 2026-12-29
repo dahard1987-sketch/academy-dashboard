@@ -17,6 +17,7 @@ import { HomeworkTab } from "./HomeworkTab";
 import { WordsTab } from "./WordsTab";
 import { ExtraHomeworkTab } from "./ExtraHomeworkTab";
 import { StudentHomeworkTab } from "./StudentHomeworkTab";
+import { ScoresTab } from "./ScoresTab";
 import { CreditsTab } from "./CreditsTab";
 import { NotesTab } from "./NotesTab";
 
@@ -28,6 +29,7 @@ const TABS = [
   { value: "personal", label: "개별 숙제" },
   { value: "homework", label: "원아워 · 독서" },
   { value: "words", label: "단어시험" },
+  { value: "scores", label: "성적" },
   { value: "credits", label: "크레딧" },
   { value: "notes", label: "상담" },
 ] as const;
@@ -144,6 +146,7 @@ function ClassTab({ tab, cls, students, me }: { tab: Tab; cls: ClassRow; student
     case "personal": return <StudentHomeworkTab {...props} />;
     case "homework": return <HomeworkTab {...props} />;
     case "words": return <WordsTab {...props} />;
+    case "scores": return <ScoresTab {...props} />;
     case "credits": return <CreditsTab {...props} />;
     case "notes": return <NotesTab {...props} />;
     default: return <StudentsTab {...props} />;

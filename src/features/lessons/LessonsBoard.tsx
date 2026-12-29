@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import clsx from "clsx";
 import { Check, Plus } from "lucide-react";
-import { mdLabel, today } from "@core";
+import { mdLabel, to, today } from "@core";
 import { LoadError, SaveFailed, Skeleton, Badge, Button, Input } from "@ui";
 import { AddLessonPanel } from "./AddLessonPanel";
 import { AssessmentPanel } from "./AssessmentPanel";
@@ -44,11 +45,13 @@ export function LessonsBoard({ classId, students, lessons, count, onOpen, focus 
 
       {!assessments.data && assessments.isError ? <LoadError onRetry={() => void assessments.refetch()} /> : !!assessments.data?.length && (
         <div className="flex flex-wrap gap-2 px-4 py-4 sm:px-6">
-          {assessments.data.map((a) => (
-            <button key={a.id} onClick={() => setAsmt(a.id)} className="rounded-md border bg-surface-100 px-3 py-1.5 text-left text-xs hover:bg-surface-200">
-              <span className="text-foreground">{a.title}</span> <span className="tabular text-foreground-lighter">{mdLabel(a.date)}</span>
-            </button>
-          ))}
+          {assessments.data.map((a) => {
+            const look = "rounded-md border bg-surface-100 px-3 py-1.5 text-left text-xs hover:bg-surface-200";
+            const text = <><span className="text-foreground">{a.title}</span> <span className="tabular text-foreground-lighter">{mdLabel(a.date)}</span></>;
+            // 문항별로 채점하는 평가는 성적 탭에서 입력한다
+            return a.exam_papers?.length ? <Link key={a.id} href={to.class(classId, { tab: "scores", exam: a.id })} className={look}>{text}</Link>
+              : <button key={a.id} onClick={() => setAsmt(a.id)} className={look}>{text}</button>;
+          })}
         </div>
       )}
 

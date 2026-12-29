@@ -28,6 +28,8 @@ export type Activity<I extends { id: string } = { id: string }, A = string> = {
   Explain: ComponentType<{ item: I }>;
   /** 맞으면 해설 없이 이만큼(ms) 뒤 저절로 다음 문항. 없으면 늘 해설을 보이고 기다린다 */
   flow?: (item: I) => number;
+  /** 틀린 문항이 몇 문항 뒤에 다시 나오고, 모두 맞혀야 끝난다. 점수는 처음 답으로 매긴다 */
+  retry?: boolean;
 };
 
 export type AnyActivity = Activity<{ id: string }, string>;

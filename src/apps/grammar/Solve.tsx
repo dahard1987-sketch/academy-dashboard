@@ -8,7 +8,7 @@ import { minutesLabel, NO_PACE, perCard, usePace } from "@features/study";
 import { FocusButton } from "@apps/shell";
 import { NextUp } from "@features/todo";
 import { useActivity } from "./registry";
-import { Runner, Steps } from "./Runner";
+import { queueOf, Runner, Steps } from "./Runner";
 import type { AnyActivity, Config, Result } from "./types";
 
 type Saved = { id: string; seed: number; answers: string[]; ms?: number; result?: Result };
@@ -61,7 +61,7 @@ function Attempt({ A, config, store, assignment, student }: { A: AnyActivity; co
     </ResultCard>
   );
   return <Runner activity={A} items={items} answers={s.answers} spent={s.ms ?? 0} onSpend={(ms) => save({ ...s, ms })} onAnswer={(answers) => save({ ...s, answers })}
-    left={minutesLabel((items.length - s.answers.length) * perCard(`grammar:${A.key}`, pace, { ms: s.ms ?? 0, cards: s.ms ? s.answers.length : 0 }))}
+    left={minutesLabel((queueOf(A, items, s.answers).length - s.answers.length) * perCard(`grammar:${A.key}`, pace, { ms: s.ms ?? 0, cards: s.ms ? s.answers.length : 0 }))}
     onFinish={(r) => { save({ ...s, result: r }); void send(r); }} />;
 }
 

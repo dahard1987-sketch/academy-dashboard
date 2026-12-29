@@ -17,6 +17,10 @@ export const HETERONYMS = {
   "bow|고개": ["ˈbaʊ", "ˈbaʊ"], "compound|화합": ["ˈkɑmpaʊnd", "ˈkɒmpaʊnd"], "construct|건설": ["kənˈstɹʌkt", "kənˈstɹʌkt"],
   "content|만족": ["kənˈtɛnt", "kənˈtɛnt"], "contrast|대조[대비]하다": ["kənˈtɹæst", "kənˈtɹɑːst"], "convert|바꾸": ["kənˈvɝt", "kənˈvɜːt"],
   "coordinate|조직": ["koʊˈɔɹdɪneɪt", "kəʊˈɔːdɪneɪt"], "elaborate|정교": ["ɪˈlæbəɹət", "ɪˈlæbəɹət"], "export|수출하": ["ɪkˈspɔɹt", "ɪkˈspɔːt"],
+  "abstract|추상": ["ˈæbstɹækt", "ˈæbstɹækt"], "combine|섞다": ["kəmˈbaɪn", "kəmˈbaɪn"], "convert|전환": ["kənˈvɝt", "kənˈvɜːt"],
+  "coordinate|조정": ["koʊˈɔɹdɪneɪt", "kəʊˈɔːdɪneɪt"], "export|수출(품)": ["ˈɛkspɔɹt", "ˈɛkspɔːt"], "graduate|졸업생": ["ˈɡɹædʒuət", "ˈɡɹædʒʊət"],
+  "import|수입(품)": ["ˈɪmpɔɹt", "ˈɪmpɔːt"], "insert|넣다": ["ɪnˈsɝt", "ɪnˈsɜːt"], "moderate|보통": ["ˈmɑdəɹət", "ˈmɒdəɹət"],
+  "protest|항의,": ["ˈpɹoʊtɛst", "ˈpɹəʊtɛst"], "frequent|자주": ["ˈfɹikwənt", "ˈfɹiːkwənt"], "impact|영향": ["ˈɪmpækt", "ˈɪmpækt"], "recall|기억해": ["ɹɪˈkɔl", "ɹɪˈkɔːl"], "separate|각각": ["ˈsɛpɹət", "ˈsɛpɹət"],
   "protest|시위": ["ˈpɹoʊtɛst", "ˈpɹəʊtɛst"], "refund|환불": ["ˈɹifʌnd", "ˈɹiːfʌnd"], "reject|거절": ["ɹɪˈdʒɛkt", "ɹɪˈdʒɛkt"],
 };
 

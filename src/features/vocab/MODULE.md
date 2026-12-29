@@ -18,4 +18,5 @@
 - 가져오기: `node scripts/vocab/examples.mjs <data.json> "<교재 제목>"` → `.local/vocab-export/examples.sql`. Day와 Day 안 순서(sort)로 대응, 단어가 다르면 멈춤. 천일문은 단어시험지 data.json(1000).
 - 더블보카 Core(표제어 960, Day 40): `.local/doublevoca/book.json`과 새로 쓴 예문 `.local/doublevoca/ex`(형식은 해커스와 같음) → `scripts/vocab/book.mjs`. 카드 id가 고정이라 로컬과 원격이 같다.
 - 능률VOCA 고등 기본 2025개정(표제어 1200, Day 40, M1_L1_Inter): 출판사 어휘리스트 docx → `.local/neungyule/book.json`과 `ex` → `scripts/vocab/book.mjs`. 뜻은 원본 글자 그대로, 파생어는 related에 저장(학생 화면에는 안 나옴). 첫 뜻에 따라 발음이 갈리는 단어는 `heteronyms.mjs`의 "단어|첫 뜻".
+- 능률VOCA 중등 고난도(표제어 1200, Day 40, M1_L2_Inter): 어휘리스트 docx 2개 → `.local/nv-high/book.json`(품사별 줄을 한 카드로)과 `ex` → `scripts/vocab/book.mjs`. 숙어 표기(`to-v`, `...`)는 원본대로 두고 채점은 `typingOk`, 읽기는 `tts.mjs`가 맡는다. 음성은 단어만.
 - 해커스: 교재 예문은 쓰지 않는다(교재 PDF는 2차 활용 금지). 예문은 단어와 뜻만 보고 새로 쓴 것: `.local/vocab-export/hk-ex/*.txt`(Day|순서|영어{빈칸}|우리말{굵게}) → `node scripts/vocab/examples-text.mjs <폴더> <words.tsv> <교재 id>`. 우리말 굵은 부분이 시제와 형태 힌트. 번호는 `scripts/vocab/day-numbers.sql`(Day-순번, 01-03).

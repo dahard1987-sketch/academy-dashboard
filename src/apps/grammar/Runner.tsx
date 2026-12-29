@@ -9,6 +9,16 @@ import type { AnyActivity, Result } from "./types";
 
 /** 문항별 칸: 맞음, 틀림, 지금, 아직 */
 export function Steps({ marks, at }: { marks: (boolean | undefined)[]; at?: number }) {
+  // 문항이 많으면 칸 대신 한 줄로 채운다
+  if (marks.length > 30) {
+    const part = (v: boolean) => `${(marks.filter((m) => m === v).length / marks.length) * 100}%`;
+    return (
+      <div className="flex h-1.5 overflow-hidden rounded-full bg-surface-300">
+        <span className="bg-success transition-[width]" style={{ width: part(true) }} />
+        <span className="bg-destructive transition-[width]" style={{ width: part(false) }} />
+      </div>
+    );
+  }
   return (
     <div className="flex gap-1">
       {marks.map((m, i) => (
@@ -17,6 +27,14 @@ export function Steps({ marks, at }: { marks: (boolean | undefined)[]; at?: numb
       ))}
     </div>
   );
+}
+
+/** 실제로 푸는 순서. retry 활동은 틀린 문항을 다섯 문항 뒤에 다시 끼운다. 답만으로 정해져 새로고침해도 같다 */
+const AGAIN = 6;
+export function queueOf(A: AnyActivity, items: { id: string }[], answers: string[]) {
+  const q = [...items];
+  if (A.retry) answers.forEach((a, i) => { if (!A.grade(q[i], a)) q.splice(Math.min(i + AGAIN, q.length), 0, q[i]); });
+  return q;
 }
 
 /**
@@ -31,17 +49,22 @@ export function Runner({ activity, items, answers, spent, left, onAnswer, onSpen
 }) {
   const A = activity;
   // 답만 하고 다음으로 안 넘어간 문항이면 그 문항의 해설부터 다시 보인다
-  const [at, setAt] = useState(() => Math.min(answers.length, items.length - 1));
-  const item = items[at];
+  const queue = queueOf(A, items, answers);
+  const [at, setAt] = useState(() => Math.min(answers.length, queue.length - 1));
+  const item = queue[at];
   const answered = answers[at];
-  const clock = useClock(item.id);
-  const marks = items.map((x, i) => (answers[i] === undefined ? undefined : A.grade(x, answers[i])));
+  const clock = useClock(`${item.id}:${at}`);
+  const marks = queue.map((x, i) => (answers[i] === undefined ? undefined : A.grade(x, answers[i])));
+  /** 문항마다 처음 답과 마지막 답의 정오 */
+  const first = new Map<string, boolean>(), last = new Map<string, boolean>();
+  marks.forEach((m, i) => { if (m === undefined) return; const { id } = queue[i]; if (!first.has(id)) first.set(id, m); last.set(id, m); });
+  const done = [...last.values()].filter(Boolean).length;
 
   const answer = (a: string) => { if (answered === undefined) onAnswer([...answers, a]); };
   const next = () => {
     const ms = spent + clock();
-    if (at + 1 < items.length) { onSpend(ms); setAt(at + 1); return; }
-    const wrong = items.filter((x, i) => !A.grade(x, answers[i])).map((x) => x.id);
+    if (at + 1 < queue.length) { onSpend(ms); setAt(at + 1); return; }
+    const wrong = items.filter((x) => !first.get(x.id)).map((x) => x.id);
     onFinish({ score: items.length - wrong.length, maxScore: items.length, payload: { wrong, ms } });
   };
   const ok = marks[at];
@@ -62,13 +85,13 @@ export function Runner({ activity, items, answers, spent, left, onAnswer, onSpen
   return (
     <div className="mx-auto flex min-h-[calc(var(--screen,100dvh)-9rem)] w-full max-w-3xl flex-col gap-8 py-2">
       <div className="flex items-center gap-4">
-        <div className="flex-1"><Steps marks={marks} at={at} /></div>
+        <div className="flex-1"><Steps marks={A.retry ? items.map((x) => last.get(x.id)) : marks} at={at} /></div>
         {left && <span className="tabular text-sm font-semibold text-brand-600">{left}</span>}
-        <span className="tabular text-sm text-foreground-light">{at + 1}<span className="text-foreground-lighter">/{items.length}</span></span>
+        <span className="tabular text-sm text-foreground-light">{A.retry ? done : at + 1}<span className="text-foreground-lighter">/{items.length}</span></span>
         <FocusButton className="-ml-2 -mr-2" />
       </div>
       <div className="flex flex-1 flex-col justify-center gap-8">
-        <A.Question key={item.id} item={item} answered={answered} onAnswer={answer} />
+        <A.Question key={`${item.id}:${at}`} item={item} answered={answered} onAnswer={answer} />
         {/* 해설은 처음부터 안 보이게 자리를 잡아 둔다. 답이 나와도 문제가 밀리지 않는다 */}
         <div className={clsx("min-h-[9rem]", !shown && "invisible")} aria-hidden={!shown}>
           <div className={clsx("flex flex-col gap-4 rounded-xl border-l-4 bg-surface-100 p-5 sm:flex-row sm:items-end",

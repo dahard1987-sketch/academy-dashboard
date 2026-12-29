@@ -77,7 +77,7 @@ export function useExamPeriods(classId: string) {
 
 export const useAssessments = (classId: string) => useQuery({
   queryKey: keys.assessments(classId),
-  queryFn: async () => must<Assessment[]>(await supabase.from("assessments").select("*").eq("class_id", classId).order("date").order("id")),
+  queryFn: async () => must<(Assessment & { exam_papers?: { id: number }[] })[]>(await supabase.from("assessments").select("*,exam_papers(id)").eq("class_id", classId).order("date").order("id")),
 });
 
 /** 평가 하나의 만점과 점수 */
