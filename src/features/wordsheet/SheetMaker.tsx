@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { to } from "@core";
 import { Button, Chip, EmptyState, Field, Input, Select, buttonClass, LoadError } from "@ui";
 import { N_EX, N_WORDS, createEngine, newCode, sheetSize, type Sheet } from "./engine";
-import { pickVerbs } from "./irregular";
+import { NO_VERBS, pickVerbs } from "./irregular";
 import { renderSheets, dateLabel, dayRange } from "./render";
 import { useBookWords, useSaveSheet, useSheetContext, type SheetRow } from "./api";
 
@@ -66,7 +66,7 @@ export function SheetMaker({ testId }: { testId: number }) {
     if (!s) {
       const exam = { date: c.test.date, from, to: toDay, ...(only ? { only } : {}) };
       const code = newCode();
-      s = { ...engine.make(exam, code, pickVerbs(book, exam, code, { test: testId, book: book.id, retest: kind === "retest", sheets: c.past })), className: c.className, book: book.title };
+      s = { ...engine.make(exam, code, pickVerbs(c.test.verbs ? book : NO_VERBS, exam, code, { test: testId, book: book.id, retest: kind === "retest", sheets: c.past })), className: c.className, book: book.title };
       const n = sheetSize(s);
       if (!(s.words.length + s.examples.length)) { setErr("출제할 단어 없음"); return; }
       if (n < FULL) { setShort(n); setPending(s); return; }

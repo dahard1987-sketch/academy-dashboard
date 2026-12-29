@@ -34,6 +34,9 @@ const clash = (a: Verb, b: Verb) => {
   return x !== y && ([...b.p, ...b.pp].includes(x) || [...a.p, ...a.pp].includes(y) || x.endsWith(y) || y.endsWith(x));
 };
 
+/** 불규칙동사를 내지 않는 시험(word_tests.verbs = false) */
+export const NO_VERBS = { verbs_book_id: null, verbs_past: false };
+
 /** 전에 만든 시험지에서 필요한 것 */
 export type PastSheet = { test: number; date: string; book: number } & Pick<Sheet, "exam" | "irregular">;
 const daysOf = (e: Exam) => (e.only ?? Array.from({ length: e.to - e.from + 1 }, (_, i) => e.from + i)).join();

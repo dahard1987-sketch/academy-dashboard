@@ -9,7 +9,7 @@ export type VocabDay = Pick<Tables<"vocab_days">, "id" | "n" | "title" | "book_i
 export type CardState = Pick<Tables<"vocab_state">, "card_id" | "status" | "hard" | "level" | "debt">;
 export type Run = Tables<"vocab_runs">;
 /** 학습 세트 = 범위 Day가 붙은 단어시험 */
-export type VocabSet = Pick<Tables<"word_tests">, "id" | "class_id" | "date" | "range"> & { days: VocabDay[] };
+export type VocabSet = Pick<Tables<"word_tests">, "id" | "class_id" | "date" | "range" | "verbs"> & { days: VocabDay[] };
 export type Mode = "flash" | "choice" | "typing" | "example" | "listen" | "irregular";
 export type Dir = "en" | "ko";
 /** heard: 듣기 회차에서 소리를 듣고 풀었는지(못 들어요면 false, 단계가 덜 오른다) */
@@ -37,8 +37,8 @@ export const useMySets = (student: string) => useQuery({
   queryFn: async () => {
     const classes = must<{ class_id: string }[]>(await supabase.from("enrollments").select("class_id").eq("student_id", student)).map((e) => e.class_id);
     if (!classes.length) return [];
-    const tests = must<(Pick<Tables<"word_tests">, "id" | "class_id" | "date" | "range"> & { word_test_days: { vocab_days: VocabDay | null }[] })[]>(
-      await supabase.from("word_tests").select(`id,class_id,date,range,word_test_days!inner(vocab_days(${DAY}))`).in("class_id", classes).order("date"));
+    const tests = must<(Pick<Tables<"word_tests">, "id" | "class_id" | "date" | "range" | "verbs"> & { word_test_days: { vocab_days: VocabDay | null }[] })[]>(
+      await supabase.from("word_tests").select(`id,class_id,date,range,verbs,word_test_days!inner(vocab_days(${DAY}))`).in("class_id", classes).order("date"));
     const sets: VocabSet[] = tests.map(({ word_test_days, ...t }) => ({ ...t, days: daysOf(word_test_days) }));
     const dayIds = [...new Set(sets.flatMap((s) => s.days.map((d) => d.id)))];
     if (!dayIds.length) return [];
@@ -52,7 +52,7 @@ export const useMySets = (student: string) => useQuery({
       const inSet = new Set(mine.map((c) => c.id));
       const k = mine.filter((c) => known.has(c.id)).length;
       const steps = stepsOf(livePhases(phases.filter((p) => p.test_id === s.id), s.days),
-        { typing: typeable(mine).length, unknown: mine.length - k, examples: mine.filter((c) => c.ex != null).length, verbs: verbCount(verbRounds(s.days)) },
+        { typing: typeable(mine).length, unknown: mine.length - k, examples: mine.filter((c) => c.ex != null).length, verbs: verbCount(verbRounds(s.verbs ? s.days : [])) },
         (id, mode) => mode === "irregular" || inSet.has(id));
       return { ...s, total: mine.length, known: k, steps, some: mine.some((c) => seen.has(c.id)) || phases.some((p) => p.test_id === s.id) };
     });
@@ -72,8 +72,8 @@ async function fetchVerbs(days: VocabDay[]) {
 export const useSet = (test: number, student: string) => useQuery({
   queryKey: vocabKeys.set(test, student),
   queryFn: async () => {
-    const t = isTrial(test) ? await trialSet(test) : must<(Pick<Tables<"word_tests">, "id" | "class_id" | "date" | "range"> & { word_test_days: { vocab_days: VocabDay | null }[] }) | null>(
-      await supabase.from("word_tests").select(`id,class_id,date,range,word_test_days(vocab_days(${DAY}))`).eq("id", test).maybeSingle());
+    const t = isTrial(test) ? await trialSet(test) : must<(Pick<Tables<"word_tests">, "id" | "class_id" | "date" | "range" | "verbs"> & { word_test_days: { vocab_days: VocabDay | null }[] }) | null>(
+      await supabase.from("word_tests").select(`id,class_id,date,range,verbs,word_test_days(vocab_days(${DAY}))`).eq("id", test).maybeSingle());
     if (!t) return null;
     const { word_test_days, ...rest } = t;
     const days = daysOf(word_test_days);
@@ -81,7 +81,7 @@ export const useSet = (test: number, student: string) => useQuery({
     const cards = (await fetchAll<VocabCard>((a, b) => supabase.from("vocab_cards").select(CARD)
       .in("day_id", days.map((d) => d.id)).eq("active", true).order("id").range(a, b)))
       .sort((a, b) => order.get(a.day_id)! - order.get(b.day_id)! || a.sort - b.sort);
-    const verbs = await fetchVerbs(days);
+    const verbs = await fetchVerbs(rest.verbs ? days : []);
     if (isTrial(test)) { const x = trial(test); return { set: { ...rest, days } as VocabSet, cards, verbs, state: [...x.state.values()], stars: [...x.stars], phases: livePhases(x.phases, days), open: [...x.runs] }; }
     const ids = new Set([...cards, ...verbs.now, ...verbs.past].map((c) => c.id));
     const state = (await fetchAll<CardState>((a, b) => supabase.from("vocab_state").select("card_id,status,hard,level,debt").eq("student_id", student).order("card_id").range(a, b))).filter((s) => ids.has(s.card_id));
@@ -94,7 +94,7 @@ export const useSet = (test: number, student: string) => useQuery({
 
 async function trialSet(test: number) {
   const day = must<VocabDay | null>(await supabase.from("vocab_days").select(DAY).eq("id", -test).maybeSingle());
-  return day && { id: test, class_id: "", date: "", range: null, word_test_days: [{ vocab_days: day }] };
+  return day && { id: test, class_id: "", date: "", range: null, verbs: true, word_test_days: [{ vocab_days: day }] };
 }
 
 const rpc = async <T>(fn: string, args: Record<string, unknown>) => {

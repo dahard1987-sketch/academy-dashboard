@@ -1770,6 +1770,7 @@ export type Database = {
           range: string | null
           max_score: number | null
           pass_score: number | null
+          verbs: boolean
         }
         Insert: {
           id?: number
@@ -1778,6 +1779,7 @@ export type Database = {
           range?: string | null
           max_score?: number | null
           pass_score?: number | null
+          verbs?: boolean
         }
         Update: {
           id?: number
@@ -1786,6 +1788,7 @@ export type Database = {
           range?: string | null
           max_score?: number | null
           pass_score?: number | null
+          verbs?: boolean
         }
         Relationships: []
       }

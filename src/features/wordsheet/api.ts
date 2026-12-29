@@ -8,7 +8,7 @@ export type SheetRow = Pick<Tables<"word_test_sheets">, "id" | "code" | "kind" |
 export type Book = Pick<Tables<"vocab_books">, "id" | "title" | "verbs_book_id" | "verbs_past">;
 /** 시험지를 만들 때 필요한 것: 시험, 반, 그 시험의 Day, 교재(시험에 고른 Day의 교재, 없으면 시험일 기준 반의 단어장), 만든 시험지 */
 export type SheetContext = {
-  test: Pick<Tables<"word_tests">, "id" | "class_id" | "date" | "range">;
+  test: Pick<Tables<"word_tests">, "id" | "class_id" | "date" | "range" | "verbs">;
   className: string; books: Book[]; bookId: number | null;
   days: { n: number; book_id: number }[]; sheets: SheetRow[];
   /** 그 반이 그날까지 본 시험의 반 시험지(최근 것부터). 불규칙동사가 이미 나왔는지 본다 */
@@ -20,7 +20,7 @@ export const useSheetContext = (testId: number) => useQuery({
   queryKey: sheetKeys.ctx(testId),
   enabled: testId > 0,
   queryFn: async (): Promise<SheetContext | null> => {
-    const found = await supabase.from("word_tests").select("id,class_id,date,range").eq("id", testId).maybeSingle();
+    const found = await supabase.from("word_tests").select("id,class_id,date,range,verbs").eq("id", testId).maybeSingle();
     if (found.error) throw new Error(found.error.message);
     const test = found.data as SheetContext["test"] | null;
     if (!test) return null; // 지워졌거나 없는 시험
