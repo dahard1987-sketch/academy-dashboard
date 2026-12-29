@@ -12,7 +12,7 @@ import { Choice, Judged, Typing } from "./Quiz";
 import { ExampleQuiz } from "./ExampleQuiz";
 import { HearSwitch, hasAudio, ListenQuiz } from "./ListenQuiz";
 import { PathBar } from "./PathBar";
-import { usePrefs, useMuted } from "./prefs";
+import { useMuted } from "./prefs";
 import { onType } from "./sfx";
 import { FocusButton } from "@apps/shell";
 import { SoundMenu } from "./SoundMenu";
@@ -33,9 +33,8 @@ export function Study({ run, cards, levels, user, pace, steps, onDone, onExit, o
   const quiet = useMuted();
   // 연속 정답(낱말카드 빼고). 이 화면에만, 저장하지 않는다
   const [streak, setStreak] = useState(0);
-  const { front } = usePrefs();
   const mode = run.mode as Mode;
-  const dir = mode === "flash" ? front : mode === "choice" ? (run.dir as "en" | "ko") : "ko";
+  const dir = mode === "choice" ? (run.dir as "en" | "ko") : "ko";
   const total = run.cards.length;
   const done = state.known.length;
   const card = byId.get(state.queue[0]);
@@ -118,7 +117,7 @@ export function Study({ run, cards, levels, user, pace, steps, onDone, onExit, o
       <Judged value={judged}>
       {/* 쓰는 문제는 손으로 누르는 기기에서 위로 붙인다: 자판이 열리고 닫혀도 카드가 제자리 */}
       <div onInput={onType} className={clsx("flex flex-1 flex-col justify-center", mode !== "flash" && mode !== "choice" && "[@media(pointer:coarse)]:justify-start")}>
-        {mode === "flash" && <Flash card={card} next={byId.get(state.queue[1])} turn={state.answered} dir={dir} onSort={(k) => { record(flashSort(timed(card.id), card.id, k)); show(); }}
+        {mode === "flash" && <Flash card={card} next={byId.get(state.queue[1])} turn={state.answered} onSort={(k) => { record(flashSort(timed(card.id), card.id, k)); show(); }}
           onMix={(on) => { record(arrange(latest(), on, cards.map((c) => c.id))); show(); }} />}
         {mode === "choice" && <Choice key={turn} card={card} pool={cards} dir={dir} onAnswer={next} brief={brief} />}
         {mode === "typing" && <Typing key={turn} card={card} dir={dir} onAnswer={next} brief={brief} />}

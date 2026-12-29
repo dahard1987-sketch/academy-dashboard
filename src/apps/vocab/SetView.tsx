@@ -26,7 +26,7 @@ export function SetView({ set, cards, verbs, state, stars, open, steps, pace, bu
   onStaff?: (kind: "reset" | "pass") => void; onStep: () => void;
   onStart: (mode: Mode, dir: Dir, ids: string[]) => void; onResume: (r: Run) => void;
 }) {
-  const { front } = usePrefs();
+  const { face } = usePrefs();
   const [scope, setScope] = useState<Scope>("all");
   const [opts, setOpts] = useState(false);
   const [starred, setStarred] = useState(() => new Set(stars));
@@ -50,7 +50,7 @@ export function SetView({ set, cards, verbs, state, stars, open, steps, pace, bu
     const r = open.find((x) => x.mode === mode);
     if (r) return onResume(r);
     const use = mode === "irregular" ? verbIds : mode === "example" ? ids.filter((id) => examplesOf(byId.get(id)!).length) : mode === "listen" ? ids.filter((id) => hasAudio(byId.get(id)!)) : ids;
-    if (use.length) onStart(mode, mode === "flash" ? "en" : mode === "choice" ? front : "ko", use);
+    if (use.length) onStart(mode, mode === "flash" ? "en" : mode === "choice" ? (face === "ko" ? "ko" : "en") : "ko", use);
   };
   const modes = MODES.filter((m) => (m === "example" ? cards.some((c) => examplesOf(c).length) : m === "listen" ? cards.some(hasAudio) : true));
   const tool = "inline-flex h-9 items-center gap-1.5 rounded-lg border border-default bg-surface-100 px-3 text-foreground-light hover:text-foreground";

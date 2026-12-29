@@ -1,12 +1,22 @@
 import { useSyncExternalStore } from "react";
-import { loadPrefs, savePrefs } from "@features/vocab";
+import { loadPrefs, savePrefs, type Dir } from "@features/vocab";
 
-/** 내 학습 설정(계정별): 카드 앞면(처음에는 영어), 단어 섞기, 자동 발음(카드를 넘기고 뒤집을 때, 맞혔을 때), 채점음, 자판 소리(처음에는 갈축). 나머지는 기본 켬 */
+/** 내 학습 설정(계정별): 카드 앞면(한국어, 섞기, 영어. 처음에는 섞기), 단어 섞기, 자동 발음(카드를 넘기고 뒤집을 때, 맞혔을 때), 채점음, 자판 소리(처음에는 갈축). 나머지는 기본 켬 */
 /** 자판 소리: public/keys의 녹음(kbsim, MIT) */
 export const KEYS = { red: "적축", brown: "갈축", blue: "청축", black: "흑축", topre: "무접점", off: "끔" };
 export type KeySound = keyof typeof KEYS;
-type Prefs = { shuffle: boolean; sound: boolean; fx: boolean; front: "en" | "ko"; keys: KeySound };
-const ON: Prefs = { shuffle: true, sound: true, fx: true, front: "en", keys: "brown" };
+export type Face = Dir | "mix";
+type Prefs = { shuffle: boolean; sound: boolean; fx: boolean; face: Face; keys: KeySound };
+const ON: Prefs = { shuffle: true, sound: true, fx: true, face: "mix", keys: "brown" };
+const SALT = Math.random();
+/** 이 차례에 이 카드의 앞면. 섞기면 카드와 차례마다 무작위인데, 뒤에 비치는 카드와 넘어온 카드가 같도록 값은 정해져 있다 */
+export function faceOf(face: Face, id: string, turn: number): Dir {
+  if (face !== "mix") return face;
+  let h = Math.floor(SALT * 2 ** 32) ^ Math.imul(turn + 1, 0x9e3779b1);
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193);
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+  return (h ^ (h >>> 13)) & 1 ? "ko" : "en";
+}
 /** 계정에 저장하고(`user_prefs`) 이 기기에도 계정마다 따로 둔다: 바로 쓰고, 끊겼을 때도 쓰게. dirty: 아직 서버에 못 보낸 변경 */
 type Kept = { prefs: Partial<Prefs>; dirty?: boolean };
 const OLD = "vocab-prefs", keyOf = (user: string) => `vocab-prefs:${user}`;
@@ -18,9 +28,10 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 const subs = new Set<() => void>();
 export const prefs = () => now;
 
-function put(p: Partial<Prefs>) {
-  const next = { ...ON, ...p };
-  now = { ...next, front: next.front === "ko" ? "ko" : "en", keys: next.keys in KEYS ? next.keys : ON.keys };
+/** front: 앞면이 둘뿐이던 때의 설정. 영어는 기본값이었으므로 직접 고른 한국어만 잇는다 */
+function put({ front, ...p }: Partial<Prefs> & { front?: string }) {
+  const next = { ...ON, ...p }, face = p.face ?? (front === "ko" ? "ko" : ON.face);
+  now = { ...next, face: face === "ko" || face === "en" ? face : "mix", keys: next.keys in KEYS ? next.keys : ON.keys };
   if (user) try { localStorage.setItem(keyOf(user), JSON.stringify({ prefs: now, dirty } satisfies Kept)); } catch { /* 이번 화면에서만 */ }
   subs.forEach((f) => f());
 }

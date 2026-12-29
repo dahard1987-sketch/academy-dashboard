@@ -10,7 +10,7 @@ import "./motion.css";
 /** 왼쪽으로 던짐 -1, 오른쪽으로 던짐 1 */
 export type Side = -1 | 1;
 export type DeckHandle = { toss: (side: Side) => void };
-type Ghost = { id: number; card: VocabCard; flipped: boolean; side: Side; x: number; width: number };
+type Ghost = { id: number; card: VocabCard; dir: Dir; flipped: boolean; side: Side; x: number; width: number };
 
 const FAR = 0.25;       // 폭의 이만큼 끌면 넘어간다
 const FLICK = 0.5;      // 놓기 직전 속도(px/ms). 짧게 튕겨도 넘어간다
@@ -26,8 +26,10 @@ const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matche
  * 카드 더미(낱말카드, 미리보기 공용). 누르거나 Space로 뒤집고, 끌거나 튕기거나 화살표로 던진다. 뒤 카드가 끄는 만큼 올라온다.
  * turn이 바뀌면 새 카드. 던지면 onToss는 바로 한 번 부르고, 날아가는 카드는 잔상으로만 그린다.
  */
-export function Deck({ ref, card, turn, dir, peek, onToss, onFlip, right, stamps, tools, className }: {
-  ref?: Ref<DeckHandle>; card: VocabCard; turn: number; dir: Dir;
+export function Deck({ ref, card, turn, dirOf, peek, onToss, onFlip, right, stamps, tools, className }: {
+  ref?: Ref<DeckHandle>; card: VocabCard; turn: number;
+  /** 그 차례에 그 카드의 앞면 */
+  dirOf: (card: VocabCard, turn: number) => Dir;
   /** 그쪽으로 던지면 나올 카드 */
   peek: (side: Side) => VocabCard | undefined;
   onToss: (side: Side) => void;
@@ -49,7 +51,7 @@ export function Deck({ ref, card, turn, dir, peek, onToss, onFlip, right, stamps
   const moved = useRef(false);
   const held = useRef(false); // dragging과 같은 값. 다시 그리기 전에 손을 떼도 맞게
   const tossed = useRef<number | null>(null);
-  const flipped = flippedAt === turn;
+  const flipped = flippedAt === turn, dir = dirOf(card, turn);
   const width = () => box.current?.offsetWidth ?? 400;
   const near = (x: number) => Math.min(1, Math.abs(x) / (width() * FAR));
 
@@ -58,7 +60,7 @@ export function Deck({ ref, card, turn, dir, peek, onToss, onFlip, right, stamps
   const toss = (side: Side) => {
     if (tossed.current === turn) return;
     tossed.current = turn;
-    if (!still()) setGhosts((g) => [...g, { id: turn, card, flipped, side, x: dx, width: width() }]);
+    if (!still()) setGhosts((g) => [...g, { id: turn, card, dir, flipped, side, x: dx, width: width() }]);
     setFrom(near(dx));
     drop();
     onToss(side);
@@ -143,7 +145,7 @@ export function Deck({ ref, card, turn, dir, peek, onToss, onFlip, right, stamps
           <div aria-hidden className={clsx("pointer-events-none absolute inset-0 origin-bottom", !dragging && "transition-transform duration-200 ease-out motion-reduce:transition-none")}
             style={{ transform: `translateY(${10 * (1 - p)}px) scale(${0.95 + 0.05 * p})` }}>
             {/* 글자는 카드를 꽤 치운 뒤에만: 뒤집는 중간이나 옅어진 카드 너머로 다음 단어가 겹쳐 보이지 않게 */}
-            <Face card={under} lang={dir} hidden tools={tools} dim={dragging ? 1 - Math.min(1, Math.max(0, Math.abs(dx) / width() - 0.35) / 0.3) : 1} />
+            <Face card={under} lang={dirOf(under, turn + 1)} hidden tools={tools} dim={dragging ? 1 - Math.min(1, Math.max(0, Math.abs(dx) / width() - 0.35) / 0.3) : 1} />
           </div>
         )}
         <div key={turn} className={clsx("absolute inset-0 origin-bottom", turn > 0 && "vocab-rise")} style={{ "--y0": `${10 * (1 - from)}px`, "--s0": 0.95 + 0.05 * from } as CSSProperties}>
@@ -161,7 +163,7 @@ export function Deck({ ref, card, turn, dir, peek, onToss, onFlip, right, stamps
           <div key={g.id} inert className="vocab-toss pointer-events-none absolute inset-0"
             onAnimationEnd={() => setGhosts((all) => all.filter((x) => x.id !== g.id))}
             style={{ "--x0": `${g.x}px`, "--r0": `${tilt(g.x)}deg`, "--x1": `${g.side * g.width * 1.1}px`, "--r1": `${g.side * 6}deg`, "--o0": faint(g.x, g.width) } as CSSProperties}>
-            <Flip card={g.card} dir={dir} flipped={g.flipped} tools={tools} dim={stamps ? 1 : 0} />
+            <Flip card={g.card} dir={g.dir} flipped={g.flipped} tools={tools} dim={stamps ? 1 : 0} />
             {stamps && <Stamp side={g.side} show={1} />}
           </div>
         ))}

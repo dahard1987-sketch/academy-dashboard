@@ -6,7 +6,7 @@ import type { VocabCard } from "@features/vocab";
 import { CardTools } from "./CardTools";
 import { Deck, type DeckHandle } from "./Deck";
 import { shuffle } from "./engine";
-import { muted, prefs, usePrefs } from "./prefs";
+import { faceOf, muted, prefs, usePrefs } from "./prefs";
 import { Speak } from "./Speak";
 import { announce, cue, hush, say } from "./speech";
 
@@ -16,7 +16,7 @@ const deal = (cards: VocabCard[]) => (prefs().shuffle ? shuffle(cards) : cards);
 export function Preview({ cards, starred, onStar }: {
   cards: VocabCard[]; starred: Set<string>; onStar: (id: string) => void;
 }) {
-  const { front, sound } = usePrefs();
+  const { face, sound } = usePrefs();
   const [order, setOrder] = useState(() => deal(cards));
   const [{ i, turn }, setAt] = useState({ i: 0, turn: 0 });
   const deck = useRef<DeckHandle>(null);
@@ -24,6 +24,7 @@ export function Preview({ cards, starred, onStar }: {
   const restart = () => { setOrder(deal(cards)); setAt((a) => ({ i: 0, turn: a.turn + 1 })); };
   const seen = useRef(key);
   useEffect(() => { if (seen.current !== key) { seen.current = key; restart(); } }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dirOf = (x: VocabCard, t: number) => faceOf(face, x.id, t);
   const at = (d: number) => (i + d + order.length) % order.length;
   const c = order[i], next = order[at(1)];
   useEffect(() => { cue(c); cue(next); }, [c, next]);
@@ -33,10 +34,10 @@ export function Preview({ cards, starred, onStar }: {
   return (
     <div className="flex flex-col gap-4">
       <CardTools onMix={restart} onFront={() => setAt((a) => ({ ...a, turn: a.turn + 1 }))} />
-      <Deck ref={deck} card={c} turn={turn} dir={front} right={-1} className="h-64 sm:h-72"
+      <Deck ref={deck} card={c} turn={turn} dirOf={dirOf} right={-1} className="h-64 sm:h-72"
         peek={(side) => (order.length > 1 ? order[at(side < 0 ? 1 : -1)] : undefined)}
         onFlip={() => { if (sound && !muted()) void say(c); }}
-        onToss={(side) => { const j = at(side < 0 ? 1 : -1); hush(); announce(order[j]); setAt({ i: j, turn: turn + 1 }); }}
+        onToss={(side) => { const j = at(side < 0 ? 1 : -1); hush(); announce(order[j], dirOf(order[j], turn + 1)); setAt({ i: j, turn: turn + 1 }); }}
         tools={(x) => (
           <div className="absolute right-3 top-3 flex items-center">
             <Speak card={x} />
