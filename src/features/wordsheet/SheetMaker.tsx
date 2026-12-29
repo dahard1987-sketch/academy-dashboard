@@ -66,7 +66,7 @@ export function SheetMaker({ testId }: { testId: number }) {
     if (!s) {
       const exam = { date: c.test.date, from, to: toDay, ...(only ? { only } : {}) };
       const code = newCode();
-      s = { ...engine.make(exam, code, pickVerbs(book.title, exam, code, { test: testId, book: book.id, retest: kind === "retest", sheets: c.past })), className: c.className, book: book.title };
+      s = { ...engine.make(exam, code, pickVerbs(book, exam, code, { test: testId, book: book.id, retest: kind === "retest", sheets: c.past })), className: c.className, book: book.title };
       const n = sheetSize(s);
       if (!(s.words.length + s.examples.length)) { setErr("출제할 단어 없음"); return; }
       if (n < FULL) { setShort(n); setPending(s); return; }

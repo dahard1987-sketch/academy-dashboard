@@ -5,7 +5,7 @@ import type { Seg, Sheet, Word } from "./engine";
 import type { PastSheet } from "./irregular";
 
 export type SheetRow = Pick<Tables<"word_test_sheets">, "id" | "code" | "kind" | "book_id" | "day_from" | "day_to" | "created_at"> & { sheet: Sheet };
-export type Book = Pick<Tables<"vocab_books">, "id" | "title">;
+export type Book = Pick<Tables<"vocab_books">, "id" | "title" | "verbs_book_id" | "verbs_past">;
 /** 시험지를 만들 때 필요한 것: 시험, 반, 그 시험의 Day, 교재(시험에 고른 Day의 교재, 없으면 시험일 기준 반의 단어장), 만든 시험지 */
 export type SheetContext = {
   test: Pick<Tables<"word_tests">, "id" | "class_id" | "date" | "range">;
@@ -26,7 +26,7 @@ export const useSheetContext = (testId: number) => useQuery({
     if (!test) return null; // 지워졌거나 없는 시험
     const [cls, books, uses, days, sheets, past] = await Promise.all([
       supabase.from("classes").select("name").eq("id", test.class_id).single(),
-      supabase.from("vocab_books").select("id,title").eq("kind", "words").order("sort"),
+      supabase.from("vocab_books").select("id,title,verbs_book_id,verbs_past").eq("kind", "words").order("sort"),
       supabase.from("textbook_uses").select("vocab_book_id,start_date,end_date").eq("class_id", test.class_id).is("student_id", null)
         .not("vocab_book_id", "is", null).lte("start_date", test.date).order("start_date", { ascending: false }),
       supabase.from("word_test_days").select("vocab_days(n,book_id)").eq("test_id", testId),

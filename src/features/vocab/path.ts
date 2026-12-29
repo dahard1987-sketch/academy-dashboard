@@ -36,8 +36,12 @@ export function stepsOf(rows: Phase[], n: { /** 쓰기로 낼 수 있는 카드(
 }
 export const nextStep = (steps: Step[]) => steps.find((s) => s.left > 0);
 
-/** 불규칙동사 회차: Day 2k-1과 2k가 k회. 범위에 그 교재의 Day가 없으면 0 */
-export const verbRound = (days: { n: number; vocab_books: { verbs_book_id: number | null } | null }[]) =>
-  Math.max(0, ...days.filter((d) => d.vocab_books?.verbs_book_id).map((d) => Math.ceil(d.n / 2)));
+type VerbDay = { n: number; vocab_books: { verbs_book_id: number | null; verbs_past: boolean } | null };
+/** 불규칙동사 회차: Day 2k-1과 2k가 k회. now는 이번 회, past는 앞 회도 섞는 교재인지. 범위에 그 교재의 Day가 없으면 now가 비어 있다 */
+export function verbRounds(days: VerbDay[]) {
+  const mine = days.filter((d) => d.vocab_books?.verbs_book_id), past = mine.some((d) => d.vocab_books!.verbs_past);
+  const all = [...new Set(mine.map((d) => Math.ceil(d.n / 2)))].sort((a, b) => a - b);
+  return { now: past ? all.slice(-1) : all, past: past && (all[all.length - 1] ?? 0) > 1 };
+}
 export const VERBS_PER_ROUND = 7;
-export const verbCount = (round: number) => (round ? VERBS_PER_ROUND + (round > 1 ? TAKE.verbsPast : 0) : 0);
+export const verbCount = (r: ReturnType<typeof verbRounds>) => r.now.length * VERBS_PER_ROUND + (r.past ? TAKE.verbsPast : 0);

@@ -2,9 +2,7 @@
 // 번호 V001에서 V140은 이 순서다. 배포용 표와 같으므로 순서를 바꾸지 않는다. 괄호는 원형이 같은 동사를 가르는 뜻.
 import { makeRng, shuffle, type Exam, type Sheet, type Verb } from "./engine";
 
-/** 불규칙동사를 섞는 교재 */
-const BOOKS = new Set(["더블보카 Core"]);
-/** 시험지마다 7문항: 이번 회에서 4, 앞 회 전체에서 아무거나 1, 앞 회에서 그 반 시험에 아직 안 나온 것 2(누적). 1회는 모두 이번 회 */
+/** 누적 교재(verbs_past)는 시험지마다 7문항: 이번 회에서 4, 앞 회 전체에서 아무거나 1, 앞 회에서 그 반 시험에 아직 안 나온 것 2(누적). 1회는 모두 이번 회. 누적이 아니면 이번 회 7개 그대로 */
 const N = 7, N_NOW = 4, N_ANY = 1;
 const SETS = [
   "be|was/were|been; have|had|had; do|did|done; put|put|put; go|went|gone; come|came|come; get|got|gotten/got",
@@ -44,8 +42,8 @@ const daysOf = (e: Exam) => (e.only ?? Array.from({ length: e.to - e.from + 1 },
  * 그 교재, 그 Day 범위의 불규칙 문항. 섞지 않는 교재면 빈 목록.
  * sheets는 그 반의 반 시험지(최근 것부터, 재시험지 빼고). 재시험은 같은 시험, 같은 Day의 반 시험지에 나온 동사를 다시 낸다.
  */
-export function pickVerbs(title: string, exam: Exam, code: string, o: { test: number; book: number; retest: boolean; sheets: PastSheet[] }): Verb[] {
-  if (!BOOKS.has(title)) return [];
+export function pickVerbs(rule: { verbs_book_id: number | null; verbs_past: boolean }, exam: Exam, code: string, o: { test: number; book: number; retest: boolean; sheets: PastSheet[] }): Verb[] {
+  if (!rule.verbs_book_id) return [];
   const mine = o.sheets.filter((s) => s.book === o.book);
   if (o.retest) {
     const again = mine.find((s) => s.test === o.test && daysOf(s.exam) === daysOf(exam))?.irregular;
@@ -59,6 +57,7 @@ export function pickVerbs(title: string, exam: Exam, code: string, o: { test: nu
   const isNow = SETS.map((_, i) => inExam(i * 2 + 1) || inExam(i * 2 + 2));
   const rng = makeRng(`${code}/irregular`);
   const now = shuffle(SETS.filter((_, i) => isNow[i]).flat(), rng);
+  if (!rule.verbs_past) return now.slice(0, N);
   const past = shuffle(SETS.slice(0, isNow.indexOf(true)).flat(), rng);
   const out: Verb[] = [];
   const take = (from: Verb[], upTo: number) => { for (const v of from) if (out.length < upTo && !out.includes(v) && !out.some((o) => clash(o, v))) out.push(v); };

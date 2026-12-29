@@ -1467,6 +1467,7 @@ export type Database = {
           sort: number
           kind: string
           verbs_book_id: number | null
+          verbs_past: boolean
         }
         Insert: {
           id?: number
@@ -1475,6 +1476,7 @@ export type Database = {
           sort?: number
           kind?: string
           verbs_book_id?: number | null
+          verbs_past?: boolean
         }
         Update: {
           id?: number
@@ -1483,6 +1485,7 @@ export type Database = {
           sort?: number
           kind?: string
           verbs_book_id?: number | null
+          verbs_past?: boolean
         }
         Relationships: []
       }

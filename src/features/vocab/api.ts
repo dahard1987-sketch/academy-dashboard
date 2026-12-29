@@ -1,11 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { livePhases, stepsOf, verbCount, verbRound, type Phase } from "./path";
+import { livePhases, stepsOf, verbCount, verbRounds, type Phase } from "./path";
 import { typeable } from "./senses";
 import { isTrial, trial, trialFinish, trialPhase, trialProgress, trialSave, trialStart } from "./trial";
 import { today, addDays, changed, fetchAll, must, queryClient, supabase, type Tables } from "@core";
 
 export type VocabCard = Pick<Tables<"vocab_cards">, "id" | "day_id" | "word" | "meaning" | "audio" | "sort" | "examples" | "related">;
-export type VocabDay = Pick<Tables<"vocab_days">, "id" | "n" | "title" | "book_id"> & { vocab_books: { title: string; verbs_book_id: number | null } | null };
+export type VocabDay = Pick<Tables<"vocab_days">, "id" | "n" | "title" | "book_id"> & { vocab_books: { title: string; verbs_book_id: number | null; verbs_past: boolean } | null };
 export type CardState = Pick<Tables<"vocab_state">, "card_id" | "status" | "hard" | "level" | "debt">;
 export type Run = Tables<"vocab_runs">;
 /** 학습 세트 = 범위 Day가 붙은 단어시험 */
@@ -26,7 +26,7 @@ export const vocabKeys = {
   progress: (classId: string) => ["vocab", "progress", classId] as const,
 };
 
-const DAY = "id,n,title,book_id,vocab_books(title,verbs_book_id)";
+const DAY = "id,n,title,book_id,vocab_books(title,verbs_book_id,verbs_past)";
 const PHASE = "test_id,mode,dir,targets,solved,days";
 const daysOf = (rows: { vocab_days: VocabDay | null }[]) =>
   rows.map((r) => r.vocab_days).filter((d): d is VocabDay => !!d).sort((a, b) => a.book_id - b.book_id || a.n - b.n);
@@ -52,7 +52,7 @@ export const useMySets = (student: string) => useQuery({
       const inSet = new Set(mine.map((c) => c.id));
       const k = mine.filter((c) => known.has(c.id)).length;
       const steps = stepsOf(livePhases(phases.filter((p) => p.test_id === s.id), s.days),
-        { typing: typeable(mine).length, unknown: mine.length - k, examples: mine.filter((c) => c.ex != null).length, verbs: verbCount(verbRound(s.days)) },
+        { typing: typeable(mine).length, unknown: mine.length - k, examples: mine.filter((c) => c.ex != null).length, verbs: verbCount(verbRounds(s.days)) },
         (id, mode) => mode === "irregular" || inSet.has(id));
       return { ...s, total: mine.length, known: k, steps, some: mine.some((c) => seen.has(c.id)) || phases.some((p) => p.test_id === s.id) };
     });
@@ -62,10 +62,10 @@ export const useMySets = (student: string) => useQuery({
 const CARD = "id,day_id,word,meaning,audio,sort,examples,related";
 /** 그 범위에서 볼 불규칙동사: 이번 회(now)와 앞 회(past) */
 async function fetchVerbs(days: VocabDay[]) {
-  const round = verbRound(days), book = days.find((d) => d.vocab_books?.verbs_book_id)?.vocab_books?.verbs_book_id;
-  if (!round || !book) return { now: [], past: [] };
-  const rows = must<{ id: number; n: number; vocab_cards: VocabCard[] }[]>(await supabase.from("vocab_days").select(`id,n,vocab_cards(${CARD})`).eq("book_id", book).lte("n", round));
-  return { now: rows.filter((r) => r.n === round).flatMap((r) => r.vocab_cards), past: rows.filter((r) => r.n < round).flatMap((r) => r.vocab_cards) };
+  const { now, past } = verbRounds(days), book = days.find((d) => d.vocab_books?.verbs_book_id)?.vocab_books?.verbs_book_id;
+  if (!now.length || !book) return { now: [], past: [] };
+  const rows = must<{ id: number; n: number; vocab_cards: VocabCard[] }[]>(await supabase.from("vocab_days").select(`id,n,vocab_cards(${CARD})`).eq("book_id", book).lte("n", now[now.length - 1]));
+  return { now: rows.filter((r) => now.includes(r.n)).flatMap((r) => r.vocab_cards), past: rows.filter((r) => past && r.n < now[0]).flatMap((r) => r.vocab_cards) };
 }
 
 /** 세트 하나: 카드, 불규칙동사, 내 상태, 별표, 단계, 끝나지 않은 회차. 해 보기(trial)면 진도는 메모리에서 */
