@@ -33,7 +33,7 @@ export function PathSteps({ steps, now, onPick }: { steps: Step[]; now?: StepMod
                 done ? "bg-success text-white" : here ? "bg-brand text-white shadow-[0_0_0_4px_rgb(var(--brand)/0.2)]" : "bg-surface-300 text-foreground-light")}>
               {done ? <Check size={22} strokeWidth={3} /> : <ModeIcon mode={s.mode} size={22} />}
             </button>
-            <span className={clsx("mt-2 whitespace-nowrap text-xs font-semibold sm:text-sm", here ? "text-brand-600" : done ? "text-success-600" : "text-foreground-lighter")}>{modeLabel[s.mode]}</span>
+            <span className={clsx("mt-2 whitespace-nowrap text-xs font-semibold sm:text-sm lg:text-base", here ? "text-brand-600" : done ? "text-success-600" : "text-foreground-lighter")}>{modeLabel[s.mode]}</span>
             <span className="tabular text-xs text-foreground-lighter">{done ? "" : s.total - s.left ? `${s.total - s.left}/${s.total}` : s.total}</span>
           </li>
         );

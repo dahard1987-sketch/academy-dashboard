@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import type { VocabCard } from "@features/vocab";
 import { panelOpen } from "@ui";
 import { AnswerRow, LINE, SubmitMark } from "./AnswerInput";
+import { Ghost, useCopy } from "./copy";
 import { ding } from "./sfx";
 import { Continue, OptionButton, QCard, useFeedback } from "./Quiz";
 import { verbChoices, verbOf, verbOk } from "./plan";
@@ -13,7 +14,7 @@ type Props = { card: VocabCard; onAnswer: () => void };
 export const VerbQuiz = ({ fresh, onMet, ...p }: Props & { fresh: boolean; onMet: () => void }) => (fresh ? <Pick {...p} onMet={onMet} /> : <Write {...p} />);
 
 const Verb = ({ v }: { v: ReturnType<typeof verbOf> }) => (
-  <p lang="en" className="py-6 text-4xl font-bold text-foreground">{v.base}{v.gloss && <span lang="ko" className="ml-3 text-lg font-semibold text-foreground-light">{v.gloss}</span>}</p>
+  <p lang="en" className="py-6 text-4xl font-bold text-foreground touch:py-2 big:text-6xl">{v.base}{v.gloss && <span lang="ko" className="ml-3 text-lg font-semibold big:text-2xl text-foreground-light">{v.gloss}</span>}</p>
 );
 
 function Pick({ card, onAnswer, onMet }: Props & { onMet: () => void }) {
@@ -49,36 +50,39 @@ function Pick({ card, onAnswer, onMet }: Props & { onMet: () => void }) {
 
 function Write({ card, onAnswer }: Props) {
   const v = useMemo(() => verbOf(card), [card]);
-  const { ok, setOk, next } = useFeedback(onAnswer);
+  const { ok, setOk, next } = useFeedback(onAnswer, undefined, true);
   const [vals, setVals] = useState(["", ""]);
   const refs = useRef<(HTMLInputElement | null)[]>([]);
-  useEffect(() => { refs.current[0]?.focus(); }, []);
+  useLayoutEffect(() => { refs.current[0]?.focus({ preventScroll: true }); }, []);
   const answers = [v.p, v.pp], marks = answers.map((a, k) => verbOk(vals[k], a));
+  // 틀린 칸만 흐린 정답 위에 따라 쓴다. 두 가지로 쓰는 답은 앞엣것
+  const wrong = ok === false, copy = useCopy(answers.map((a, k) => (marks[k] ? null : a[0])), wrong, next), open = wrong ? copy.fits.indexOf(false) : -1;
+  useLayoutEffect(() => { if (open >= 0) refs.current[open]?.focus({ preventScroll: true }); }, [open]);
   const submit = () => { if (ok === null && vals.every((x) => x.trim())) setOk(marks.every(Boolean)); };
   return (
-    <QCard card={card} done={ok !== null}>
+    <QCard card={card} done={ok !== null} typed>
       <Verb v={v} />
       <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="flex items-end gap-4">
         {(["과거", "과거분사"] as const).map((label, k) => (
-          <label key={label} className="min-w-0 flex-1 text-sm font-medium text-foreground-lighter">
+          <label key={label} className="min-w-0 flex-1 text-sm font-medium text-foreground-lighter big:text-lg">
             {label}
             <span className="relative block">
-            <input ref={(el) => { refs.current[k] = el; }} value={vals[k]} lang="en"
-              onChange={(e) => { if (ok === null) setVals(vals.map((x, j) => (j === k ? e.target.value : x))); }}
+            <input data-land enterKeyHint={k === 0 || wrong ? "next" : "done"} ref={(el) => { refs.current[k] = el; }} value={wrong && !marks[k] ? copy.typed[k] : vals[k]} lang="en"
+              onChange={(e) => { if (wrong && !marks[k]) copy.set(k, e.target.value); if (ok === null) setVals(vals.map((x, j) => (j === k ? e.target.value : x))); }}
               onKeyDown={(e) => { if (e.key === "Enter" && k === 0 && !vals[1].trim()) { e.preventDefault(); refs.current[1]?.focus(); } }}
               autoCapitalize="off" autoComplete="off" autoCorrect="off" spellCheck={false}
-              className={clsx(LINE, ok === null ? "border-strong text-foreground focus:border-brand" : marks[k] ? "border-success text-success-600 caret-transparent" : "vocab-shake border-destructive text-destructive caret-transparent")} />
+              className={clsx(LINE, ok === null ? "border-strong text-foreground focus:border-brand" : marks[k] ? "border-success text-success-600 caret-transparent" : clsx("vocab-shake text-transparent", copy.fits[k] ? "border-success caret-transparent" : "border-brand caret-brand"))} />
+            {wrong && !marks[k] && <Ghost answer={answers[k][0]} typed={copy.typed[k]} done={copy.fits[k]} className="px-1 text-2xl font-semibold desk:text-4xl" />}
             {/* 답이 두 가지라는 표시. 쓰는 중에도 쓴 글자 뒤에 남고, 직접 빗금을 치면 사라진다 */}
             {ok === null && answers[k].length > 1 && !vals[k].includes("/") && (
-              <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre px-1 text-2xl font-semibold text-foreground-muted"><span className="invisible">{vals[k]}</span><span className={vals[k] ? "ml-1.5" : undefined}>/</span></span>
+              <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre px-1 text-2xl font-semibold text-foreground-muted desk:text-4xl"><span className="invisible">{vals[k]}</span><span className={vals[k] ? "ml-1.5" : undefined}>/</span></span>
             )}
             </span>
-            <AnswerRow show={ok === false && !marks[k]}>{answers[k].join(" / ")}</AnswerRow>
+            <AnswerRow show={wrong && !marks[k]}>{vals[k].trim()}{answers[k].length > 1 && <span className="ml-3 text-success-600">/ {answers[k].slice(1).join(" / ")}</span>}</AnswerRow>
           </label>
         ))}
-        <span className="mb-10 shrink-0"><SubmitMark ok={ok} disabled={!vals.every((x) => x.trim())} /></span>
+        <span className="mb-10 shrink-0 desk:mb-14"><SubmitMark ok={copy.done || ok} disabled={!vals.every((x) => x.trim())} /></span>
       </form>
-      {ok === false && <Continue onNext={next} />}
     </QCard>
   );
 }

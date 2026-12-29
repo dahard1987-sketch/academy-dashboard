@@ -4,7 +4,9 @@ import { peekParam, type PeekKind } from "./links";
 export function openPeek(kind: PeekKind, id: string | number) {
   const u = new URL(window.location.href);
   u.searchParams.set("peek", peekParam(kind, id));
-  window.history.pushState({ mpickPeek: true }, "", u);
+  // 아래 깔린 패널의 칸 표시(layer.ts)를 물려받아야 앞으로가기로 와도 그 패널이 남는다
+  const { mpickLayer } = window.history.state ?? {};
+  window.history.pushState({ mpickPeek: true, ...(mpickLayer && { mpickLayer }) }, "", u);
 }
 
 export function closePeek() {

@@ -2,7 +2,8 @@ import { ONEHOUR, type Subj } from "./model";
 
 export function subjectOf(text: string): Subj {
   const t = text.toLowerCase();
-  if (/grammar|문법|tapa|클리어/.test(t)) return "g";
+  if (/내신|기출문제집/.test(t)) return "e";
+  if (/grammar|문법|tapa|클리어|어법/.test(t)) return "g";
   if (/writ|라이팅/.test(t)) return "w";
   if (/listen|듣기/.test(t)) return "l";
   if (/voca|단어/.test(t)) return "v";
@@ -52,9 +53,9 @@ export function lessonText(progress: string): { title: string; sub: string | nul
     .replace(/^[^:\n]*?:\s*(?=(?:Units?|Ch\.|U\d))/i, "")
     .replace(/^(?:read it!|[A-Z][\w!]*(?:\s+[A-Z\d][\w!]*)*)\s+(?=Units? \d)/, "")
     // "Ch. 1 진행시제 Unit 1-2" → "Ch. 1 Unit 1-2"
-    .replace(/(Ch\. \d+)\s+[가-힣][가-힣·\s]*?(?=\s+Unit|\s*\(|\s*$)/g, "$1")
+    .replace(/(Ch\. \d+)\s+(?![가-힣·\s]*(?:평가|시험|테스트|복습))[가-힣][가-힣·\s]*?(?=\s+Unit|\s*\(|\s*$)/g, "$1")
     // "Unit 1 All about Me" / "Unit 2. Must Try" → "Unit 1"
-    .replace(/((?:Units?|Module) \d+(?:-\d+)?)[.,:]?\s+(?!Review\b|Test\b|R\d|\(|&|\+|pp?\.|\/)[A-Za-z][^()\n]*$/i, "$1");
+    .replace(/((?:Units?|Module) \d+(?:-\d+)?)[.,:]?\s+(?!Review\b|Test\b|Lesson \d|R\d|\(|&|\+|pp?\.|\/)[A-Za-z][^()\n]*$/i, "$1");
   title = title.split("\n").map((l) => l.replace(/\s*,(\s*,)+/g, ",").replace(/\s+:\s+/g, " ").replace(/[\s,·:]+$/, "").replace(/\s{2,}/g, " ").trim()).filter(Boolean).join("\n");
   // 교재명만 남았으면(예: "Bricks Listening Beginner + Review") 지운다
   const bare = title.replace(/\s*\+\s*Review$/i, "");
@@ -129,10 +130,6 @@ export function testParts(raw: string): { label: string | null; range: string }[
     if (label) label = label.replace(/vocab(?:ulary|\.)?\s*book/i, "Voca").replace(/vocabulary/i, "Voca").replace(/\s{2,}/g, " ").trim() || null;
     rest = rest.replace(/\bpages?\s*:?\s*/gi, "p. ").replace(/\s*\band\s*(?:p\.\s*)?/gi, ", ");
     rest = tidyPages(rest).replace(/^p\. (\d+),/, "pp. $1,").replace(/\bday\s*(\d+)\s*[&,~-]\s*(\d+)/i, "Day $1&$2");
-    if (rest.length > 14) {
-      const m = rest.match(/pp?\. [\d,\- ]+\d/);
-      rest = m ? m[0] : `${rest.slice(0, 13)}…`;
-    }
     const day = rest.match(/^Day (\d+&\d+)$/);
     if (day && !label) return { label: "Day", range: day[1] };
     return { label, range: rest.trim() };

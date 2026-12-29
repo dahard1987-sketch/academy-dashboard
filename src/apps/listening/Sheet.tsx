@@ -31,7 +31,7 @@ export const QuestionCard = memo(function QuestionCard({ q, x, tokens, vals, pla
                   const t = tokens[n++], first = t.group && t.group !== g, after = items[j + 1];
                   g = t.group; nth = first ? 1 : nth + 1;
                   return (
-                    <span key={j} data-c={t.i} className={clsx("whitespace-nowrap", w[0].startsWith("www.") && "max-sm:whitespace-normal max-sm:[overflow-wrap:anywhere]")}>
+                    <span key={j} data-c={t.i} className={clsx("whitespace-nowrap", w[0].startsWith("www.") && "[@media(max-width:639px)]:whitespace-normal [@media(max-width:639px)]:[overflow-wrap:anywhere]")}>
                       {first && <button type="button" data-loop={t.group!} aria-label={`빈칸 ${w[3]} 반복`} aria-pressed={loop === t.group} className={clsx(rep, "tabular mr-0.5 min-w-6 px-1 align-super text-xs leading-5 text-brand-600")}>{w[3]}</button>}
                       {t.group ? <Blank i={t.i} answer={t.text} label={`빈칸 ${w[3]}, ${nth}번째 단어`} saved={vals[t.i]} help={help[t.i]} onCommit={onCommit} />
                         : t.from === null ? <span className="px-0.5 text-foreground-lighter">{w[0]}</span>

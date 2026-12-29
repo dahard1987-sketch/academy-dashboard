@@ -6,7 +6,7 @@ import { GraduationCap, Printer } from "lucide-react";
 import { mdLabel, to, today, useProfile } from "@core";
 import { Badge, Chip, EmptyState, Table, LoadError } from "@ui";
 import { ClassLink } from "@entities/class";
-import { useUpcoming, type Upcoming } from "./api";
+import { useUpcoming, type Upcoming } from "./upcoming";
 
 const dd = (n: number) => String(n).padStart(2, "0");
 const dayText = (u: Upcoming) => (u.day_from == null ? "" : u.day_from === u.day_to ? `Day ${dd(u.day_from)}` : `Day ${dd(u.day_from)}-${dd(u.day_to!)}`);

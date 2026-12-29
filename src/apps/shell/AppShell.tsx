@@ -15,7 +15,7 @@ import { useKeyboardFit } from "./useKeyboardFit";
 import { SearchHost } from "@features/search";
 import { LoadError } from "@ui";
 import { useBaseRetry } from "@entities/class";
-import { Profile, Role, homeOf, signOut, useProfile, mdLabel, today, to } from "@core";
+import { Profile, Role, homeOf, signOut, useProfile, mdLabel, today, to, useLayer, leaveLayer, isHere } from "@core";
 
 export type { Role };
 export const ROLE_LABEL: Record<Role, string> = { teacher: "선생님", student: "학생", parent: "학부모", director: "원장" };
@@ -65,12 +65,13 @@ export function AppShell({
   const router = useRouter();
   const profile = useProfile();
   const [mobileOpen, setMobileOpen] = useState(false);
+  useLayer(mobileOpen, () => setMobileOpen(false));
   const [searching, setSearching] = useState(false);
   const openSearch = useCallback(() => { setMobileOpen(false); setSearching(true); }, []);
   const baseRetry = useBaseRetry();
   const focus = useFocus(focusable);
   const frame = useRef<HTMLDivElement>(null);
-  useKeyboardFit(focusable, frame);
+  useKeyboardFit(frame);
   const ok = !!profile && roles.includes(profile.role);
 
   useEffect(() => {
@@ -87,7 +88,7 @@ export function AppShell({
 
   return (
     <div ref={frame} className="flex h-dvh flex-col overflow-hidden bg-background pb-[var(--safe-b)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
-      {!focus?.on && <header className="flex h-12 shrink-0 items-center border-b bg-background-sidebar">
+      {!focus?.on && <header data-topbar className="flex h-12 shrink-0 items-center border-b bg-background-sidebar">
         <button onClick={() => setMobileOpen(true)} className="flex aspect-square h-full items-center justify-center border-r text-foreground-lighter hover:text-foreground md:hidden" aria-label="메뉴 열기">
           <Menu size={18} strokeWidth={STROKE} />
         </button>
@@ -142,7 +143,8 @@ export function AppShell({
               <span className="flex items-center gap-2 text-sm"><LogoMark className="h-5 w-5" />M-Pick</span>
               <button onClick={() => setMobileOpen(false)} className="rounded-md p-1 text-foreground-lighter hover:bg-surface-300" aria-label="메뉴 닫기"><X size={18} /></button>
             </div>
-            <nav className="flex-1 overflow-y-auto py-2" onClick={() => setMobileOpen(false)}>
+            <nav className="flex-1 overflow-y-auto py-2" onClick={() => setMobileOpen(false)}
+              onClickCapture={(e) => { const a = (e.target as Element).closest<HTMLAnchorElement>("a:not([target=_blank])"); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return; if (isHere(a.href)) e.preventDefault(); else leaveLayer(); }}>
               {staff && <SideSearch onClick={openSearch} expanded />}
               {groups.map((g, gi) => (
                 <ul key={gi} className={clsx("flex flex-col gap-0.5 px-2", gi > 0 && "mt-2 border-t pt-2")}>

@@ -52,7 +52,7 @@ function Workspace({ id, me }: { id: string; me: Profile }) {
           {removing && <StudentRemove student={id} name={s.name_ko} onClose={() => setRemoving(false)} onDone={() => router.replace(to.placement())} />}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Tabs items={STUDENT_TABS} value={tab} onChange={(t) => { if (t === tab) return; habit.pick(t); router.replace(to.student(id, t)); }} className="border-b-0" />
+          <Tabs items={STUDENT_TABS} value={tab} onChange={(t) => { if (t === tab) return; habit.pick(t); router.push(to.student(id, t)); }} className="border-b-0" />
           <TabHabitBar habit={habit} label={(t) => STUDENT_TABS.find((x) => x.value === t)?.label ?? t} />
         </div>
       </div>

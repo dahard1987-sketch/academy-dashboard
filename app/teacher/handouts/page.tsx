@@ -1,7 +1,7 @@
 "use client";
 import { ClassLink, groupClasses, useBase } from "@entities/class";
 import { RoomLink } from "@entities/room";
-import { to, addDays, today, type ClassRow, type Profile } from "@core";
+import { to, addDays, planMonth, today, type ClassRow, type Profile } from "@core";
 import { useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
@@ -41,7 +41,7 @@ function ClassTable({ list, month }: { list: ClassRow[]; month: string }) {
 
 function Handouts({ me }: { me: Profile }) {
   const base = useBase();
-  const [month, setMonth] = useState(thisMonth());
+  const [month, setMonth] = useState(planMonth());
   const [showOthers, setShowOthers] = useState(false);
   const mine = base?.classes.filter((c) => !!me.teacher_id && c.homeroom_teacher_id === me.teacher_id) ?? [];
   // 담임 반이 없으면(원장 등) 전체를 펼쳐 둔다

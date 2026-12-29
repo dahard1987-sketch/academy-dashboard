@@ -1,11 +1,13 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import type { VocabCard } from "@features/vocab";
 import { blankOf, examplesOf, shuffle } from "./engine";
 import { checkForm } from "./forms";
 import { muted, prefs } from "./prefs";
+import { Hot } from "@ui";
 import { SubmitMark } from "./AnswerInput";
+import { Ghost, useCopy } from "./copy";
 import { Continue, QCard, useFeedback } from "./Quiz";
 import { cueSentence, hush, playSentence, say } from "./speech";
 
@@ -21,7 +23,7 @@ export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: () 
     if (!right || !sound.current) { void say(card); return; }
     setReading(true);
     return playSentence(sound.current);
-  });
+  }, true);
   useEffect(() => {
     if (!ex || !prefs().sound || muted()) return;
     let live = true;
@@ -32,7 +34,13 @@ export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: () 
   const [form, setForm] = useState(false);
   const [tried, setTried] = useState("");
   const refs = useRef<(HTMLInputElement | null)[]>([]);
-  useEffect(() => { refs.current[0]?.focus(); }, []);
+  useLayoutEffect(() => { refs.current[0]?.focus({ preventScroll: true }); }, []);
+  // 틀린 빈칸만 흐린 정답 위에 따라 쓴다
+  const wrong = ok === false, same = (k: number) => vals[k].trim().toLowerCase() === blanks[k].toLowerCase();
+  const every = blanks.every((_, k) => same(k));
+  const copy = useCopy(blanks.map((w, k) => (same(k) && !every ? null : w)), wrong, next);
+  const open = wrong ? copy.fits.indexOf(false) : -1;
+  useLayoutEffect(() => { if (open >= 0) refs.current[open]?.focus({ preventScroll: true }); }, [open]);
   if (!ex) return null;
 
   const text = vals.map((v) => v.trim()).join(" ").trim();
@@ -46,40 +54,43 @@ export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: () 
   let b = -1;
   return (
     <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
-      <QCard card={card} done={ok !== null}>
-        <div className="flex min-h-40 flex-col justify-center gap-4 py-1">
-        <p lang="en" className="text-2xl leading-[2.2] text-foreground">
+      <QCard card={card} done={ok !== null} typed>
+        <div className="flex min-h-40 flex-col justify-center gap-4 py-1 touch:min-h-0 touch:gap-2 touch:py-0 desk:gap-8">
+        <p lang="en" className="text-2xl leading-[2.2] text-foreground touch:text-xl touch:leading-[1.9] desk:text-4xl desk:leading-[2]">
           {ex.en.map(([bold, t], i) => {
             if (!bold) return <span key={i}>{t}</span>;
-            const k = ++b, word = blanks[k];
+            const k = ++b, word = blanks[k], again = wrong && !(same(k) && !every);
             return (
               <span key={i}>
                 {t.match(/^\s*/)![0]}
-                <input ref={(el) => { refs.current[k] = el; }} value={ok === null ? vals[k] : word} aria-label="빈칸" lang="en"
-                    onChange={(e) => { if (ok !== null) return; const v = [...vals]; v[k] = e.target.value; setVals(v); }}
+                <span className="relative inline-block">
+                <input data-land enterKeyHint={k < blanks.length - 1 || wrong ? "next" : "done"} ref={(el) => { refs.current[k] = el; }} value={ok === null ? vals[k] : again ? copy.typed[k] : word} aria-label="빈칸" lang="en"
+                    onChange={(e) => { if (again) copy.set(k, e.target.value); if (ok !== null) return; const v = [...vals]; v[k] = e.target.value; setVals(v); }}
                     onKeyDown={(e) => { if (e.key === "Enter" && k < blanks.length - 1) { e.preventDefault(); refs.current[k + 1]?.focus(); } }}
                     autoCapitalize="off" autoComplete="off" autoCorrect="off" spellCheck={false}
                     style={{ width: `${Math.max(word.length, 4) + 2}ch` }}
-                    className={clsx("mx-0.5 inline-block border-0 border-b-2 bg-transparent px-1 text-center font-bold leading-normal outline-none focus-visible:shadow-none",
-                      ok !== null ? "border-success !bg-success/10 text-success caret-transparent" : form ? "border-warning text-brand" : "border-foreground-light text-brand focus:border-brand")} />
+                    className={clsx("mx-0.5 inline-block border-0 border-b-2 bg-transparent px-1 font-bold leading-normal outline-none focus-visible:shadow-none",
+                      !again && "text-center", again ? clsx("text-transparent", copy.done || copy.fits[k] ? "border-success caret-transparent" : "border-brand caret-brand") : ok !== null ? "border-success !bg-success/10 text-success caret-transparent" : form ? "border-warning text-brand" : "border-foreground-light text-brand focus:border-brand")} />
+                {again && <Ghost answer={word} typed={copy.typed[k]} done={copy.fits[k]} className="mx-0.5 px-1 font-bold leading-normal" />}
+                </span>
                 {t.match(/\s*$/)![0]}
               </span>
             );
           })}
         </p>
-        <p className="text-base text-foreground-light">
-          {ex.ko.map(([bold, t], i) => (bold ? <b key={i} className="font-semibold text-foreground">{t}</b> : <span key={i}>{t}</span>))}
+        <p className="text-lg leading-relaxed text-foreground-light touch:text-base desk:text-2xl desk:leading-relaxed">
+          {ex.ko.map(([bold, t], i) => (bold ? <Hot key={i}>{t}</Hot> : <span key={i}>{t}</span>))}
         </p>
       </div>
-        <div className="flex min-h-11 items-center gap-3">
+        <div className="flex min-h-11 items-center gap-3 desk:min-h-14">
           {form && ok === null && <>
             <span className="inline-flex rounded-md bg-warning/15 px-2 py-1 text-sm font-bold text-warning">형태</span>
             <Matched tried={tried} answer={blankOf(ex)} />
           </>}
-          {ok === false && <span lang="en" className="vocab-shake min-w-0 flex-1 break-words text-xl font-semibold text-destructive">{text}</span>}
-          <span className="ml-auto"><SubmitMark ok={ok} disabled={!filled} /></span>
+          {ok === false && <span lang="en" className="vocab-shake min-w-0 flex-1 break-words text-xl font-semibold text-destructive desk:text-3xl">{text}</span>}
+          <span className="ml-auto"><SubmitMark ok={copy.done || ok} disabled={!filled} /></span>
         </div>
-        {(ok === false || (ok && reading)) && <Continue onNext={next} />}
+        {ok && reading && <Continue onNext={next} />}
       </QCard>
     </form>
   );

@@ -121,13 +121,13 @@ function ResultCard({ r, passed, set, vals, had, today: got, children }: { r: Re
   const right = useMemo(() => tokensOf(set.script).filter((t) => t.group && vals[t.i] !== undefined && sameWord(vals[t.i], t.text)).map((t) => t.i), [set, vals]);
   const all = new Set([...right, ...Object.keys(got ?? {}).map(Number)]), before = had ?? all, now = new Set([...all].filter((i) => !before.has(i)));
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-md flex-col items-center justify-center gap-6">
-      <div className="relative w-[min(17rem,70vw)]">
+    <div className="mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-md flex-col items-center justify-center gap-6 big:max-w-xl">
+      <div className="relative w-[min(17rem,70vw)] big:w-96">
         <Disc shape={shape} had={before} fresh={now} hue={hueOf(set.sort)} label={set.title.match(/\d+/)?.[0] ?? ""} cut className="w-full drop-shadow-xl" />
         {passed && <span className="absolute bottom-1 right-1 inline-flex size-14 items-center justify-center rounded-full border-4 border-background bg-success text-white"><Check size={28} strokeWidth={3} /></span>}
       </div>
       <div className="flex flex-col items-center gap-2">
-        <p className="tabular text-6xl font-semibold tracking-tight text-foreground">{r.score}<span className="text-3xl text-foreground-lighter">/{r.maxScore}</span></p>
+        <p className="tabular text-6xl big:text-7xl font-semibold tracking-tight text-foreground">{r.score}<span className="text-3xl text-foreground-lighter">/{r.maxScore}</span></p>
         {now.size > 0 && <p className="tabular text-lg font-bold text-brand-600">오늘 +{now.size}</p>}
       </div>
       <div className="flex w-full flex-col items-center gap-3">{children}</div>

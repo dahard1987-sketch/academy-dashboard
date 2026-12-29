@@ -16,6 +16,9 @@ export const kstDate = (ts: string) => new Date(ts).toLocaleDateString("sv-SE", 
 export const kstTime = (ts: string) => new Date(ts).toLocaleTimeString("en-GB", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit" });
 export const startOfWeek = (s: string) => addDays(s, -((weekdayOf(s) + 6) % 7)); // 월요일
 
+/** 지금 보고 만들 계획표의 달: 이번 주 일요일이 든 달(12/29면 1월) */
+export const planMonth = () => addDays(startOfWeek(today()), 6).slice(0, 7);
+
 /** 시각 "HH:MM:SS" ↔ 분 */
 export const hhmm = (t: string) => t.slice(0, 5);
 export const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));

@@ -1,8 +1,7 @@
 import { Fragment } from "react";
-import { Handout, READING_GOAL, dowLabel, shortDate } from "./model";
+import { Handout, READING_GOAL, dowLabel, monthText, roomLabel, shortDate } from "./model";
 import type { Tracker } from "./tracker";
 import { BookrMascot, ReadingMark } from "./brand";
-import { DocTop } from "./HandoutDoc";
 
 export type TStudent = { id: string; name_en: string | null; name_ko: string };
 
@@ -13,7 +12,7 @@ export function TrackerDoc({ h, t, students }: { h: Handout; t: Tracker; student
   return (
     <div className="ho tk">
       <div className="page">
-        <DocTop h={h} />
+        <div className="top"><b>{h.className}</b>{h.room && <span>{roomLabel(h.room)}</span>}<span className="month">{monthText(h.month)}</span></div>
         <div className="warn"><b>선생님이 확인한 칸만 색칠해요. 마음대로 색칠하면 혼나요!</b><span>Only color a box after your teacher checks it.</span></div>
         <div className="sec">숙제</div>
         {t.cols.length === 0 ? <div className="empty">이번 달 마감 숙제 없음</div> : (

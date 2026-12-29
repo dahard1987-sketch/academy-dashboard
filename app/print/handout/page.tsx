@@ -1,14 +1,13 @@
 "use client";
-import { to, useProfile, today } from "@core";
-import { LoadError } from "@ui";
+import { to, useProfile, planMonth, today } from "@core";
+import { BackLink, LoadError } from "@ui";
 import "./handout.css";
 import { Suspense, useEffect } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { OxSheet } from "@features/homework";
 import { useLessonMonths } from "@features/lessons";
 import { useBaseFor, useBaseRetry } from "@entities/class";
-import { buildTracker, HandoutDoc, monthText, TrackerDoc, useHandout } from "@features/handout";
+import { buildTracker, monthText, PlanDoc, TrackerDoc, useHandout } from "@features/handout";
 
 export default function HandoutPage() {
   return <Suspense><HandoutGate /></Suspense>;
@@ -32,7 +31,7 @@ function HandoutView() {
   const router = useRouter();
   const classId = params.get("class") ?? "";
   const base = useBaseFor(classId);
-  const month = params.get("month") ?? monthOf(today());
+  const month = params.get("month") ?? planMonth();
   const docParam = params.get("doc");
   const kind = docParam === "tracker" || docParam === "ox" ? docParam : "handout";
   const cls = base?.classes.find((c) => c.id === classId);
@@ -49,7 +48,7 @@ function HandoutView() {
   return (
     <div className="ho-root">
       <div className="ho-bar">
-        <Link href={cls ? to.class(cls.id) : to.handouts()}>←</Link>
+        <BackLink href={cls ? to.class(cls.id) : to.handouts()}>←</BackLink>
         <select aria-label="반" value={classId} onChange={(e) => go(e.target.value, month)}>
           {!cls && <option value="">반 선택</option>}
           {base?.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -73,7 +72,7 @@ function HandoutView() {
         {doc.data && (kind === "tracker"
           ? <TrackerDoc h={doc.data.h} t={buildTracker(doc.data.h)} students={doc.data.students} />
           : kind === "ox" ? <OxSheet title={cls?.name ?? ""} month={month} items={doc.data.items} students={doc.data.students} />
-          : <HandoutDoc h={doc.data.h} />)}
+          : <PlanDoc p={doc.data.plan} />)}
       </div>
     </div>
   );

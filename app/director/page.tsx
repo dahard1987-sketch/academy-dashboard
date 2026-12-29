@@ -8,7 +8,7 @@ import { TeacherLink } from "@entities/teacher";
 import Link from "next/link";
 import { AppShell } from "@apps/shell";
 import { EventRows, useEvents } from "@features/calendar";
-import { attendanceDue, StudentCounts } from "@features/dashboard";
+import { attendanceDue, StaffBoard, StudentCounts } from "@features/dashboard";
 import { useAttendanceSince } from "@features/attendance";
 import { useSlots } from "@features/timetable";
 
@@ -67,6 +67,10 @@ function Overview() {
           <Card>
             <StudentCounts students={students.data ?? []} classOf={homeroomOf} loading={loading} />
           </Card>
+        </PageSection>
+
+        <PageSection title="선생님 위치">
+          {base && <StaffBoard teachers={base.staff} rooms={base.rooms} classes={base.classes} />}
         </PageSection>
 
         <PageSection title="처리할 일">

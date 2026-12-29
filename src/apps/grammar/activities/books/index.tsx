@@ -9,8 +9,8 @@ import { bookItems, gradeBook, hint, same, type BookItem } from "./items";
 import { BOOK_ACTIVITIES, BOOKS } from "./list";
 
 type Ask = { item: BookItem; answered?: string; onAnswer: (a: string) => void };
-const LINE = "text-balance text-center text-2xl font-semibold leading-relaxed tracking-tight text-foreground sm:text-3xl";
-const Ko = ({ children }: { children: string }) => <p className="text-center text-base text-foreground-light">{children}</p>;
+const LINE = "text-balance text-center text-2xl font-semibold leading-relaxed tracking-tight text-foreground sm:text-3xl big:text-5xl big:leading-relaxed";
+const Ko = ({ children }: { children: string }) => <p className="text-center text-base text-foreground-light big:text-2xl">{children}</p>;
 /** 문장 가운데의 빈칸이나 밑줄. sizes 가운데 가장 긴 말만큼 늘 자리를 잡아 줄이 바뀌지 않는다 */
 const Slot = ({ tone = "ask", sizes = [], children }: { tone?: "ask" | "bad" | "good"; sizes?: string[]; children?: React.ReactNode }) => (
   <span className={clsx("mx-0.5 inline-grid min-w-[4rem] justify-items-center border-b-4 px-1 text-center align-baseline leading-tight", tone === "bad" ? "border-destructive text-destructive-600" : tone === "good" ? "border-success text-success-600" : "border-brand text-brand-600")}>
@@ -45,7 +45,7 @@ function Ox({ item, answered, onAnswer }: Ask) {
 
 const Submit = ({ disabled, onClick }: { disabled: boolean; onClick?: () => void }) => (
   <button type={onClick ? "button" : "submit"} onClick={onClick} disabled={disabled} aria-label="확인"
-    className="inline-flex size-12 shrink-0 items-center justify-center rounded-lg bg-brand text-white transition-colors hover:bg-brand-hover disabled:opacity-30"><Check size={22} strokeWidth={3} /></button>
+    className="inline-flex size-12 shrink-0 items-center justify-center rounded-lg bg-brand big:size-16 text-white transition-colors hover:bg-brand-hover disabled:opacity-30"><Check size={22} strokeWidth={3} /></button>
 );
 
 /** 직접 쓰기. fix면 틀린 말을 보여 주고 고치게, 아니면 해석과 첫 글자 힌트 */
@@ -58,8 +58,8 @@ function Write({ item, answered, onAnswer, fix }: Ask & { fix: boolean }) {
         <p className={LINE}>{item.before}<Slot sizes={[blank, ...item.right]} tone={ok ? "good" : fix || answered !== undefined ? "bad" : "ask"}>{ok ? item.right.find((r) => same(answered, r)) : blank}</Slot>{item.after}</p>
         <Ko>{item.ko}</Ko>
       </div>
-      <form className="mx-auto flex w-full max-w-md gap-2" onSubmit={(e) => { e.preventDefault(); if (v.trim() && answered === undefined) onAnswer(v.trim()); }}>
-        <Input aria-label="답" value={answered ?? v} onChange={(e) => setV(e.target.value)} disabled={answered !== undefined} autoFocus autoCapitalize="off" autoComplete="off" autoCorrect="off" spellCheck={false} className={clsx("!h-12 flex-1 text-center !text-lg font-semibold", answered !== undefined && (ok ? "!border-success !text-success-600 !opacity-100" : "!border-destructive !text-destructive-600 !opacity-100"))} />
+      <form className="mx-auto flex w-full max-w-md gap-2 big:max-w-xl" onSubmit={(e) => { e.preventDefault(); if (v.trim() && answered === undefined) onAnswer(v.trim()); }}>
+        <Input aria-label="답" value={answered ?? v} onChange={(e) => setV(e.target.value)} readOnly={answered !== undefined} autoFocus autoCapitalize="off" autoComplete="off" autoCorrect="off" spellCheck={false} className={clsx("!h-12 flex-1 text-center !text-lg font-semibold big:!h-16 big:!text-3xl", answered !== undefined && (ok ? "!border-success !text-success-600 !opacity-100" : "!border-destructive !text-destructive-600 !opacity-100"))} />
         <Submit disabled={!v.trim() || answered !== undefined} />
       </form>
     </div>
@@ -78,10 +78,10 @@ function Order({ item, answered, onAnswer }: Ask) {
     return () => window.removeEventListener("keydown", key);
   });
   const ok = done && gradeBook(item, answered);
-  const card = "min-h-10 rounded-lg border-2 px-2.5 text-base font-semibold transition-colors sm:min-h-12 sm:px-3 sm:text-lg";
+  const card = "min-h-10 rounded-lg border-2 px-2.5 text-base font-semibold transition-colors sm:min-h-12 sm:px-3 sm:text-lg big:min-h-14 big:px-4 big:text-2xl";
   return (
     <div className="flex flex-col gap-4 sm:gap-8">
-      <p className="text-balance text-center text-xl font-semibold text-foreground sm:text-2xl">{item.ko}</p>
+      <p className="text-balance text-center text-xl font-semibold text-foreground sm:text-2xl big:text-4xl">{item.ko}</p>
       <div className={clsx("flex flex-wrap content-center items-center justify-center gap-2 rounded-xl border-2 border-dashed p-3 sm:min-h-[8.25rem]", item.cards.length > 3 ? "min-h-[13.25rem]" : "min-h-[10.25rem]", !done ? "border-control" : ok ? "border-success" : "border-destructive")}>
         {done && !on.length ? <span className={clsx("text-center text-xl font-semibold", ok ? "text-success-600" : "text-destructive-600")}>{answered}</span>
           : on.map((i) => <button key={i} type="button" disabled={done} onClick={() => setOn(on.filter((x) => x !== i))} className={clsx(card, "bg-surface-75", !done ? "border-brand text-brand-600" : ok ? "border-success text-success-600" : "border-destructive text-destructive-600")}>{item.cards[i]}</button>)}

@@ -1,5 +1,5 @@
 // 단계를 처음 열 때 낼 카드를 고른다(화면 없음). 앞 단계에서 틀린 단어(부채)와 낮은 단계가 먼저
-import { TAKE, type CardState, type Run, type Step, type StepMode, type VocabCard } from "@features/vocab";
+import { exampleCount, TAKE, type CardState, type Dir, type Mode, type PathMode, type Run, type VocabCard } from "@features/vocab";
 import { examplesOf, shuffle } from "./engine";
 import { typeable } from "@features/vocab";
 
@@ -9,17 +9,36 @@ export const stateMap = (state: CardState[]) => new Map(state.map((s) => [s.card
 const weakFirst = (cards: VocabCard[], st: Map<string, CardState>) =>
   shuffle(cards).sort((a, b) => (st.get(b.id)?.debt ?? 0) - (st.get(a.id)?.debt ?? 0) || (st.get(a.id)?.level ?? 0) - (st.get(b.id)?.level ?? 0));
 
-export function targetsFor(mode: StepMode, cards: VocabCard[], verbs: Verbs, state: CardState[]): string[] {
+export function targetsFor(mode: PathMode, cards: VocabCard[], verbs: Verbs, state: CardState[]): string[] {
   const st = stateMap(state);
   const ids = (xs: VocabCard[]) => xs.map((c) => c.id);
   if (mode === "flash" || mode === "choice") return ids(cards.filter((c) => st.get(c.id)?.status !== "known"));
   if (mode === "irregular") return ids([...verbs.now, ...weakFirst(verbs.past, st).slice(0, TAKE.verbsPast)]);
-  if (mode === "example") return ids(weakFirst(cards.filter((c) => examplesOf(c).length), st).slice(0, TAKE.example));
-  return ids(weakFirst(typeable(cards), st).slice(0, TAKE.typing));
+  const typing = typeable(cards);
+  if (mode === "typing") return ids(weakFirst(typing, st));
+  // 뜻이 겹쳐 쓰기로 못 내는 카드가 먼저, 나머지는 약한 순
+  const can = new Set(ids(typing)), ex = weakFirst(cards.filter((c) => examplesOf(c).length), st), only = ex.filter((c) => !can.has(c.id));
+  return ids([...only, ...ex.filter((c) => can.has(c.id))].slice(0, exampleCount(ex.length, only.length)));
+}
+
+export const weakOf = (cards: VocabCard[], verbs: Verbs, state: CardState[]) => { const st = stateMap(state); return [...cards, ...verbs.now, ...verbs.past].filter((c) => (st.get(c.id)?.debt ?? 0) > 0); };
+const AGAIN_MIN = 5;
+/** 아직 약한 단어 다시 풀기 한 회차. 쓰기, 예문, 객관식, 불규칙 가운데 낼 것이 있는 첫 방식으로. 몇 개 없으면 덜 익힌 카드를 섞는다 */
+export function againFor(cards: VocabCard[], verbs: Verbs, state: CardState[]): { mode: Mode; dir: Dir; cards: string[]; weak: number } | null {
+  const st = stateMap(state), weak = new Set(weakOf(cards, verbs, state).map((c) => c.id)), can = new Set(typeable(cards).map((c) => c.id));
+  const rest = cards.filter((c) => !can.has(c.id));
+  const groups: [Mode, Dir, VocabCard[]][] = [["typing", "ko", cards.filter((c) => can.has(c.id))], ["example", "ko", rest.filter((c) => examplesOf(c).length)], ["choice", "en", cards], ["irregular", "ko", [...verbs.now, ...verbs.past]]];
+  for (const [mode, dir, pool] of groups) {
+    const mine = pool.filter((c) => weak.has(c.id));
+    if (!mine.length) continue;
+    const more = pool.filter((c) => !weak.has(c.id)).sort((a, b) => (st.get(a.id)?.level ?? 0) - (st.get(b.id)?.level ?? 0) || a.id.localeCompare(b.id)).slice(0, Math.max(0, AGAIN_MIN - mine.length));
+    return { mode, dir, cards: [...mine, ...more].map((c) => c.id), weak: mine.length };
+  }
+  return null;
 }
 
 /** 하던 회차의 카드가 그 단계의 남은 카드와 똑같을 때만 이어서(자유 학습으로 연 더 큰 회차를 집지 않게) */
-export const runFor = (open: Run[], step: Step, left: string[]) =>
+export const runFor = (open: Run[], step: { mode: Mode; dir: Dir }, left: string[]) =>
   open.find((r) => r.mode === step.mode && r.dir === step.dir && r.cards.length === left.length && left.every((id) => r.cards.includes(id)));
 
 /** 불규칙동사 카드: 뜻 칸 "과거, 과거분사", 두 가지 답은 "/" */

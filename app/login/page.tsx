@@ -44,7 +44,7 @@ export default function Login() {
         <ThemeToggle />
       </header>
       <main className="flex flex-1 flex-col items-center px-5 pb-16">
-        <form onSubmit={submit} noValidate className="flex w-full max-w-[384px] flex-1 flex-col justify-center">
+        <form onSubmit={submit} noValidate className="flex w-full max-w-[384px] flex-1 flex-col justify-center touch:justify-start touch:pt-4">
           <h1 className="mb-8 text-2xl text-foreground lg:text-3xl">로그인</h1>
           <div className="space-y-4">
             <Field label="아이디">

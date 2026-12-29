@@ -29,7 +29,7 @@ function Inner({ cls, students, me }: TabProps) {
     <>
       {records.isError && !records.data && <LoadError onRetry={() => void records.refetch()} />}
       <LessonsBoard classId={cls.id} students={students} lessons={lessons} count={records.count} onOpen={(i) => setPicked(i.id)} focus={linked} />
-      {id && lessons.data && !(lessons.isFetching && !item) && <LessonCheckPanel item={item} students={students} records={records} me={me.user_id} onClose={close} />}
+      {id && lessons.data && !(lessons.isFetching && !item) && <LessonCheckPanel inUrl={!!param} item={item} students={students} records={records} me={me.user_id} onClose={close} />}
     </>
   );
 }

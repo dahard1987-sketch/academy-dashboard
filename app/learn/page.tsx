@@ -21,7 +21,7 @@ function Hub() {
   const { grammar, listening, q } = useActivities();
   return (
     <PageContainer className="flex flex-col gap-5 py-6">
-      <Tabs items={TABS} value={tab} onChange={(v) => router.replace(to.learn({ tab: v === "listening" ? undefined : v }))} />
+      <Tabs items={TABS} value={tab} onChange={(v) => router.push(to.learn({ tab: v === "listening" ? undefined : v }))} />
       {tab === "vocab" ? <DayCatalog /> : tab === "grammar" ? <ActivityCatalog key={tab} activities={grammar} />
         : q.isError && !q.data ? <LoadError onRetry={() => void q.refetch()} /> : !q.data ? <Skeleton rows={6} /> : <ActivityCatalog key={tab} activities={listening} />}
     </PageContainer>
@@ -43,13 +43,13 @@ function Inner() {
   const activity = p.get("activity") ?? "", listening = p.get("app") === "listening";
   if (id) return (
     <AppShell roles={["student"]} page="온라인 과제" focusable>
-      {(me) => <PageContainer size="small" className="py-6"><Assigned key={id} id={id} me={me} /></PageContainer>}
+      {(me) => <PageContainer className="py-6"><Assigned key={id} id={id} me={me} /></PageContainer>}
     </AppShell>
   );
   if (!activity) return <AppShell roles={STAFF} page="학습">{() => <Hub />}</AppShell>;
   return (
     <AppShell roles={STAFF} page={listening ? "리스닝" : metaOf(activity)?.label ?? "미리보기"} focusable>
-      {() => <PageContainer size="small" className="py-6">{listening ? <ListeningPreview key={activity} activity={activity} version={Number(p.get("v")) || undefined} pass={p.get("pass") ? Number(p.get("pass")) : undefined} /> : <Preview key={activity} activity={activity} />}</PageContainer>}
+      {() => <PageContainer className="py-6">{listening ? <ListeningPreview key={activity} activity={activity} version={Number(p.get("v")) || undefined} pass={p.get("pass") ? Number(p.get("pass")) : undefined} /> : <Preview key={activity} activity={activity} />}</PageContainer>}
     </AppShell>
   );
 }

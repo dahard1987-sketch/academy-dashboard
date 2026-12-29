@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { changed } from "@core";
 import { finishRun, isTrial, saveRun, type Result, type Run } from "@features/vocab";
-import { initState, prune, resultsOf, timeOf, type RunState } from "./engine";
+import { initState, prune, recall, resultsOf, timeOf, type RunState, type Weak } from "./engine";
 
 /** 다른 기기가 먼저 저장했거나, 선생님이 리셋해 회차가 없어짐 */
 const gone = (e: unknown) => (e as { code?: string }).code === "40001" || (e as Error).message === "not_found";
@@ -26,14 +26,15 @@ const validState = (s: unknown): s is RunState => !!s && Array.isArray((s as Run
  * 회차 진행 상태. 매 답은 localStorage에, 10번마다와 화면을 떠날 때와 끝날 때 서버에 저장.
  * 서버 버전이 로컬보다 앞서면(다른 기기에서 이어 함) 서버 상태를 쓴다.
  */
-export function useRun(run: Run, user: string, alive: Set<string>, onConflict: () => void) {
+export function useRun(run: Run, user: string, alive: Set<string>, weak: Weak, onConflict: () => void) {
   const key = isTrial(run.test_id) ? null : keyOf(user, run.id); // 해 보기는 이 기기에도 남기지 않는다
   // 상태와 버전은 같은 곳(이 기기나 서버)에서 함께 고른다
   const [{ first, line }] = useState(() => {
     const line: Line = lines.get(run.id) ?? { tail: Promise.resolve(), version: -1 };
     const local = readLocal(key), least = Math.max(run.version, local?.version ?? 0);
     const mine = line.state && line.version >= least ? line : local && local.version >= run.version && validState(local.state) ? local : null;
-    const first = prune(mine?.state ?? (validState(run.state) ? (run.state as unknown as RunState) : initState(run.cards)), alive);
+    const was = mine?.state ?? (validState(run.state) ? (run.state as unknown as RunState) : null);
+    const first = prune(was ? (run.mode === "flash" ? was : recall(was, weak)) : initState(run.cards, weak), alive);
     Object.assign(line, { version: mine?.version ?? run.version, state: first });
     lines.set(run.id, line);
     return { line, first };

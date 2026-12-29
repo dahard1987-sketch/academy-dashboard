@@ -1,10 +1,11 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { Clock3, Square, X } from "lucide-react";
 import { minutesLabel, perCard, useClock, type Pace } from "@features/study";
 import type { CardState, Mode, Result, Run, Step, StepMode, VocabCard } from "@features/vocab";
 import { addTime, arrange, examplesOf, flashSort, isDone, markMuted, meet, modeLabel, quizAnswer, timeOf } from "./engine";
+import { touchDown, type Takeoff } from "./assemble";
 import { useRun } from "./useRun";
 import { briefOf, rangeIndex } from "@features/vocab";
 import { Flash } from "./Flash";
@@ -14,19 +15,20 @@ import { HearSwitch, hasAudio, ListenQuiz } from "./ListenQuiz";
 import { PathBar } from "./PathBar";
 import { useMuted } from "./prefs";
 import { onType } from "./sfx";
+import { cue } from "./speech";
 import { FocusButton } from "@apps/shell";
 import { SoundMenu } from "./SoundMenu";
 import { Streak } from "./Streak";
 import { VerbQuiz } from "./VerbQuiz";
 
 /** 한 회차 풀이. 다 하거나 그만두면 onDone(결과, 끝까지 했는지). steps가 있으면 학습 길의 한 단계 */
-export function Study({ run, cards, levels, user, pace, steps, onDone, onExit, onConflict }: {
-  run: Run; cards: VocabCard[]; levels: CardState[]; user: string; pace: Pace; steps?: Step[];
+export function Study({ run, cards, levels, user, pace, step: at, from, steps, onDone, onExit, onConflict }: {
+  run: Run; cards: VocabCard[]; levels: CardState[]; user: string; pace: Pace; step?: StepMode; /** 시작 화면의 픽토그램 */ from?: Takeoff; steps?: Step[];
   onDone: (r: Result[], whole: boolean) => Promise<void>; onExit: () => void; onConflict: () => void;
 }) {
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
   const alive = useMemo(() => new Set(cards.map((c) => c.id)), [cards]);
-  const { state, latest, record, show, finish, saveError, retry } = useRun(run, user, alive, onConflict);
+  const { state, latest, record, show, finish, saveError, retry } = useRun(run, user, alive, Object.fromEntries(levels.filter((s) => s.debt > 0).map((s) => [s.card_id, s.last_at])), onConflict);
   const ending = useRef(false);
   // 끝내기를 누르면 더 풀지 않는다. 실패해도 "저장 다시"만: 응답만 잃었으면 서버에는 이미 끝난 회차다
   const [stopping, setStopping] = useState<"busy" | "failed">();
@@ -40,6 +42,8 @@ export function Study({ run, cards, levels, user, pace, steps, onDone, onExit, o
   const card = byId.get(state.queue[0]);
   const turn = `${card?.id}-${state.answered}`;
   const clock = useClock(turn);
+  const upcoming = byId.get(state.queue[1]);
+  useEffect(() => { cue(card); cue(upcoming); }, [card, upcoming]); // 소리가 바로 나오게 다음 문제 것까지 받아 둔다
   const ears = useRef(false); // 이 문제를 듣고 푸는지. 채점한 뒤에는 소리를 켜고 꺼도 바뀌지 않는다
   const [answered, setAnswered] = useState(""); // 채점까지 끝난 문제(아직 화면에 있음)
   const counted = useRef(0); // 이 문제에서 이미 더한 시간
@@ -53,6 +57,12 @@ export function Study({ run, cards, levels, user, pace, steps, onDone, onExit, o
   const [step] = useMemo(() => [card ? stepOf(card.id) : 0], [turn]); // eslint-disable-line react-hooks/exhaustive-deps -- 채점한 순간 문제 글이 바뀌지 않게
   /** 객관식 보기도 정답 카드와 같은 만큼 줄인다(길이로 정답이 드러나지 않게) */
   const brief = useCallback((c: VocabCard) => briefOf(c, ix, step, run.id + c.id, dir === "ko"), [ix, step, run.id, dir]);
+
+  const typed = mode !== "flash" && mode !== "choice";
+  useEffect(() => { if (!typed) return; const d = document.documentElement.dataset; d.typing = ""; return () => { delete d.typing; }; }, [typed]);
+  // 픽토그램이 첫 문제로 변한다. 첫 문제 카드는 옆에서 들어오지 않는다
+  const root = useRef<HTMLDivElement>(null), [first] = useState(state.answered);
+  useLayoutEffect(() => { if (from && root.current) return touchDown(from, root.current, at ?? mode, mode); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const end = async () => {
     if (ending.current) return;
@@ -88,35 +98,38 @@ export function Study({ run, cards, levels, user, pace, steps, onDone, onExit, o
   const next = () => { record(timed(card.id)); show(); };
 
   const now = timeOf(state);
-  const here = steps?.find((s) => s.mode === mode);
-  const live = here && steps!.map((s) => (s === here ? { ...s, left: Math.max(0, s.left - done) } : s));
+  const here = steps?.find((s) => s.mode === at);
+  const live = here && steps!.map((s) => (s === here ? at === "again" ? { ...s, total, left: total - done } : { ...s, left: Math.max(0, s.left - done) } : s));
   const left = (total - done) * perCard(mode, pace, { ms: now.solvedMs, cards: now.solved })
     + (steps ?? []).filter((s) => s !== here).reduce((a, s) => a + s.left * perCard(s.mode, pace), 0);
+  const small = clsx("tabular", typed ? "touch:inline" : "");
   return (
-    <div className="mx-auto flex min-h-[calc(var(--screen,100dvh)-9rem)] w-full max-w-2xl flex-col gap-6 pb-24 pt-2">
+    <div ref={root} data-landing={(from && state.answered === first) || undefined}
+      className={clsx("mx-auto flex min-h-[calc(var(--screen,100dvh)-9rem)] w-full max-w-5xl flex-col gap-6 pb-24 pt-2", typed && "touch:min-h-0 touch:gap-3 touch:pb-4 touch:pt-0 touch:has-[[data-continue]]:pb-24")}>
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-2">
           <button type="button" onClick={onExit} aria-label="세트로" className="-ml-2 inline-flex size-10 items-center justify-center rounded-full text-foreground-light hover:bg-surface-200"><X size={20} /></button>
-          {live ? <PathBar steps={live} now={mode as StepMode} className="flex-1" hot={streak >= 5} /> : (
+          {live ? <PathBar steps={live} now={at} className="flex-1" hot={streak >= 5} /> : (
             <div className="h-3 flex-1 overflow-hidden rounded-full bg-surface-300">
               <div className={clsx("h-full rounded-full transition-[width,background-color] duration-300 ease-out motion-reduce:transition-none", streak >= 5 ? "bg-gradient-to-r from-brand from-60% to-warning" : "bg-brand")} style={{ width: `${(done / total) * 100}%` }} />
             </div>
           )}
           <Streak n={streak} />
+          <span className={clsx("hidden text-sm font-bold text-foreground-light", small)}>{done}/{total}</span>
+          {mode !== "flash" && <SoundMenu />}
+          <FocusButton className="-mx-1" />
           <button type="button" onClick={() => void end()} aria-label="끝내기" title="끝내기" className="-mr-2 inline-flex size-10 items-center justify-center rounded-full text-foreground-lighter hover:bg-surface-200"><Square size={15} /></button>
         </div>
-        <div className="flex h-6 items-center gap-3 text-sm font-bold">
-          <span className="text-foreground">{modeLabel[mode]}</span>
+        <div className={clsx("flex h-6 items-center gap-3 text-sm font-bold big:text-base", typed && "touch:hidden")}>
+          <span className="text-foreground">{modeLabel[at ?? mode]}</span>
           <span className="tabular text-foreground-light">{done}/{total}</span>
           <span className="tabular ml-auto inline-flex items-center gap-1 text-foreground-light" aria-label="남은 시간"><Clock3 size={15} />{minutesLabel(left)}</span>
-          {mode !== "flash" && <SoundMenu />}
-          <FocusButton className="-ml-2 -mr-2" />
         </div>
       </div>
       {saveError && <button type="button" onClick={() => void retry()} className="self-start rounded-md border border-destructive/40 px-2 py-1 text-xs text-destructive">저장 안 됨</button>}
       <Judged value={judged}>
       {/* 쓰는 문제는 손으로 누르는 기기에서 위로 붙인다: 자판이 열리고 닫혀도 카드가 제자리 */}
-      <div onInput={onType} className={clsx("flex flex-1 flex-col justify-center", mode !== "flash" && mode !== "choice" && "[@media(pointer:coarse)]:justify-start")}>
+      <div onInput={onType} className={clsx("flex flex-1 flex-col justify-center", typed && "touch:justify-start")}>
         {mode === "flash" && <Flash card={card} next={byId.get(state.queue[1])} turn={state.answered} onSort={(k) => { record(flashSort(timed(card.id), card.id, k)); show(); }}
           onMix={(on) => { record(arrange(latest(), on, cards.map((c) => c.id))); show(); }} />}
         {mode === "choice" && <Choice key={turn} card={card} pool={cards} dir={dir} onAnswer={next} brief={brief} />}

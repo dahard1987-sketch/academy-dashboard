@@ -18,7 +18,7 @@ function Inner() {
   const day = num("day"), test = day ? trialOf(day) : num("test");
   return (
     <AppShell roles={day ? STAFF : ALL} page="단어 학습" focusable>
-      {(me) => <PageContainer size="small" className="py-4">{learner(me) ? <Learn key={test} test={test || 0} go={params.get("go") === "1"} student={learner(me)!} user={me.user_id} staff={me.role !== "student"} /> : null}</PageContainer>}
+      {(me) => <PageContainer className="py-4">{learner(me) ? <Learn key={test} test={test || 0} go={params.get("go") === "1"} student={learner(me)!} user={me.user_id} staff={me.role !== "student"} /> : null}</PageContainer>}
     </AppShell>
   );
 }

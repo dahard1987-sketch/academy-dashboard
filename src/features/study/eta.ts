@@ -1,7 +1,7 @@
 import type { Pace } from "./api";
 
 /** 기록이 없을 때 해결한 문항 하나에 걸린다고 보는 시간(ms, 다시 푸는 것 포함) */
-const BASE: Record<string, number> = { flash: 3500, choice: 5500, typing: 10_000, example: 15_000, listen: 11_000, irregular: 14_000, grammar: 12_000, listening: 25_000 };
+const BASE: Record<string, number> = { flash: 3500, choice: 5500, typing: 10_000, example: 15_000, listen: 11_000, irregular: 14_000, again: 14_000, grammar: 12_000, listening: 25_000 };
 const BASE_WEIGHT = 10;  // 기본값은 문항 10개만큼의 무게
 const PAST_MAX = 30;     // 지난 기록은 아무리 많아도 30개만큼
 const NOW_WEIGHT = 3;    // 지금 회차의 한 문항은 세 문항만큼

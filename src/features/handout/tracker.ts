@@ -1,4 +1,4 @@
-import { ONEHOUR, monthRange, type Handout, type Subj } from "./model";
+import { ONEHOUR, type Handout, type Subj } from "./model";
 import { isBB, splitParts, unitOf } from "./text";
 
 export type TCol = { due: string; subj: Subj; label: string; unit: string | null; groupStart: boolean };
@@ -6,10 +6,9 @@ export type Tracker = { cols: TCol[]; groups: { due: string; span: number }[] };
 
 /** 이번 달 안에 마감인 숙제를 마감일별 칸으로. 브라이트북은 따로 한 칸, 원아워는 칸을 만들지 않는다 */
 export function buildTracker(h: Handout): Tracker {
-  const { to } = monthRange(h.month);
   const cols: TCol[] = [];
   for (const w of h.homework) {
-    if (w.due > to) continue;
+    if (w.due > h.to) continue;
     const parts = splitParts(w.text);
     const bb = parts.find(isBB);
     const rest = parts.filter((p) => !isBB(p) && p.replace(ONEHOUR, "").trim());

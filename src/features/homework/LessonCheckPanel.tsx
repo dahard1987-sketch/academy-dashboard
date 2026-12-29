@@ -12,12 +12,12 @@ const STYLE: Record<Completion, string> = {
 };
 
 /** 교재 숙제 하나의 학생별 확인. item이 없으면 지워졌거나 다른 반의 숙제다 */
-export function LessonCheckPanel({ item, students, records, me, onClose }: {
+export function LessonCheckPanel({ item, students, records, me, onClose, inUrl }: {
   item?: LessonItem; students: { id: string; name_ko: string; name_en: string | null }[];
-  records: ReturnType<typeof useHomeworkRecords>; me: string; onClose: () => void;
+  records: ReturnType<typeof useHomeworkRecords>; me: string; onClose: () => void; inUrl?: boolean;
 }) {
   return (
-    <SidePanel open onClose={onClose} title="교재 숙제" description={item && [item.homework, item.homework_due && `마감 ${mdLabel(item.homework_due)}`].filter(Boolean).join(", ")}>
+    <SidePanel open inUrl={inUrl} onClose={onClose} title="교재 숙제" description={item && [item.homework, item.homework_due && `마감 ${mdLabel(item.homework_due)}`].filter(Boolean).join(", ")}>
       {!item ? <EmptyState title="숙제 없음" /> : records.isPending ? <Skeleton /> : !records.data ? <LoadError onRetry={() => void records.refetch()} /> : (
         <ul className="divide-y rounded-md border">
           {students.map((s) => {

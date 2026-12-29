@@ -23,7 +23,7 @@ function VocabTabs() {
   const router = useRouter();
   return (
     <PageContainer className="flex flex-col gap-5 py-6">
-      <Tabs items={TABS} value={tab} onChange={(v) => router.replace(to.wordbook(v === "cards" ? { tab: v } : {}))} />
+      <Tabs items={TABS} value={tab} onChange={(v) => router.push(to.wordbook(v === "cards" ? { tab: v } : {}))} />
       {tab === "tests" ? <TestHub /> : <CardEditor />}
     </PageContainer>
   );

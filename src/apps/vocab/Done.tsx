@@ -4,7 +4,7 @@ import { ArrowRight, Check } from "lucide-react";
 import { minutesLabel, perCard, type Pace } from "@features/study";
 import { NextUp } from "@features/todo";
 import { FocusButton } from "@apps/shell";
-import { nextStep, type Mode, type Result, type Step } from "@features/vocab";
+import { nextStep, type Mode, type Result, type Step, type StepMode } from "@features/vocab";
 import { modeLabel } from "./engine";
 import { ModeIcon } from "./ModeIcon";
 import { PathSteps } from "./PathBar";
@@ -14,36 +14,36 @@ const MAIN = "bg-brand text-white hover:bg-brand-hover", SUB = "border border-de
 const button = (tone: string) => `inline-flex w-full items-center justify-center gap-2 rounded-2xl px-4 font-bold transition active:scale-[0.98] disabled:opacity-60 ${tone}`;
 
 /** 완료: 처음에 맞힌 수 / 푼 수. 학습 길이면 다음 단계, 세트가 다 끝나면 다음 활동과 홈. 끝까지 했으면(whole) 색종이 */
-export function Done({ results, whole, mode, steps, pace, busy, error, student, current, onNext, onRetry, onBack }: {
-  results: Result[]; whole: boolean; mode: Mode; steps?: Step[]; pace: Pace; busy: boolean; error: string | null;
+export function Done({ results, whole, mode, step, steps, pace, busy, error, student, current, onNext, onRetry, onBack }: {
+  results: Result[]; whole: boolean; mode: Mode; step?: StepMode; steps?: Step[]; pace: Pace; busy: boolean; error: string | null;
   /** 다음 활동을 찾을 학생(교직원이면 없음)과 지금 활동 */
   student?: string; current: string;
   onNext: () => void; onRetry: (ids: string[]) => void; onBack: () => void;
 }) {
-  const first = results.filter((r) => r.known && !r.hard).length;
+  const first = results.filter((r) => r.first || (r.known && !r.hard)).length;
   const again = results.filter((r) => r.hard || !r.known).map((r) => r.card);
   const rate = results.length ? first / results.length : 0;
   const next = steps && nextStep(steps);
   const all = !!steps?.length && !next; // 세트의 단계를 모두 끝냄
   return (
-    <div className="relative mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-md flex-col items-center justify-center gap-10 py-6">
+    <div className="relative mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-md flex-col big:max-w-2xl items-center justify-center gap-10 py-6">
       <FocusButton className="absolute right-0 top-0" />
       {whole && results.length > 0 && <Confetti count={all ? 110 : again.length ? 28 : 64} />}
       {results.length > 0 && (
         <div className="flex flex-col items-center gap-4">
-          <div className="relative flex size-48 items-center justify-center">
+          <div className="relative flex size-48 big:size-64 items-center justify-center">
             <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" fill="none" strokeWidth={7} aria-hidden>
               <circle cx={50} cy={50} r={46} className="stroke-surface-300" />
               {rate > 0 && <circle cx={50} cy={50} r={46} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - rate}
                 strokeLinecap={rate < 1 ? "round" : "butt"} className={`vocab-ring ${rate === 1 ? "stroke-success" : "stroke-brand"}`} />}
             </svg>
-            <span className="vocab-bump tabular text-5xl font-extrabold text-foreground">{first}<span className="text-2xl font-semibold text-foreground-lighter">/{results.length}</span></span>
+            <span className="vocab-bump tabular text-5xl font-extrabold big:text-7xl text-foreground">{first}<span className="text-2xl font-semibold text-foreground-lighter">/{results.length}</span></span>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-lg font-bold text-foreground">{whole && <Check size={20} strokeWidth={3} className="text-success" />}{modeLabel[mode]}</span>
+          <span className="inline-flex items-center gap-1.5 text-lg font-bold text-foreground big:text-2xl">{whole && <Check size={20} strokeWidth={3} className="text-success" />}{modeLabel[step ?? mode]}</span>
         </div>
       )}
       {steps && <div className="w-full"><PathSteps steps={steps} now={next?.mode} /></div>}
-      <div className="flex w-full flex-col gap-3">
+      <div className="flex w-full max-w-lg flex-col gap-3">
         {error && <p className="text-sm text-destructive">{error}</p>}
         {next && (
           <button type="button" onClick={onNext} disabled={busy} autoFocus className={`${button(MAIN)} h-16`}>

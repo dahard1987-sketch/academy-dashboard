@@ -30,7 +30,7 @@ export function StudentHome({ me }: { me: Profile }) {
     <>
       <div className="border-b bg-background"><PageContainer>
         <Tabs items={[{ value: "todo", label: "할 일" }, { value: "record", label: "내 기록" }]} value={record ? "record" : "todo"} className="border-b-0 pt-2"
-          onChange={(t) => router.replace(to.studentHome(t === "record" ? "record" : undefined))} />
+          onChange={(t) => router.push(to.studentHome(t === "record" ? "record" : undefined))} />
       </PageContainer></div>
       {record ? <Detail key={s.id} s={s} solve /> : <Todo key={s.id} s={s} />}
     </>

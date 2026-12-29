@@ -78,7 +78,7 @@ const report = [];
 for (const role of Object.keys(ROUTES).filter((r) => !ONLY_ROLE || r === ONLY_ROLE)) {
   if (AS) accounts[role] = AS;
   if (!accounts[role]) { report.push({ role, route: "-", error: "계정 없음" }); continue; }
-  const ctx = await browser.newContext({ viewport: arg("phone") ? { width: 390, height: 844 } : { width: 1440, height: 900 }, reducedMotion: arg("still") ? "reduce" : "no-preference", locale: "ko-KR", timezoneId: "Asia/Seoul", hasTouch: !!arg("touch"), isMobile: !!arg("touch"), ignoreHTTPSErrors: !!PROXY });
+  const ctx = await browser.newContext({ viewport: arg("phone") ? { width: 390, height: 844 } : (([width, height]) => ({ width, height }))((arg("size") ?? "1440x900").split("x").map(Number)), reducedMotion: arg("still") ? "reduce" : "no-preference", locale: "ko-KR", timezoneId: "Asia/Seoul", hasTouch: !!arg("touch"), isMobile: !!arg("touch"), ignoreHTTPSErrors: !!PROXY });
   // Date만 고정 (page.clock은 networkidle을 막음)
   await ctx.addInitScript(`{const T=${NOW.getTime()},D=Date;class F extends D{constructor(...a){a.length?super(...a):super(T)}static now(){return T}}globalThis.Date=F}`);
   const page = await ctx.newPage();

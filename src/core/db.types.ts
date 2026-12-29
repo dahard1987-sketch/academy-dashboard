@@ -1360,6 +1360,24 @@ export type Database = {
         }
         Relationships: []
       }
+      textbook_covers: {
+        Row: {
+          title: string
+          image: string
+          updated_at: string
+        }
+        Insert: {
+          title: string
+          image: string
+          updated_at?: string
+        }
+        Update: {
+          title?: string
+          image?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       textbook_uses: {
         Row: {
           id: number

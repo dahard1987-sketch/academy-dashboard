@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { BookOpen, DoorOpen, GraduationCap, Search, Table2, User } from "lucide-react";
-import { to } from "@core";
+import { isHere, leaveLayer, to, useLayer } from "@core";
 import { useStudentIndex } from "@entities/student";
 import { useBase } from "@entities/class";
 import { useBookTitles } from "@features/textbooks";
@@ -44,16 +44,22 @@ function Dialog({ onClose }: { onClose: () => void }) {
     ].slice(0, 30);
   }, [q, students.data, base, books.data]);
 
-  const go = (h?: Hit) => { if (!h) return; onClose(); router.push(h.href); };
+  useLayer(true, onClose);
+  // 창 안 어디에 있든 Esc는 이 창만 닫는다. 뒤에 깔린 패널은 그대로
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } };
+    window.addEventListener("keydown", esc, true);
+    return () => window.removeEventListener("keydown", esc, true);
+  }, [onClose]);
+  const go = (h?: Hit) => { if (!h) return; if (isHere(h.href)) return onClose(); leaveLayer(); onClose(); router.push(h.href); };
   const key = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") onClose();
-    else if (e.key === "ArrowDown") { e.preventDefault(); setAt((i) => Math.min(i + 1, hits.length - 1)); }
+    if (e.key === "ArrowDown") { e.preventDefault(); setAt((i) => Math.min(i + 1, hits.length - 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setAt((i) => Math.max(i - 1, 0)); }
     else if (e.key === "Enter") go(hits[at]);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 px-4 pt-[12vh]" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-[70] flex items-start justify-center bg-black/40 px-4 pt-[12vh] touch:pt-4" onMouseDown={onClose}>
       <div role="dialog" aria-label="검색" className="w-full max-w-lg overflow-hidden rounded-lg border bg-surface-100 shadow-xl" onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b px-3">
           <Search size={16} className="text-foreground-lighter" />
@@ -61,7 +67,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
             className="h-11 flex-1 bg-transparent text-sm text-foreground outline-none" />
         </div>
         {hits.length > 0 && (
-          <ul className="max-h-[50vh] overflow-y-auto py-1">
+          <ul className="max-h-[50vh] touch:max-h-[calc(var(--screen,60vh)-6rem)] overflow-y-auto py-1">
             {hits.map((h, i) => (
               <li key={h.key}>
                 <button onMouseEnter={() => setAt(i)} onClick={() => go(h)}

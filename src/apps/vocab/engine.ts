@@ -2,6 +2,7 @@
 import type { Dir, Mode, Result, VocabCard } from "@features/vocab";
 import { displayMeaning, parseMeaning } from "@features/vocab";
 
+export type Weak = Record<string, string>;
 export type RunState = {
   queue: string[];   // 이번 라운드에 남은 카드(맨 앞이 지금)
   later: string[];   // 낱말카드: 몰라 무더기(다음 라운드)
@@ -12,6 +13,12 @@ export type RunState = {
   muted?: string[];  // 듣기 회차에서 소리 없이 푼 카드
   /** 보기에서 맞혀 이제 쓸 차례인 불규칙동사 */
   met?: string[];
+  /** 틀린 카드가 앞으로 맞혀야 하는 횟수 */
+  owe?: Record<string, number>;
+  /** 이 회차가 약하다고 알고 낸 카드와 그때의 마지막 기록 시각 */
+  weak?: Weak;
+  /** 처음 답이 맞은 카드. 뒤에 섞여 나와 틀려도 점수는 그대로 */
+  first?: string[];
   time?: Record<string, number>; // 카드마다 쓴 시간(ms, 다시 푼 것 포함)
 };
 
@@ -21,7 +28,16 @@ export const shuffle = <T,>(xs: T[], rand = Math.random) => {
   return a;
 };
 
-export const initState = (cards: string[]): RunState => ({ queue: [...cards], later: [], known: [], misses: {}, answered: 0, round: 1 });
+/** weak: 아직 약한 카드. 앞에서 틀리고 그만뒀어도 두 번 맞혀야 끝난다 */
+export const initState = (cards: string[], weak: Weak = {}): RunState => ({ queue: [...cards], later: [], known: [], misses: {}, owe: Object.fromEntries(Object.keys(weak).map((id) => [id, 2])), weak, answered: 0, round: 1 });
+
+/** 이어 할 때: 그만둔 사이 다른 데서 틀린 카드는 여기서 맞혔어도 다시 두 번 */
+export function recall(s: RunState, weak: Weak): RunState {
+  const mine = new Set([...s.queue, ...s.known]), fresh = Object.keys(weak).filter((id) => mine.has(id) && s.weak?.[id] !== weak[id]);
+  if (!fresh.length) return s;
+  return { ...s, known: s.known.filter((id) => !fresh.includes(id)), queue: [...s.queue, ...fresh.filter((id) => !s.queue.includes(id))],
+    owe: { ...s.owe, ...Object.fromEntries(fresh.map((id) => [id, 2])) }, weak: { ...s.weak, ...weak } };
+}
 
 /** 낱말카드 분류. 라운드가 끝나면 몰라 무더기로 다음 라운드 */
 export function flashSort(s: RunState, id: string, know: boolean): RunState {
@@ -33,12 +49,18 @@ export function flashSort(s: RunState, id: string, know: boolean): RunState {
   return queue.length ? next : { ...next, queue: later, later: [], round: later.length ? s.round + 1 : s.round };
 }
 
-/** 문제(객관식, 쓰기) 채점 반영. 틀리면 몇 장 뒤에 다시 */
-export function quizAnswer(s: RunState, id: string, ok: boolean): RunState {
-  const rest = s.queue.filter((x) => x !== id);
-  if (ok) return { ...s, queue: rest, known: [...s.known, id], answered: s.answered + 1 };
-  const at = Math.min(rest.length, 3);
-  return { ...s, queue: [...rest.slice(0, at), id, ...rest.slice(at)], misses: { ...s.misses, [id]: (s.misses[id] ?? 0) + 1 }, answered: s.answered + 1 };
+const GAP = 3;
+/** 다시 낼 카드 앞에 GAP장이 안 되면 이미 맞힌 카드를 섞는다(방금 본 답을 외워서 맞히지 않게) */
+const spaced = (s: RunState, rest: string[], id: string) =>
+  rest.length >= GAP ? rest : [...rest, ...shuffle(s.known.filter((x) => x !== id && !rest.includes(x))).slice(0, GAP - rest.length)];
+/** 문제(객관식, 쓰기) 채점 반영. 틀리면 몇 장 뒤에 다시, 맞히면 맨 뒤에서 한 번 더 맞혀야 끝난다. 섞여 나온 맞힌 카드도 틀리면 다시 */
+export function quizAnswer(was: RunState, id: string, ok: boolean): RunState {
+  const s = ok && !was.misses[id] && !was.first?.includes(id) ? { ...was, first: [...(was.first ?? []), id] } : was;
+  const rest = s.queue.filter((x) => x !== id), owe = s.owe?.[id] ?? 0, answered = s.answered + 1;
+  if (ok && owe > 1) return { ...s, queue: [...spaced(s, rest, id), id], owe: { ...s.owe, [id]: owe - 1 }, answered };
+  if (ok) return { ...s, queue: rest, known: s.known.includes(id) ? s.known : [...s.known, id], owe: { ...s.owe, [id]: 0 }, answered };
+  const next = spaced(s, rest, id);
+  return { ...s, queue: [...next.slice(0, GAP), id, ...next.slice(GAP)], known: s.known.filter((x) => x !== id), owe: { ...s.owe, [id]: 2 }, misses: { ...s.misses, [id]: (s.misses[id] ?? 0) + 1 }, answered };
 }
 
 /** 불규칙동사 보기에서 맞힘: 쓰기는 맨 뒤에서. 방금 고른 것을 바로 쓰지 않게 */
@@ -59,8 +81,8 @@ export const markMuted = (s: RunState, id: string): RunState => (s.muted?.includ
 
 /** 범위에서 빠지거나 숨긴 카드를 뺀다. 이번 라운드가 비면 몰라 무더기로 넘어간다 */
 export function prune(s: RunState, alive: Set<string>): RunState {
-  const queue = s.queue.filter((id) => alive.has(id)), later = s.later.filter((id) => alive.has(id));
-  return queue.length || !later.length ? { ...s, queue, later } : { ...s, queue: later, later: [], round: s.round + 1 };
+  const queue = s.queue.filter((id) => alive.has(id)), later = s.later.filter((id) => alive.has(id)), known = s.known.filter((id) => alive.has(id));
+  return queue.length || !later.length ? { ...s, queue, later, known } : { ...s, known, queue: later, later: [], round: s.round + 1 };
 }
 
 /** 지금 카드는 두고 남은 카드만 섞거나 책 순서(book)로 되돌린다. 기록은 그대로 */
@@ -74,8 +96,8 @@ export const isDone = (s: RunState) => s.queue.length === 0 && s.later.length ==
 /** 완료 결과: 본 카드만. 어려움은 한 번이라도 몰라요/틀림 */
 export function resultsOf(s: RunState, all: string[]): Result[] {
   const known = new Set(s.known);
-  return all.filter((id) => known.has(id) || s.misses[id])
-    .map((id) => ({ card: id, known: known.has(id), hard: (s.misses[id] ?? 0) > 0, ...(s.muted?.includes(id) ? { heard: false } : {}) }));
+  return all.filter((id) => known.has(id) || s.misses[id] || s.first?.includes(id))
+    .map((id) => ({ card: id, known: known.has(id), hard: (s.misses[id] ?? 0) > 0, ...(s.first?.includes(id) ? { first: true } : {}), ...(s.muted?.includes(id) ? { heard: false } : {}) }));
 }
 
 // --- 문제 만들기 ---
@@ -126,7 +148,7 @@ export function choicesFor(c: VocabCard, pool: VocabCard[], dir: Dir, rand = Mat
   return shuffle([c, ...others], rand);
 }
 
-export const modeLabel: Record<Mode, string> = { flash: "낱말카드", choice: "객관식", typing: "쓰기", example: "예문", listen: "듣기", irregular: "불규칙" };
+export const modeLabel: Record<Mode | "again", string> = { flash: "낱말카드", choice: "객관식", typing: "쓰기", example: "예문", listen: "듣기", irregular: "불규칙", again: "틀린 단어" };
 
 // --- 예문 빈칸 ---
 export type Seg = [number, string];

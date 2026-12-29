@@ -1,19 +1,19 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { livePhases, stepsOf, verbCount, verbRounds, type Phase } from "./path";
+import { exampleCount, livePhases, stepsOf, verbCount, verbIn, verbRounds, type Phase } from "./path";
 import { typeable } from "./senses";
 import { isTrial, trial, trialFinish, trialPhase, trialProgress, trialSave, trialStart } from "./trial";
 import { today, addDays, changed, fetchAll, must, queryClient, supabase, type Tables } from "@core";
 
 export type VocabCard = Pick<Tables<"vocab_cards">, "id" | "day_id" | "word" | "meaning" | "audio" | "sort" | "examples" | "related">;
 export type VocabDay = Pick<Tables<"vocab_days">, "id" | "n" | "title" | "book_id"> & { vocab_books: { title: string; verbs_book_id: number | null; verbs_past: boolean } | null };
-export type CardState = Pick<Tables<"vocab_state">, "card_id" | "status" | "hard" | "level" | "debt">;
+export type CardState = Pick<Tables<"vocab_state">, "card_id" | "status" | "hard" | "level" | "debt" | "last_at">;
 export type Run = Tables<"vocab_runs">;
 /** 학습 세트 = 범위 Day가 붙은 단어시험 */
 export type VocabSet = Pick<Tables<"word_tests">, "id" | "class_id" | "date" | "range" | "verbs"> & { days: VocabDay[] };
 export type Mode = "flash" | "choice" | "typing" | "example" | "listen" | "irregular";
 export type Dir = "en" | "ko";
 /** heard: 듣기 회차에서 소리를 듣고 풀었는지(못 들어요면 false, 단계가 덜 오른다) */
-export type Result = { card: string; known: boolean; hard: boolean; heard?: boolean };
+export type Result = { card: string; known: boolean; hard: boolean; heard?: boolean; /** 처음 답이 맞음(점수) */ first?: boolean };
 
 export const vocabKeys = {
   sets: (student: string) => ["student", student, "vocab", "sets"] as const,
@@ -43,21 +43,33 @@ export const useMySets = (student: string) => useQuery({
     const dayIds = [...new Set(sets.flatMap((s) => s.days.map((d) => d.id)))];
     if (!dayIds.length) return [];
     const cards = await fetchAll<{ id: string; day_id: number; word: string; meaning: string; ex: unknown }>((a, b) => supabase.from("vocab_cards").select("id,day_id,word,meaning,ex:examples->0->en->0->0").in("day_id", dayIds).eq("active", true).order("id").range(a, b));
-    const state = await fetchAll<{ card_id: string; status: string }>((a, b) => supabase.from("vocab_state").select("card_id,status").eq("student_id", student).order("card_id").range(a, b));
+    const state = await fetchAll<{ card_id: string; status: string; debt: number }>((a, b) => supabase.from("vocab_state").select("card_id,status,debt").eq("student_id", student).order("card_id").range(a, b));
     const seen = new Set(state.map((x) => x.card_id)), known = new Set(state.filter((x) => x.status === "known").map((x) => x.card_id));
+    const weak = new Set(state.filter((x) => x.debt > 0).map((x) => x.card_id)), words = new Set(cards.map((c) => c.id)), other = [...weak].filter((id) => !words.has(id));
+    const weakVerbs = await fetchDays(sets.some((s) => s.verbs) ? other : []);
     const phases = must<Phase[]>(await supabase.from("study_phases").select(PHASE).eq("student_id", student).in("test_id", sets.map((s) => s.id)));
     return sets.map((s) => {
       const ids = new Set(s.days.map((d) => d.id));
       const mine = cards.filter((c) => ids.has(c.day_id));
       const inSet = new Set(mine.map((c) => c.id));
       const k = mine.filter((c) => known.has(c.id)).length;
+      const typing = typeable(mine), canType = new Set(typing.map((c) => c.id)), ex = mine.filter((c) => c.ex != null), rounds = verbRounds(s.verbs ? s.days : []);
+      const book = s.days.find((d) => d.vocab_books?.verbs_book_id)?.vocab_books?.verbs_book_id;
       const steps = stepsOf(livePhases(phases.filter((p) => p.test_id === s.id), s.days),
-        { typing: typeable(mine).length, unknown: mine.length - k, examples: mine.filter((c) => c.ex != null).length, verbs: verbCount(verbRounds(s.verbs ? s.days : [])) },
-        (id, mode) => mode === "irregular" || inSet.has(id));
+        { typing: [...canType], unknown: mine.length - k, examples: exampleCount(ex.length, ex.filter((c) => !canType.has(c.id)).length), verbs: verbCount(rounds),
+          weak: mine.filter((c) => weak.has(c.id)).length + weakVerbs.filter((d) => rounds.now.length && d.book_id === book && verbIn(rounds, d.n)).length },
+        (id, mode) => (mode === "irregular" ? s.verbs : inSet.has(id)));
       return { ...s, total: mine.length, known: k, steps, some: mine.some((c) => seen.has(c.id)) || phases.some((p) => p.test_id === s.id) };
     });
   },
 });
+
+/** 카드마다 들어 있는 Day */
+async function fetchDays(ids: string[]) {
+  const out: { book_id: number; n: number }[] = [];
+  for (let i = 0; i < ids.length; i += 100) out.push(...must<{ vocab_days: { book_id: number; n: number } | null }[]>(await supabase.from("vocab_cards").select("vocab_days(book_id,n)").in("id", ids.slice(i, i + 100))).flatMap((c) => c.vocab_days ?? []));
+  return out;
+}
 
 const CARD = "id,day_id,word,meaning,audio,sort,examples,related";
 /** 그 범위에서 볼 불규칙동사: 이번 회(now)와 앞 회(past) */
@@ -84,7 +96,7 @@ export const useSet = (test: number, student: string) => useQuery({
     const verbs = await fetchVerbs(rest.verbs ? days : []);
     if (isTrial(test)) { const x = trial(test); return { set: { ...rest, days } as VocabSet, cards, verbs, state: [...x.state.values()], stars: [...x.stars], phases: livePhases(x.phases, days), open: [...x.runs] }; }
     const ids = new Set([...cards, ...verbs.now, ...verbs.past].map((c) => c.id));
-    const state = (await fetchAll<CardState>((a, b) => supabase.from("vocab_state").select("card_id,status,hard,level,debt").eq("student_id", student).order("card_id").range(a, b))).filter((s) => ids.has(s.card_id));
+    const state = (await fetchAll<CardState>((a, b) => supabase.from("vocab_state").select("card_id,status,hard,level,debt,last_at").eq("student_id", student).order("card_id").range(a, b))).filter((s) => ids.has(s.card_id));
     const stars = must<{ card_id: string }[]>(await supabase.from("vocab_stars").select("card_id").eq("student_id", student)).map((s) => s.card_id).filter((id) => ids.has(id));
     const open = must<Run[]>(await supabase.from("vocab_runs").select("*").eq("student_id", student).eq("test_id", test).is("finished_at", null).order("started_at", { ascending: false }).limit(12));
     const phases = livePhases(must<Phase[]>(await supabase.from("study_phases").select(PHASE).eq("student_id", student).eq("test_id", test)), days);
@@ -115,6 +127,8 @@ export const setStar = (card: string, on: boolean) => rpc<null>("vocab_star", { 
 export const staffLearner = (userId: string) => `staff:${userId}`;
 /** 교직원만: 범위(cards)의 내 진도를 지우거나(reset) 모두 외움으로(pass) */
 export const staffProgress = async (test: number, kind: "reset" | "pass", cards: string[]) => isTrial(test) ? trialProgress(test, kind, cards) : rpc<null>(`vocab_staff_${kind}`, { p_test: test });
+/** 학생: 내 암기도를 처음으로. test가 없으면 내 세트 모두(040). 선생님이 7일 안에 되돌릴 수 있다 */
+export const myReset = (test?: number) => rpc<null>("vocab_my_reset", { p_test: test ?? null });
 /** 원장, 강사: 학생 한 명(없으면 반 전체, 031)의 그 시험 진도를 지운다(029). 별표, 끝낸 회차, 점수는 남는다 */
 export const resetProgress = (test: number, student?: string) =>
   student ? rpc<null>("vocab_reset", { p_test: test, p_student: student }) : rpc<null>("vocab_reset_class", { p_test: test });
@@ -219,20 +233,3 @@ export function useCardSave(dayId: number) {
     return error?.message;
   };
 }
-
-export type Upcoming = {
-  test_id: number; class_id: string; class_name: string; date: string; range: string | null; mine: boolean;
-  book_id: number | null; book_title: string | null; day_from: number | null; day_to: number | null; days: number; cards: number;
-  students: number; started: number; done: number; known: number; sheets: number;
-};
-/** 단어장 첫 화면이 보는 기간(날 수) */
-const PAST = 7, AHEAD = 28;
-/** 앞뒤 기간의 반 단어시험과 학습 진도 */
-export const useUpcoming = () => useQuery({
-  queryKey: [...vocabKeys.upcoming, today()],
-  queryFn: async () => {
-    const { data, error } = await supabase.rpc("vocab_upcoming" as never, { p_from: addDays(today(), -PAST), p_to: addDays(today(), AHEAD) } as never);
-    if (error) throw new Error(error.message);
-    return (data ?? []) as Upcoming[];
-  },
-});

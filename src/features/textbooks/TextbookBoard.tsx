@@ -36,7 +36,7 @@ export function TextbookBoard({ filters, me }: { filters: BookFilters; me: strin
   const teacherById = new Map(teacherList?.map((t) => [t.id, t]));
   const ready = !!(classes.data && students.data && teacherList && vocab.data);
   const failed = [uses, classes, students, vocab].filter((q) => q.isError);
-  const change = (patch: Partial<BookFilters>) => router.push(to.books({ ...filters, ...patch }), { scroll: false });
+  const change = (patch: Partial<BookFilters>) => router.replace(to.books({ ...filters, ...patch }), { scroll: false });
   const saved = () => {
     setPanel(undefined);
     void changed.textbooks();

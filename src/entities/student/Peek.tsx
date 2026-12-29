@@ -16,7 +16,7 @@ export function StudentPeek({ id, onClose, children }: { id: string; onClose: ()
   const q = useStudent(id);
   const d = q.data;
   return (
-    <SidePanel open onClose={onClose} title={d ? studentName(d.student) : "학생"} description={d ? [d.student.grade, d.student.school].filter(Boolean).join(", ") || undefined : undefined}
+    <SidePanel open inUrl onClose={onClose} title={d ? studentName(d.student) : "학생"} description={d ? [d.student.grade, d.student.school].filter(Boolean).join(", ") || undefined : undefined}
       footer={<Link href={to.student(id)} className={buttonClass("default", "tiny")}><ExternalLink />학생 화면</Link>}>
       {q.isPending ? <Skeleton rows={6} /> : q.error && !d ? <LoadError onRetry={() => void q.refetch()} /> : !d ? <p className="text-sm text-foreground-lighter">학생 없음</p> : (
         <div className="space-y-5">

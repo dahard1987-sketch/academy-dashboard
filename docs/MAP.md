@@ -17,6 +17,7 @@
 | `insertOnce.ts` | `insertOnce` 추가를 한 번만 남긴다(응답 유실, 자동 재전송 대조) |
 | `fetchAll.ts` | `fetchAll` 1000행 넘는 조회, `must` 실패면 던짐 |
 | `peek.ts` | `openPeek` `closePeek` 옆 패널 미리보기(`&peek=`) |
+| `layer.ts` | 뒤로가기 규칙. `useLayer`(뜬 것을 뒤로가기로 하나씩 닫기, `SidePanel`은 이미 씀), `leaveLayer`(닫으면서 이동할 때 먼저), `backTo`(`BackLink`가 씀). 탭과 반 고르기는 `router.push`, 날짜와 필터는 `router.replace` |
 | `db.types.ts` | 자동 생성. `Tables<"x">`만 쓴다 |
 
 ## 옮긴 모듈
@@ -36,7 +37,7 @@
 | `src/entities/class` | `ClassPeek`, `ClassLink`, `TermPicker`, `ClassTermNav`(학기, 이전, 다음 반, 교재), `useTerms`, `createNextTerm` | |
 | `src/features/roster` | 반 명단 바꾸기, 새 학기 편성(`Placement`) | `/director/classes` |
 | `src/features/textbooks` | 교재 사용 이력(반, 옛 반 이름, 개인) | `/books?term=&class=&student=&teacher=` |
-| `src/ui` | `kit.tsx`(버튼, 카드, 입력, 표 등 기본 부품) `SidePanel` `Skeleton` `LoadError` `SaveFailed` `WeekGrid` `DayStrip` `pack` `tintOf` `dotOf` `weekDays` (새 공용 부품은 여기에) | |
+| `src/ui` | `kit.tsx`(버튼, 카드, 입력, 표 등 기본 부품) `SidePanel` `BackLink`(나온 화면으로) `Skeleton` `LoadError` `SaveFailed` `WeekGrid` `DayStrip` `pack` `tintOf` `dotOf` `weekDays` (새 공용 부품은 여기에) | |
 | `app/PeekHost.tsx` | 모든 화면 위의 옆 패널 | `&peek=student:ID` |
 
 ## 화면 조립 (app/)
@@ -46,7 +47,7 @@
 | `app/teacher/page.tsx`, `app/director/page.tsx` | `/teacher`, `/director` | 홈. 블록은 `features/dashboard` |
 | `app/director/classes/page.tsx` | `/director/classes` | 반 편성, 학기 선택, 다음 학기 만들기 |
 | `app/calendar/page.tsx` | `/calendar?date=` | 학원 일정(`features/calendar`) |
-| `app/print/handout/page.tsx` | `/print/handout?class=&month=&doc=` | 유인물, 트래커, OX(`features/handout`) |
+| `app/print/handout/page.tsx` | `/print/handout?class=&month=&doc=` | 수업 계획표, 트래커, OX(`features/handout`) |
 | `src/apps/shell` | | `AppShell`(머리줄, 메뉴, 권한), 로고, 테마 |
 | `src/apps/home` | `/student?tab=record`, `/parent` | `StudentHome`. 학생은 할 일(`Todo`)과 내 기록, 학부모는 기록만 |
 | `src/features/todo` | | `useTodo`(단어, 문법, 교재 숙제를 급한 순으로), `NextUp`(끝낸 화면의 다음 활동과 홈) |

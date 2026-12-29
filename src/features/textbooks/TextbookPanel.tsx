@@ -1,5 +1,6 @@
 "use client";
 
+import { CoverPick } from "./CoverPick";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { Save, Trash2 } from "lucide-react";
 import { kstDate, useFormDraft } from "@core";
@@ -91,6 +92,7 @@ export function TextbookPanel({ row, filters, me, options, titles, retryTitles, 
           <Field label="교재"><Input required list={listId} value={form.title} onChange={(e) => set({ title: e.target.value })} /></Field>
           {retryTitles && <LoadError onRetry={retryTitles} />}
           <datalist id={listId}>{titles.map((title) => <option key={title} value={title} />)}</datalist>
+          <Field label="표지"><CoverPick title={form.title.trim()} /></Field>
           <Field label="단어장"><BookSelect label="단어장" options={options.vocab} value={form.vocab_book_id?.toString()} empty="없음"
             onChange={(value) => set({ vocab_book_id: value ? Number(value) : null })} /></Field>
           <Field label="반"><BookSelect label="반" options={options.classes} value={form.class_id} empty="선택 안 함"

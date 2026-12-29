@@ -121,6 +121,13 @@
   :focus-visible { outline: none; box-shadow: 0 0 0 2px rgb(var(--background)), 0 0 0 4px rgb(var(--brand) / 0.6); }
 }
 
+@layer base {
+  /* 손으로 쓰는 문제를 푸는 동안 위쪽 막대를 치운다: 자판이 올라와도 문제와 진행이 함께 보이게 */
+  @media (pointer: coarse) { html[data-typing] [data-topbar] { display: none; } }
+  /* 16px보다 작은 칸을 누르면 아이폰이 화면을 확대한다 */
+  @media (pointer: coarse) { :is(input, select, textarea):is(.text-sm, .text-xs) { font-size: 16px; } }
+}
+
 @layer utilities {
   .tabular { font-variant-numeric: tabular-nums; }
   .scrollbar-none::-webkit-scrollbar { display: none; }

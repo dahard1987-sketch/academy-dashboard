@@ -3,10 +3,11 @@ import { ArrowLeft, Plus, Printer } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { to } from "@core";
-import { Button, Chip, EmptyState, Field, Input, Select, buttonClass, LoadError } from "@ui";
+import { useClassStudents } from "@entities/class";
+import { BackLink, Button, Chip, EmptyState, Field, Input, Select, buttonClass, LoadError } from "@ui";
 import { N_EX, N_WORDS, createEngine, newCode, sheetSize, type Sheet } from "./engine";
 import { NO_VERBS, pickVerbs } from "./irregular";
-import { renderSheets, dateLabel, dayRange } from "./render";
+import { printCopies, renderSheets, dateLabel, dayRange } from "./render";
 import { useBookWords, useSaveSheet, useSheetContext, type SheetRow } from "./api";
 
 const LOGO = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/brand/mpick-mark.png`;
@@ -26,6 +27,7 @@ export function SheetMaker({ testId }: { testId: number }) {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const [typed, setTyped] = useState<{ code: string; n: number } | null>(null); // 이 시험지에 직접 적은 장수
   const save = useSaveSheet(testId);
 
   // 교재를 고르면 그 교재에서 시험에 고른 Day로(여러 교재를 고른 시험은 교재마다 한 장씩)
@@ -50,6 +52,13 @@ export function SheetMaker({ testId }: { testId: number }) {
   const FULL = N_WORDS + ((words.data ?? []).some((w) => w.ex.length) ? N_EX : 0);
   const maxDay = useMemo(() => Math.max(0, ...(words.data ?? []).map((w) => w.d)), [words.data]);
   useEffect(() => { if (root.current && shown) renderSheets(root.current, shown, LOGO); }, [shown]);
+
+  // 문제지 장수: 반 시험지는 반 인원(퇴원 예정, 휴원 제외), 재시험지는 한 장. 정답지는 늘 한 장
+  const roster = useClassStudents(ctx.data?.test.class_id ?? "");
+  const size = roster.data?.filter((s) => s.status !== "leaving" && s.status !== "on_leave").length || 1;
+  const retest = (ctx.data?.sheets.find((r) => r.code === shown?.code)?.kind ?? kind) === "retest";
+  const copies = typed && typed.code === shown?.code ? typed.n : retest ? 1 : size;
+  useEffect(() => (root.current ? printCopies(root.current, Math.min(60, Math.max(1, copies))) : undefined), [copies, !!ctx.data]);
 
   if (ctx.isError) return <LoadError onRetry={() => void ctx.refetch()} />;
   const c = ctx.data;
@@ -81,9 +90,9 @@ export function SheetMaker({ testId }: { testId: number }) {
   return (
     <div className="ws-root flex min-h-dvh bg-surface-200">
       <aside className="ws-noprint sticky top-0 flex h-dvh w-72 shrink-0 flex-col gap-5 overflow-y-auto border-r bg-background p-5">
-        <Link href={to.class(c.test.class_id, { tab: "words" })} className="inline-flex items-center gap-1.5 text-sm text-foreground-light hover:text-foreground">
+        <BackLink href={to.class(c.test.class_id, { tab: "words" })} className="inline-flex items-center gap-1.5 text-sm text-foreground-light hover:text-foreground">
           <ArrowLeft size={14} />{c.className}
-        </Link>
+        </BackLink>
         <div className="text-lg font-medium text-foreground">{dateLabel(c.test.date)} 단어시험</div>
         <Field label="교재">
           <Select value={bookId ?? ""} onChange={(e) => pickBook(Number(e.target.value) || null, c.days)}>
@@ -104,7 +113,11 @@ export function SheetMaker({ testId }: { testId: number }) {
         </div>
         <div className="flex gap-2">
           <Button variant="primary" size="small" onClick={make} disabled={!ready} loading={busy || words.isLoading}><Plus />{pending ? "그대로 만들기" : "새로 만들기"}</Button>
-          <Button size="small" onClick={() => window.print()} disabled={!shown} aria-label="인쇄"><Printer /></Button>
+        </div>
+        <div className="flex items-center gap-2">
+          <Input type="number" min={1} max={60} aria-label="문제지 장수" value={copies || ""} disabled={!shown} onChange={(e) => shown && setTyped({ code: shown.code, n: Number(e.target.value) })} className="w-20 tabular" />
+          <span className="text-sm text-foreground-light">장</span>
+          <Button size="small" onClick={() => window.print()} disabled={!shown || roster.isLoading} aria-label="인쇄"><Printer />인쇄</Button>
         </div>
         {only && <p className="tabular text-xs text-foreground-light">{dayRange({ from, to: toDay, only })}</p>}
         {short !== null && <p role="alert" className="tabular text-xs text-warning-600">{short}/{FULL}</p>}

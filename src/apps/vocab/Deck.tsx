@@ -139,16 +139,16 @@ export function Deck({ ref, card, turn, dirOf, peek, onToss, onFlip, right, stam
   const p = dragging ? near(dx) : 0;
   const under = peek(dx > 0 ? 1 : dx < 0 ? -1 : right);
   return (
-    <div className="-mx-4 overflow-x-clip px-4 xl:-mx-32 xl:px-32">
+    <div className="-mx-4 overflow-x-clip px-4 xl:-mx-16 xl:px-16">
       <div ref={box} className={clsx("relative select-none", className)}>
         {under && (
-          <div aria-hidden className={clsx("pointer-events-none absolute inset-0 origin-bottom", !dragging && "transition-transform duration-200 ease-out motion-reduce:transition-none")}
+          <div data-land aria-hidden className={clsx("pointer-events-none absolute inset-0 origin-bottom", !dragging && "transition-transform duration-200 ease-out motion-reduce:transition-none")}
             style={{ transform: `translateY(${10 * (1 - p)}px) scale(${0.95 + 0.05 * p})` }}>
             {/* 글자는 카드를 꽤 치운 뒤에만: 뒤집는 중간이나 옅어진 카드 너머로 다음 단어가 겹쳐 보이지 않게 */}
             <Face card={under} lang={dirOf(under, turn + 1)} hidden tools={tools} dim={dragging ? 1 - Math.min(1, Math.max(0, Math.abs(dx) / width() - 0.35) / 0.3) : 1} />
           </div>
         )}
-        <div key={turn} className={clsx("absolute inset-0 origin-bottom", turn > 0 && "vocab-rise")} style={{ "--y0": `${10 * (1 - from)}px`, "--s0": 0.95 + 0.05 * from } as CSSProperties}>
+        <div key={turn} data-land className={clsx("absolute inset-0 origin-bottom", turn > 0 && "vocab-rise")} style={{ "--y0": `${10 * (1 - from)}px`, "--s0": 0.95 + 0.05 * from } as CSSProperties}>
           <div role="button" tabIndex={0} aria-label="뒤집기" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={drop}
             // Safari는 손가락을 댈 때 안쪽 글자의 것이 올라온다. 카드 자신의 것만 본다
             onLostPointerCapture={(e) => { if (start.current && e.target === e.currentTarget) drop(); }}
@@ -203,7 +203,7 @@ function Face({ card, lang, back, hidden, dim = 0, tools }: { card: VocabCard; l
     <div inert={hidden} className={clsx("absolute inset-0 rounded-3xl border border-default bg-surface-100 shadow-sm [backface-visibility:hidden]", back && "[transform:rotateX(180deg)]")}>
       <div className="flex size-full flex-col items-center overflow-y-auto touch-pan-y p-8" style={{ opacity: 1 - dim }}>
         <span lang={lang} className={clsx("mt-auto whitespace-pre-line text-center leading-snug text-foreground",
-          lang === "en" ? "text-4xl font-semibold" : text.length > 24 ? "text-xl" : "text-3xl")}>
+          lang === "en" ? "text-4xl font-semibold big:text-6xl" : text.length > 24 ? "text-xl big:text-3xl" : "text-3xl big:text-5xl", (lang === "en" || text.length <= 24) && "big:leading-tight")}>
           {lang === "ko" ? text.replace(/;\s*/g, ";\n") : text}
         </span>
         {back && <Related card={card} />}

@@ -18,7 +18,7 @@ export function StudentWords({ studentId, staff, since, limit }: { studentId: st
   const rows = q.data.filter((x) => !since || x.test.date >= since).slice(0, limit);
   if (!rows.length) return <p className="px-5 py-6 text-center text-sm text-foreground-lighter">시험 없음</p>;
   return (
-    <Table className="max-sm:[&_td]:!px-2.5 max-sm:[&_th]:!px-2.5">
+    <Table className="[@media(max-width:639px)]:[&_td]:!px-2.5 [@media(max-width:639px)]:[&_th]:!px-2.5">
       <thead><tr><th>날짜</th><th>범위</th><th className="!text-right">점수</th><th>결과</th></tr></thead>
       <tbody>
         {rows.map(({ test, r }) => {

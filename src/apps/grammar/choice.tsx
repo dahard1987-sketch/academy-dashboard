@@ -1,7 +1,7 @@
 "use client";
 import { Fragment, useEffect, type ReactNode } from "react";
 import clsx from "clsx";
-import { panelOpen } from "@ui";
+import { Hot, panelOpen } from "@ui";
 import type { Activity, Config } from "./types";
 import { rng, shuffle } from "./rng";
 
@@ -10,17 +10,17 @@ export function Marked({ text, className }: { text: string; className?: string }
   const plain = text.replace(/[{}]/g, "");
   const a = plain.indexOf("["), b = plain.indexOf("]");
   return (
-    <p className={clsx("text-balance text-center text-3xl font-semibold leading-snug tracking-tight text-foreground sm:text-4xl", className)}>
+    <p className={clsx("text-balance text-center text-3xl font-semibold leading-snug tracking-tight text-foreground sm:text-4xl big:text-6xl big:leading-tight", className)}>
       {a < 0 ? plain : <>{plain.slice(0, a)}<span className="text-brand-600 underline decoration-brand decoration-4 underline-offset-8">{plain.slice(a + 1, b)}</span>{plain.slice(b + 1)}</>}
     </p>
   );
 }
 
-/** text 안의 mark 부분만 굵게 */
+/** text 안의 mark 부분만 강조 */
 export function Emph({ text, mark }: { text: string; mark?: string }) {
   const i = mark ? text.indexOf(mark) : -1;
   if (!mark || i < 0) return <>{text}</>;
-  return <>{text.slice(0, i)}<strong className="font-semibold text-brand-600">{mark}</strong>{text.slice(i + mark.length)}</>;
+  return <>{text.slice(0, i)}<Hot>{mark}</Hot>{text.slice(i + mark.length)}</>;
 }
 
 export type Option = { value: string; label: string; sub?: string };
@@ -42,7 +42,7 @@ export function Choices({ options, answer, answered, onAnswer }: { options: Opti
         return (
           <button key={o.value} type="button" disabled={!!answered} onClick={() => onAnswer(o.value)}
             className={clsx("relative flex flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-2 font-semibold transition-[transform,border-color,color] duration-100",
-              few ? "h-24 text-xl sm:h-28 sm:text-2xl" : "h-20 pt-2 text-lg",
+              few ? "h-24 text-xl sm:h-28 sm:text-2xl big:h-36 big:text-4xl" : "h-20 pt-2 text-lg big:h-28 big:text-2xl",
               !answered && "border-control bg-surface-75 text-foreground hover:-translate-y-0.5 hover:border-brand hover:text-brand-600 active:translate-y-0",
               right && "border-success bg-success-200 text-success-600",
               wrong && "border-destructive bg-destructive-200 text-destructive-600",
@@ -60,7 +60,7 @@ export function Choices({ options, answer, answered, onAnswer }: { options: Opti
 /** 해설 표: [이름, 내용] 줄들 */
 export function Rows({ rows }: { rows: [string, ReactNode][] }) {
   return (
-    <dl className="grid grid-cols-[4.5rem_1fr] gap-x-3 gap-y-2 text-[15px]">
+    <dl className="grid grid-cols-[4.5rem_1fr] gap-x-3 gap-y-2 text-[15px] big:grid-cols-[6rem_1fr] big:text-xl">
       {rows.map(([k, v]) => <Fragment key={k}><dt className="text-foreground-lighter">{k}</dt><dd className="text-foreground">{v}</dd></Fragment>)}
     </dl>
   );

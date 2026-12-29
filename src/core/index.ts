@@ -11,5 +11,6 @@ export { useFormDraft } from "./formDraft";
 export { insertOnce, type Sent, type InsertResult } from "./insertOnce";
 export { fetchAll, must } from "./fetchAll";
 export { openPeek, closePeek } from "./peek";
+export { useLayer, leaveLayer, isHere, backTo } from "./layer";
 export * from "./term";
 export * from "./model";

@@ -9,6 +9,12 @@ const config: Config = {
   content: ["./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      // big: 넓고 높은 화면. desk: 그중 마우스와 자판을 쓰는 것(쓰는 문제는 화면 자판이 반을 가리므로 여기서만 키운다). touch: 손가락으로 쓰는 기기. 뒤에 있는 것이 이긴다
+      screens: {
+        big: { raw: "(min-width: 1100px) and (min-height: 700px)" },
+        desk: { raw: "(min-width: 1100px) and (min-height: 700px) and (pointer: fine)" },
+        touch: { raw: "(pointer: coarse)" },
+      },
       fontFamily: {
         sans: ["SUIT Variable", "SUIT", "system-ui", "sans-serif"],
         mono: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
@@ -39,6 +45,5 @@ const config: Config = {
       spacing: { 13: "3.25rem", 52: "13rem" },
     },
   },
-  plugins: [],
-};
+  plugins: [],};
 export default config;

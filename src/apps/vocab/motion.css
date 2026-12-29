@@ -34,6 +34,8 @@
 .vocab-ring { animation: vocab-ring 700ms ease-out backwards; }
 .vocab-confetti { animation: vocab-confetti 1500ms var(--wait) both; }
 
+[data-landing] .vocab-enter, [data-landing] .vocab-rise { animation: none; }
+
 @media (prefers-reduced-motion: reduce) {
   .vocab-rise, .vocab-enter, .vocab-intro, .vocab-up, .vocab-roll, .vocab-flare, .vocab-bump, .vocab-shake, .vocab-ring { animation: none; }
   .vocab-toss, .vocab-leave, .vocab-wave, .vocab-confetti { display: none; }

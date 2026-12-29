@@ -61,6 +61,19 @@ export function renderSheets(root: HTMLElement, s: Sheet, logo: string) {
   void document.fonts.ready.then(run);
 }
 
+/** 인쇄할 때만 문제지를 n장으로 늘린다(정답지는 그대로 한 장). 단추로 인쇄하든 Ctrl+P든 같다 */
+export function printCopies(root: HTMLElement, n: number) {
+  const drop = () => root.querySelectorAll("[data-copy]").forEach((x) => x.remove());
+  const add = () => {
+    drop();
+    const q = root.querySelector<HTMLElement>(".sheet:not(.key)");
+    for (let i = 1; q && i < n; i++) { const c = q.cloneNode(true) as HTMLElement; c.dataset.copy = ""; q.after(c); }
+  };
+  window.addEventListener("beforeprint", add);
+  window.addEventListener("afterprint", drop);
+  return () => { window.removeEventListener("beforeprint", add); window.removeEventListener("afterprint", drop); drop(); };
+}
+
 function layout(root: HTMLElement) {
   const sheets = [...root.querySelectorAll<HTMLElement>(".sheet")];
   const A4 = 291 * 96 / 25.4;

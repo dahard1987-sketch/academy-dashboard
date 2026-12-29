@@ -30,7 +30,7 @@ export const changed = {
   /** 만든 시험지 */
   sheets: () => drop(["wordsheet"], ["vocab", "upcoming"]),
   /** 교재 사용 이력. 시험지가 고르는 교재도 여기서 나온다 */
-  textbooks: () => drop(["textbooks"], ["wordsheet"]),
+  textbooks: () => drop(["textbooks"], ["wordsheet"], ["handout"]),
   /** 학생, 학부모 계정 삭제 */
   accounts: () => drop(["accounts"]),
   /** 선생님 추가와 삭제(담임과 시간표 칸도 바뀐다) */

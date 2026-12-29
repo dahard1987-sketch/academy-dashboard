@@ -83,7 +83,7 @@ export function Runner({ activity, items, answers, spent, left, onAnswer, onSpen
   });
 
   return (
-    <div className="mx-auto flex min-h-[calc(var(--screen,100dvh)-9rem)] w-full max-w-3xl flex-col gap-8 py-2">
+    <div className="mx-auto flex min-h-[calc(var(--screen,100dvh)-9rem)] w-full max-w-5xl flex-col gap-8 py-2">
       <div className="flex items-center gap-4">
         <div className="flex-1"><Steps marks={A.retry ? items.map((x) => last.get(x.id)) : marks} at={at} /></div>
         {left && <span className="tabular text-sm font-semibold text-brand-600">{left}</span>}
@@ -102,7 +102,7 @@ export function Runner({ activity, items, answers, spent, left, onAnswer, onSpen
               </span>
               <A.Explain item={item} />
             </div>
-            <button key={shown ? "on" : "off"} type="button" onClick={next} disabled={!shown} autoFocus={shown} aria-label="다음"
+            <button key={shown ? "on" : "off"} type="button" onClick={next} disabled={!shown} autoFocus={shown && !window.matchMedia("(pointer: coarse)").matches} aria-label="다음"
               className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-brand px-6 text-white transition-colors hover:bg-brand-hover">
               <ArrowRight size={18} /><kbd className="rounded border border-white/40 px-1.5 text-[11px] font-normal text-white/80">Enter</kbd>
             </button>

@@ -6,7 +6,7 @@ import clsx from "clsx";
 import { Search, Table2 } from "lucide-react";
 import { AppShell, ProductMenuGroup, ProductMenuItem, STAFF } from "@apps/shell";
 import { Skeleton, EmptyState, Input, Select, Tabs, buttonClass, LoadError } from "@ui";
-import { firstLoad, to, ClassRow, Student, today, useProfile, type Profile } from "@core";
+import { firstLoad, to, ClassRow, Student, planMonth, today, useProfile, type Profile } from "@core";
 import { useBaseFor, ClassTermNav, useClassStudents, groupClasses } from "@entities/class";
 import { RoomLink } from "@entities/room";
 import { TeacherLink } from "@entities/teacher";
@@ -107,7 +107,7 @@ function ClassWorkspace({ me, classId }: { me: Profile; classId: string | null }
     if (!classId && first) { router.replace(to.class(first.id, { tab: validTab(tab) })); return null; }
     return <div className="p-6"><EmptyState title={classId ? "없는 반" : "반 없음"} /></div>;
   }
-  const go = (t: Tab) => router.replace(to.class(cls.id, { tab: t }));
+  const go = (t: Tab) => router.push(to.class(cls.id, { tab: t }));
   const teacher = base.teachers.find((t) => t.id === cls.homeroom_teacher_id);
 
   return (
@@ -119,9 +119,9 @@ function ClassWorkspace({ me, classId }: { me: Profile; classId: string | null }
             {cls.program === "middle" ? "중등" : "초등"} · {cls.days} · 담임 {teacher ? <TeacherLink t={teacher} /> : "-"}{cls.room_id && <> · <RoomLink r={{ id: cls.room_id, name: cls.room_id }} /></>}{cls.reading_platform ? ` · 독서 ${cls.reading_platform}` : ""}
           </span>
           <ClassTermNav cls={cls} />
-          <Link href={to.print(cls.id, today().slice(0, 7))} target="_blank" className={clsx(buttonClass("default", "tiny"), "ml-auto")}>유인물 생성</Link>
+          <Link href={to.print(cls.id, planMonth())} target="_blank" className={clsx(buttonClass("default", "tiny"), "ml-auto")}>유인물 생성</Link>
           <div className="lg:hidden">
-            <Select aria-label="반 선택" value={cls.id} onChange={(e) => router.replace(to.class(e.target.value, { tab }))} className="h-[26px] w-48 text-xs">
+            <Select aria-label="반 선택" value={cls.id} onChange={(e) => router.push(to.class(e.target.value, { tab }))} className="h-[26px] w-48 text-xs">
               {[...homeroom, ...base.classes.filter((c) => !homeroom.includes(c))].map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
           </div>

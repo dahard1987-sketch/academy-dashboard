@@ -23,8 +23,8 @@ export function Flash({ card, next, turn, onSort, onMix }: {
   useEffect(() => { if (!spoke.current) announce(card, dirOf(card, turn)); spoke.current = false; }, [turn]); // eslint-disable-line react-hooks/exhaustive-deps
   const button = (side: Side) => (
     // 마우스로 눌러도 포커스를 가져가지 않는다: 이어서 Space를 누르면 뒤집기
-    <button type="button" onMouseDown={(e) => e.preventDefault()} onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }} onClick={() => deck.current?.toss(side)}
-      className={clsx("inline-flex h-14 items-center justify-center gap-2 rounded-xl border-2 border-default bg-surface-100 font-bold text-foreground transition duration-150 active:scale-95 motion-reduce:transform-none",
+    <button type="button" data-grade onMouseDown={(e) => e.preventDefault()} onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }} onClick={() => deck.current?.toss(side)}
+      className={clsx("inline-flex h-14 items-center big:h-16 big:text-xl justify-center gap-2 rounded-xl border-2 border-default bg-surface-100 font-bold text-foreground transition duration-150 active:scale-95 motion-reduce:transform-none",
         side < 0 ? "hover:border-destructive hover:text-destructive" : "hover:border-success hover:text-success")}>
       {side < 0 ? <><ArrowLeft size={18} />몰라</> : <>알아<ArrowRight size={18} /></>}
     </button>
@@ -33,7 +33,7 @@ export function Flash({ card, next, turn, onSort, onMix }: {
     <div className="flex flex-col gap-4">
       <CardTools onMix={onMix} />
       <Deck ref={deck} card={card} turn={turn} dirOf={dirOf} peek={() => next} onToss={(side) => { hush(); spoke.current = !!next; if (next) announce(next, dirOf(next, turn + 1)); onSort(side > 0); }} onFlip={() => { if (prefs().sound && !muted()) void say(card); }} right={1} stamps
-        className="h-[min(52dvh,22rem)]"
+        className="h-[min(52dvh,22rem)] big:h-[min(58dvh,34rem)]"
         tools={(c) => <div className="absolute bottom-3 right-3"><Speak card={c} /></div>} />
       <div className="mt-2 grid grid-cols-2 gap-3">{button(-1)}{button(1)}</div>
     </div>

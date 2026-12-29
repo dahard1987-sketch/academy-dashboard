@@ -165,7 +165,7 @@ export function Tabs<T extends string>({ items, value, onChange, className }: { 
       {items.map((it) => {
         const on = it.value === value;
         return (
-          <button key={it.value} role="tab" aria-selected={on} onClick={() => onChange(it.value)}
+          <button key={it.value} role="tab" aria-selected={on} onClick={() => { if (!on) onChange(it.value); }}
             className={clsx("relative flex h-10 shrink-0 items-center gap-1.5 text-sm transition-colors",
               on ? "text-foreground" : "text-foreground-lighter hover:text-foreground-light")}>
             {it.label}

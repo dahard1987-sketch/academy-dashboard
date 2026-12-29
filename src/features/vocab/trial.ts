@@ -27,7 +27,7 @@ export function trialStart(id: string, test: number, mode: Mode, dir: Dir, cards
 }
 export function trialPhase(test: number, mode: Mode, dir: Dir, cards: string[]): Phase {
   const t = trial(test), old = t.phases.find((p) => p.mode === mode);
-  if (old) return old;
+  if (old) { if (mode === "typing") old.targets = [...new Set([...old.targets, ...cards])]; return old; }
   const p: Phase = { test_id: test, mode, dir, targets: cards, solved: [], days: [-test] };
   t.phases.push(p);
   return p;
@@ -48,7 +48,7 @@ export function trialFinish(run: string, results: Result[]): Run | null {
     const gain = r.mode === "listen" && x.heard !== false ? 2 : 1;
     const level = x.hard ? Math.max(lv - 1, 0) : !clean ? lv : flash ? (db ? lv : Math.max(lv, 1)) : Math.min(lv + Math.max(gain - db, 0), 3);
     const debt = x.hard ? Math.min(db + 1, 2) : clean && !flash ? Math.max(db - gain, 0) : db;
-    t.state.set(x.card, { card_id: x.card, status: level === 3 ? "known" : "learning", hard: !!s?.hard || x.hard, level, debt });
+    t.state.set(x.card, { card_id: x.card, status: level === 3 ? "known" : "learning", hard: !!s?.hard || x.hard, level, debt, last_at: new Date().toISOString() });
   }
   const known = new Set(results.filter((x) => x.known).map((x) => x.card));
   t.phases = t.phases.map((p) => (p.mode === r.mode && p.dir === r.dir ? { ...p, solved: p.targets.filter((id) => p.solved.includes(id) || known.has(id)) } : p));
@@ -59,6 +59,6 @@ export function trialFinish(run: string, results: Result[]): Run | null {
 export function trialProgress(test: number, kind: "reset" | "pass", cards: string[]) {
   if (kind === "reset") { all.delete(test); return; }
   const t = trial(test);
-  for (const id of cards) t.state.set(id, { card_id: id, status: "known", hard: t.state.get(id)?.hard ?? false, level: 3, debt: 0 });
+  for (const id of cards) t.state.set(id, { card_id: id, status: "known", hard: t.state.get(id)?.hard ?? false, level: 3, debt: 0, last_at: new Date().toISOString() });
   t.runs = [];
 }

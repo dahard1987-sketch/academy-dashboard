@@ -1,3 +1,4 @@
+import { Hot } from "@ui";
 import { choice, Emph, Marked } from "../../choice";
 import { PERFECT, type Usage } from "./data";
 
@@ -13,5 +14,5 @@ export const perfect = choice({
   key: "perfect", label: "현재완료 용법", contentVersion: 1, pool,
   options: [{ value: "experience", label: "경험" }, { value: "continuation", label: "계속" }, { value: "completion", label: "완료" }, { value: "result", label: "결과" }],
   prompt: (x) => <Marked text={x.marked} />,
-  explain: (x) => [["해석", <Emph key="t" text={x.translation} mark={x.meaning} />], ["단서", <><strong className="font-semibold text-brand-600">{x.clue}</strong> → {MEAN[x.answer as Usage]}</>]],
+  explain: (x) => [["해석", <Emph key="t" text={x.translation} mark={x.meaning} />], ["단서", <><Hot>{x.clue}</Hot> → {MEAN[x.answer as Usage]}</>]],
 });

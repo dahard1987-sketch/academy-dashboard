@@ -1,8 +1,7 @@
-/* 유인물 양식 — 기존 "Pre M Basic 12월" 아티팩트 양식을 그대로 옮김 (A4 세로) */
+/* 인쇄 자료: 수업 계획표(.pl, A4 세로)와 트래커(.tk, A4 가로) */
 .ho-root{
   --ink:#242126;--sub:#625c67;--line:#dedbe1;--line-strong:#bdb6c3;--muted:#f6f5f7;
-  --t0:#654280;--t1:#0e7490;--t2:#c2410c;--t3:#4d7c0f;--t4:#be185d;--t5:#475569;
-  --s-r:#2f9e44;--s-g:#2563eb;--s-w:#db2777;--s-l:#e0a800;--s-x:#9a93a1;
+  --s-r:#2f9e44;--s-g:#2563eb;--s-w:#db2777;--s-l:#e0a800;--s-x:#9a93a1;--s-e:#00b8d9;
   min-height:100dvh;background:#efedf1;color:var(--ink);
   font-family:"SUIT Variable",sans-serif;font-size:9.6pt;line-height:1.3;
   -webkit-print-color-adjust:exact;print-color-adjust:exact;color-scheme:light;
@@ -31,77 +30,19 @@
 .ho .top span{font-size:10.5pt;font-weight:600;color:var(--sub)}
 .ho .top .month{margin-left:auto;font-size:16pt;font-weight:750;color:var(--ink)}
 
-.ho .key{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;padding:6px 0 7px;border-bottom:1px solid var(--line);font-size:9pt}
-.ho .key dt{font-weight:650;color:var(--sub)}
-.ho .key dd{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
-.ho .who{display:inline-flex;align-items:center;gap:6px;font-weight:600}
-.ho .who i{display:inline-block;width:11px;height:11px;background:var(--c)}
-.ho .bk2{display:inline-flex;align-items:center;gap:5px}
-.ho .bk2 i{display:inline-block;width:5px;height:13px;background:var(--sc)}
-
-.ho .tc0{--c:var(--t0)}.ho .tc1{--c:var(--t1)}.ho .tc2{--c:var(--t2)}.ho .tc3{--c:var(--t3)}.ho .tc4{--c:var(--t4)}.ho .tc5{--c:var(--t5)}
 .ho .sr{--sc:var(--s-r)}.ho .sg{--sc:var(--s-g)}.ho .sw{--sc:var(--s-w)}.ho .sl{--sc:var(--s-l)}.ho .sx{--sc:var(--s-x)}
 
 .ho table{width:100%;border-collapse:collapse;margin-top:4px;table-layout:fixed}
-.ho col.c-date{width:17mm}.ho col.c-test{width:20mm}
 .ho thead th{white-space:nowrap;font-size:8.3pt;font-weight:650;color:var(--sub);text-align:left;padding:4px 6px;border-bottom:1px solid var(--ink)}
-.ho thead th.c{text-align:center}
-.ho thead th .rm{display:inline-block;margin-left:6px;padding:0 5px;border:1.5px solid var(--ink);color:var(--ink);font-weight:750;line-height:1.35}
-.ho thead th small{font-weight:550;margin-left:5px}
 .ho td{vertical-align:top;border-bottom:1px solid var(--line);padding:5px 5px 4px}
 .ho tr{break-inside:avoid}
-.ho tr.wk td{border-top:1.5px solid var(--ink)}
-.ho .main tbody td{height:var(--rh,64.5px)}
-.ho .d{font-weight:750;font-size:11pt;line-height:1.15;white-space:nowrap}
-.ho .d small{font-size:8.5pt;font-weight:600;color:var(--sub);margin-left:1px}
-.ho .d em{display:block;font-style:normal;font-size:7.2pt;white-space:normal;font-weight:650;color:var(--sub);margin-top:3px}
-.ho .test{text-align:center;font-weight:700;font-size:9.4pt}
-.ho .test .none{color:var(--line-strong);font-weight:500}
-.ho .test .v{display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;width:100%;height:42px;background:var(--ink);color:#fff;font-size:9.4pt;font-weight:750;padding:2px;line-height:1.15;word-break:keep-all;overflow:hidden}
-.ho .test .tp{display:block}.ho .test .tp+.tp{margin-top:2px;padding-top:2px;border-top:1px solid rgba(255,255,255,.3)}.ho .test .tp b{display:block;white-space:nowrap;font-weight:750}.ho .test .tp.sm b{font-size:8.2pt;letter-spacing:-.2px}
-.ho .test .v small{display:block;font-size:7pt;font-weight:600;opacity:.8;margin-bottom:2px;white-space:nowrap}
-.ho .test .v.multi .tp b{font-size:7.8pt;line-height:1.25;white-space:nowrap}.ho .test .v.multi .tp b i{font-style:normal;font-size:6.8pt;font-weight:600;opacity:.8;margin-right:3px}
-
-.ho .cls{border-left:5px solid var(--sc,var(--line-strong));padding-left:7px}
-.ho .cls+.cls{margin-top:6px}
-.ho .cls .h{display:flex;gap:6px;align-items:baseline}
-.ho .cls .s{font-size:8pt;font-weight:750;color:var(--ink);flex:none}
-.ho .cls .n{font-weight:650;flex:1;min-width:0;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
-.ho .cls .n.dim{color:var(--sub);font-weight:550}
-.ho .cls .t{flex:none;font-size:7.4pt;font-weight:700;color:#fff;background:var(--c);padding:1px 5px;line-height:1.35}
-.ho .cls .rm{flex:none;font-size:7.4pt;font-weight:750;color:var(--ink);border:1.5px solid var(--ink);padding:0 4px;line-height:1.3}
-.ho .cls .hw{display:block;margin-top:3px;font-size:8.4pt;line-height:1.35;word-break:keep-all}
-.ho .cls .hw .tag{display:inline-block;margin-right:5px;font-size:7.6pt;font-weight:750;color:#fff;background:var(--ink);padding:0 4px;line-height:1.45}
-.ho .cls .hw b{font-weight:800;white-space:nowrap;margin-right:5px}
-.ho .cls .hw span:last-child{white-space:pre-line}
-.ho .narrow .cls .h{flex-wrap:wrap;row-gap:2px}
-.ho .narrow .cls .n{order:3;flex-basis:100%;font-size:8.8pt}
-.ho .narrow .cls .rm{margin-left:auto}
-.ho .narrow .cls .hw{font-size:7.6pt;letter-spacing:-.15px}.ho .narrow .cls .hw .tag{font-size:7pt;margin-right:3px}.ho .narrow .cls .hw b{margin-right:3px}
-.ho tr.off td{background:var(--muted);color:var(--sub);text-align:center;font-weight:650;padding:6px;height:auto!important}
-.ho tr.off td.dd{text-align:left;color:var(--ink)}
-
-.ho .list{margin-top:8px}
-.ho .list td{height:var(--lh,10.4mm);vertical-align:middle;padding:3px 6px}
-.ho .list tr.g1 td{border-top:1.5px solid var(--ink)}
-.ho .list .ck{border-left:5px solid var(--sc);padding-left:7px;min-height:7mm;display:flex;align-items:center}
-.ho .list .s{font-size:8.6pt;font-weight:750;line-height:1.2}
-.ho .list .t{display:inline-block;font-size:7.6pt;font-weight:700;color:#fff;background:var(--c);padding:1px 6px;white-space:nowrap}
-.ho .list .w{font-size:9.2pt;font-weight:550;white-space:pre-line}
-.ho .list .from{margin-left:8px;font-size:7.6pt;color:var(--sub);font-weight:500;white-space:nowrap}
-.ho .list .bx{text-align:center}
-.ho .list .bx i{display:inline-block;width:5.5mm;height:5.5mm;border:1.5px solid var(--ink);vertical-align:middle}
 .ho .empty{padding:24px 0;text-align:center;color:var(--sub)}
 
-/* 기준안(Pre M Basic 12월) 보강 */
-.ho .cls .p{color:var(--sub);font-weight:500}
-.ho .cls.sx .s{display:none}
-.ho .sv{--sc:var(--ink)}
+.ho .sv{--sc:var(--ink)}.ho .se{--sc:var(--s-e)}
 .ho .oh{display:inline-block;height:1em;vertical-align:-.15em;margin-left:1px}
 .ho .bk{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;margin-right:2px}
 .ho .bk .bm{height:28px}.ho .bk .bw{height:19px}
 .ho .rp{font-weight:800;margin-right:4px}
-.ho .key dd.daily{gap:4px 8px}
 
 /* 트래커 — A4 가로 */
 .tk .page{width:297mm;height:210mm;min-height:0;padding:9mm 10mm 8mm;display:flex;flex-direction:column;overflow:hidden}
@@ -135,3 +76,48 @@
 .tk .seg i{position:absolute;right:3px;bottom:1px;font-style:normal;font-size:7pt;font-weight:650;color:#8f9bd6}
 .tk .seg.m5 i{color:#1d2b4f;font-size:8pt;font-weight:800}
 .tk .goal{height:15mm;flex:none}
+
+/* 수업 계획표: 날짜, 교재와 범위, 단어시험, 숙제 */
+.pl{--s-g:#2f7cf6;--s-r:#1fbf5b;--s-l:#f2b600;--s-w:#9b51e0}
+.pl .page{height:297mm;min-height:0;padding:8mm 9mm 7mm;overflow:hidden;font-size:10pt}
+@media print{.pl .page{height:296.5mm;min-height:0}}
+.pl .page.long{height:auto;min-height:296.5mm;overflow:visible}
+.pl .ptop{display:flex;align-items:baseline;gap:3mm;border-bottom:2px solid var(--ink);padding-bottom:2.2mm;margin-bottom:1.5mm}
+.pl .ptop b{font-size:16pt;font-weight:750}
+.pl .ptop span{font-size:10.5pt;font-weight:600;color:var(--sub)}
+.pl .ptop .lv{align-self:center;font-size:8pt;font-weight:750;color:#fff;padding:.6mm 1.8mm;background:var(--ink)}
+.pl .lv.L1{background:#098229}.pl .lv.L2{background:#c93645}.pl .lv.L3{background:#255998}
+.pl .ptop .mo{margin-left:auto;font-size:12pt;font-weight:750;color:var(--ink)}
+.pl table{margin-top:0}
+.pl thead th{font-size:9pt;font-weight:750;color:var(--ink);padding:1.6mm 2mm;border-bottom:1.5px solid var(--ink);vertical-align:bottom}
+.pl thead th.h{background:var(--ink);color:#fff}
+.pl thead th.v{color:#c2185b;text-align:center}
+.pl td{padding:1.2mm 2mm;vertical-align:middle}
+.pl tbody tr{height:var(--rh,25.5mm)}
+.pl tr.wk td{border-top:1.5px solid var(--ink)}
+.pl td.dt{text-align:center;padding:0}
+.pl td.dt b{display:block;font-size:14pt;font-weight:800;line-height:1.1}
+.pl td.dt span{font-size:9pt;font-weight:650;color:var(--sub)}
+.pl td.dt em{display:block;font-style:normal;font-size:6.8pt;font-weight:650;color:var(--sub);line-height:1.2}
+.pl .b{display:flex;align-items:center;gap:1.6mm;margin:.7mm 0}
+.pl .b img,.pl .ph{width:5mm;height:7mm;object-fit:cover;border:1px solid var(--line);flex:none;display:block}
+.pl .ph{border:0}
+.pl .bt{border-left:1.6mm solid var(--sc);padding-left:1.4mm;line-height:1.15;word-break:keep-all}
+.pl .bn{display:block;font-size:7pt;font-weight:650;color:var(--sub)}
+.pl .br{display:block;font-size:8.6pt;font-weight:700}
+.pl .br em{font-style:normal;font-weight:600;color:var(--sub)}
+.pl .tb{display:inline-block;margin-top:.3mm;background:var(--ink);color:#fff;padding:.2mm 1.3mm;font-size:8.2pt}
+.pl td.vt{text-align:center;font-size:10.5pt;background:#fff0f5;padding:0 1mm}
+.pl td.vt b{display:block;font-weight:800;word-break:keep-all}
+.pl td.vt small{display:block;font-size:6.8pt;font-weight:650;color:var(--sub);margin-top:.4mm}
+.pl td.vt small.ir{color:#613F80;font-weight:750;font-size:7.4pt;margin-top:.2mm}
+.pl td.vt .no{font-size:9pt;font-weight:600;color:#9a93a0}
+.pl td.hw{background:#f5f4f6}
+.pl td.hw ul{list-style:none;margin:0;padding:0}
+.pl td.hw li{display:flex;align-items:flex-start;font-size:8.2pt;font-weight:600;line-height:1.25;margin:.6mm 0;word-break:keep-all}
+.pl td.hw em{font-style:normal;color:var(--sub)}
+.pl .box{width:3mm;height:3mm;border:1.2px solid var(--ink);background:#fff;margin:.25mm 1.4mm 0 0;flex:none}
+.pl .dot{width:1.8mm;height:1.8mm;margin:.9mm 1.2mm 0 0;flex:none;background:var(--sc)}
+.pl tr.hol{height:8mm}
+.pl tr.hol td{background:#f5f4f6;font-weight:650;color:var(--sub);padding-top:0;padding-bottom:0}
+.pl tr.hol td.dt b{font-size:11pt;color:var(--sub);display:inline;margin-right:1mm}
