@@ -4,7 +4,7 @@
 // 검사: 줄 수와 순서, 빈칸과 굵은 부분 있음, 영어 4단어 이상, 빈칸이 그 단어(다른 형태 포함)인지, 가운뎃점과 물결표 없음
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { sameWord } from "../../src/apps/vocab/forms.ts";
+import { sameWord } from "../../src/core/wordForms.ts";
 
 const [dir, wordsFile, bookId, outArg] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const force = process.argv.includes("--force");

@@ -1,5 +1,6 @@
 // 단어 학습 진행 규칙(화면 없음). 상태는 그대로 서버(vocab_runs.state)와 localStorage에 저장한다.
 import type { Dir, Mode, Result, VocabCard } from "@features/vocab";
+import { hideWord, quizSentence, tellsAnswer } from "@core";
 import { displayMeaning, parseMeaning } from "@features/vocab";
 
 export type Weak = Record<string, string>;
@@ -121,7 +122,7 @@ export function typingOk(input: string, word: string) {
   return bare(a) === bare(word) || (new Set(mine).size === mine.length && mine.every((x) => forms.has(x)));
 }
 
-export const promptOf = (c: VocabCard, dir: Dir) => (dir === "en" ? c.word : displayMeaning(c.meaning));
+export const promptOf = (c: VocabCard, dir: Dir) => (dir === "en" ? c.word : hideWord(displayMeaning(c.meaning), c.word));
 export const answerOf = (c: VocabCard, dir: Dir) => (dir === "en" ? displayMeaning(c.meaning) : c.word);
 
 /** 유의어("유")나 반의어("반"). 파생어에 딸린 것(of)은 빼고, 여러 뜻에 걸친 같은 단어는 한 번 */
@@ -154,8 +155,8 @@ export const modeLabel: Record<Mode | "again", string> = { flash: "낱말카드"
 export type Seg = [number, string];
 /** audio: 목소리마다 문장 음성 파일(vocab-audio 버킷) */
 export type Example = { en: Seg[]; ko: Seg[]; audio?: Record<string, string> };
-/** 빈칸으로 쓸 수 있는 예문: 굵은 부분이 있고 단어가 4개 이상(단어시험지와 같은 기준) */
+/** 빈칸으로 쓸 수 있는 예문: 답이 다른 자리에 보이지 않고, 굵은 부분이 있고 단어가 4개 이상(단어시험지와 같은 기준) */
 export const examplesOf = (c: VocabCard): Example[] =>
-  ((c.examples as Example[] | null) ?? []).filter((e) => e.en.some((s) => s[0]) && e.en.map((s) => s[1]).join(" ").trim().split(/\s+/).length >= 4);
+  ((c.examples as Example[] | null) ?? []).map(quizSentence).filter((e) => !tellsAnswer(e.en) && e.en.some((s) => s[0]) && e.en.map((s) => s[1]).join(" ").trim().split(/\s+/).length >= 4);
 /** 빈칸 정답: 굵은 조각들을 이어서 */
 export const blankOf = (e: Example) => e.en.filter((s) => s[0]).map((s) => s[1].trim()).join(" ");

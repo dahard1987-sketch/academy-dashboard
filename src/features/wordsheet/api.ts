@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { changed, fetchAll, must, supabase, type Tables } from "@core";
+import { changed, fetchAll, must, quizSentence, supabase, tellsAnswer, type Tables } from "@core";
 import { meaningItems } from "@features/vocab";
 import type { Seg, Sheet, Word } from "./engine";
 import type { PastSheet } from "./irregular";
@@ -63,7 +63,7 @@ export const useBookWords = (bookId: number | null) => useQuery({
         return {
           n: r.no ?? "", d: r.vocab_days!.n, w: r.word,
           s: senses.map((x) => ({ p: x.pos, items: x.items })),
-          ex: (r.examples as { en: Seg[]; ko: Seg[] }[] | null) ?? [],
+          ex: ((r.examples as { en: Seg[]; ko: Seg[] }[] | null) ?? []).map(quizSentence).filter((e) => !tellsAnswer(e.en)),
           rel: (r.related as { w: string; m: string[] }[] | null) ?? [],
         };
       });

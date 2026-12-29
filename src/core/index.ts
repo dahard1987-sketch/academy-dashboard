@@ -12,5 +12,7 @@ export { insertOnce, type Sent, type InsertResult } from "./insertOnce";
 export { fetchAll, must } from "./fetchAll";
 export { openPeek, closePeek } from "./peek";
 export { useLayer, leaveLayer, isHere, backTo } from "./layer";
+export { sameWord } from "./wordForms";
+export { quizSentence, tellsAnswer, hideWord } from "./quizText";
 export * from "./term";
 export * from "./model";

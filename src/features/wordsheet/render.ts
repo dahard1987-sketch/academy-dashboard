@@ -1,4 +1,5 @@
 // 시험지 그리기와 A4 맞춤 (voca-test에서 옮김, 특집 모양은 뺌). 문제지와 정답지는 같은 마크업, 정답지만 .key
+import { hideWord, quizSentence } from "@core";
 import { sheetSize, splitNotes, withoutNotes, type Seg, type Sheet } from "./engine";
 
 const WEEK = "일월화수목금토";
@@ -26,13 +27,13 @@ export function sheetHtml(s: Sheet, isKey: boolean, logo: string) {
   const total = sheetSize(s), irr = s.irregular ?? [];
   const uniq = (arr: string[]) => [...new Set(arr)];
   const words = s.words.map((q0, i) => {
-    const q = q0.k === "m" ? { ...q0, a: uniq(q0.a) } : { ...q0, shown: uniq(q0.shown) };
+    const q = q0.k === "m" ? { ...q0, a: uniq(q0.a) } : { ...q0, shown: uniq(q0.shown.map((t) => hideWord(t, q0.w))) };
     const prompt = q.k === "m" ? `<div class="prompt en">${esc(q.w)}</div>`
       : `<div class="prompt ko" data-items="${esc(JSON.stringify(q.shown))}">${esc(q.shown.join(", "))}</div>`;
     const ansItems = q.k === "m" ? q.a : [q.w];
     return `<div class="word"><span class="num">${i + 1}</span>${prompt}<div class="write">${isKey ? `<span class="key-ans" data-items="${esc(JSON.stringify(ansItems))}">${esc(ansItems.join(", "))}</span>` : ""}</div><span class="src">${esc(q.n || "")}</span></div>`;
   }).join("");
-  const exs = s.examples.map((q, i) => `<div class="ex"><span class="num">${s.words.length + irr.length + i + 1}</span><div>
+  const exs = s.examples.map(quizSentence).map((q, i) => `<div class="ex"><span class="num">${s.words.length + irr.length + i + 1}</span><div>
       <div class="ex-en">${sentenceHtml(q.en)}</div><div class="ex-ko"><span>${koHtml(q.ko)}</span><span class="src">${esc(q.n || "")}</span></div></div></div>`).join("");
   const cell = (forms: string[]) => `<div class="write">${isKey ? `<span class="key-ans" data-items="${esc(JSON.stringify([forms.join(" / ")]))}">${esc(forms.join(" / "))}</span>` : forms.length > 1 ? `<span class="or">/</span>` : ""}</div>`;
   const irrSection = irr.length ? `<section><h3 class="sec-title">B. 불규칙동사</h3>
