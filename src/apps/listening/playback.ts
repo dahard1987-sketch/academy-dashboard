@@ -11,7 +11,7 @@ export function createPlayer(set: ListeningSet, tokens: Token[], onState: (s: Pl
   const el = new Audio();
   const buffers = new Map<number, Promise<AudioBuffer>>();
   const byQ = set.script.map((_, q) => tokens.filter((t): t is Heard => t.q === q && heard(t)));
-  let state = IDLE, now: (Clip & { q: number; loop: boolean }) | null = null, url = "", turn = 0, frame = 0, word: number | null = null, rate = 1;
+  let state = IDLE, now: (Clip & { q: number; loop: boolean; /** 첫 단어. 앞에 조금 붙인 소리에서 앞 단어가 켜지지 않게 */ word: number }) | null = null, url = "", turn = 0, frame = 0, word: number | null = null, rate = 1;
 
   const put = (s: Partial<PlayState>) => { state = { ...state, ...s }; onState(state); };
   const mark = (i: number | null) => { if (i !== word) { word = i; onWord(i); } };
@@ -31,16 +31,17 @@ export function createPlayer(set: ListeningSet, tokens: Token[], onState: (s: Pl
     el.pause(); el.removeAttribute("src"); el.load();
     if (url) URL.revokeObjectURL(url);
     url = "";
+    mark(null);
   };
   const tick = () => {
     if (!now || el.paused) return;
-    const at = now.from + (now.loop ? el.currentTime % now.cycle : el.currentTime);
+    const at = Math.max(now.word, now.from + (now.loop ? el.currentTime % now.cycle : el.currentTime));
     mark(byQ[now.q].findLast((t) => t.from <= at && at < t.to)?.i ?? null);
     frame = requestAnimationFrame(tick);
   };
-  const start = async (q: number, first: Heard | undefined, last: Heard | undefined) => {
+  const start = async (q: number, first: Heard | undefined, last: Heard | undefined, max = Infinity) => {
     const mine = ++turn;
-    drop(); mark(null);
+    drop(); mark(first?.i ?? null); // 받는 동안에도 누른 단어가 보이게
     put({ on: true, paused: false, q, loop: first && last ? [first.i, last.i] : null, wait: true, failed: false });
     try {
       const b = await load(q);
@@ -49,9 +50,9 @@ export function createPlayer(set: ListeningSet, tokens: Token[], onState: (s: Pl
       const lead = first ? Math.min(0.028, 0.009 + (first.to - first.from) * 0.07) : 0;
       const after = last ? byQ[q][byQ[q].indexOf(last) + 1]?.from ?? Infinity : undefined;
       const c = clip(b, first ? first.from - lead : set.script[q].from, last ? Math.min(last.to + 0.005, after!) : set.script[q].to ?? undefined, { head: lead, tail: last ? 0.004 : 0 }, !!last);
-      now = { ...c, q, loop: !!last };
+      now = { ...c, q, loop: !!last, word: first?.from ?? 0 };
       url = URL.createObjectURL(c.blob);
-      el.src = url; el.loop = !!last; el.defaultPlaybackRate = rate; el.playbackRate = rate;
+      el.src = url; el.loop = !!last; el.defaultPlaybackRate = el.playbackRate = Math.min(rate, max);
       await el.play();
       if (mine === turn && !last && q + 1 < byQ.length) load(q + 1).catch(() => undefined); // 이어 들을 문항을 미리
     } catch (e) {
@@ -60,7 +61,7 @@ export function createPlayer(set: ListeningSet, tokens: Token[], onState: (s: Pl
       drop(); put({ ...IDLE, failed: true });
     }
   };
-  const stop = () => { turn++; drop(); mark(null); put(IDLE); };
+  const stop = () => { turn++; drop(); put(IDLE); };
   el.addEventListener("play", () => { if (now) { put({ paused: false, wait: false }); cancelAnimationFrame(frame); tick(); } });
   el.addEventListener("pause", () => { if (now && !el.ended) put({ paused: true }); });
   el.addEventListener("ended", () => { if (!now) return; if (now.q + 1 < byQ.length) void start(now.q + 1, undefined, undefined); else stop(); });
@@ -70,9 +71,9 @@ export function createPlayer(set: ListeningSet, tokens: Token[], onState: (s: Pl
     from: (t: Heard) => void start(t.q, t, undefined),
     /** 이 문항을 안내부터 */
     question: (q: number) => void start(q, undefined, undefined),
-    /** 두 단어 사이를 되풀이 */
-    loop: (a: Heard, b: Heard) => { const [x, y] = a.i <= b.i ? [a, b] : [b, a]; void start(x.q, x, y); },
-    toggle: () => { if (!now) stop(); else if (el.paused) void el.play().catch(() => undefined); else el.pause(); },
+    /** 두 단어 사이를 되풀이. max는 이번만의 가장 빠른 속도 */
+    loop: (a: Heard, b: Heard, max?: number) => { const [x, y] = a.i <= b.i ? [a, b] : [b, a]; void start(x.q, x, y, max); },
+    toggle: () => { if (!now) stop(); else if (el.paused) void el.play().catch((e: Error) => { if (now && e.name !== "AbortError" && e.name !== "NotAllowedError") { drop(); put({ ...IDLE, failed: true }); } }); else el.pause(); },
     speed: (r: number) => { rate = r; el.defaultPlaybackRate = r; el.playbackRate = r; },
     preload: (q: number) => { load(q).catch(() => undefined); },
     stop,

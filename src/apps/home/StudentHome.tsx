@@ -8,6 +8,7 @@ import { firstLoad, ClassRow, Student, addDays, to, today, weekdayOf, useNowMin,
 import { useBase } from "@entities/class";
 import { AttendanceList, CreditList, useCredits, useMyStudents, useReading, useStudentClasses } from "@entities/student";
 import { StudentHomework } from "@features/homework";
+import { ListeningShelf } from "@features/listening";
 import { useOnehourRate } from "@features/onehour";
 import { readingStat } from "@features/reading";
 import { StudyTime } from "@features/study";
@@ -88,6 +89,8 @@ function Detail({ s, solve }: { s: Student; solve: boolean }) {
       <PageSection title="숙제">
         <Card>{solve && <StudyTime id={s.id} />}<StudentHomework id={s.id} solve={solve} /></Card>
       </PageSection>
+
+      <ListeningShelf student={s.id} frame={(x) => <PageSection title="리스닝"><Card>{x}</Card></PageSection>} />
 
       <PageSection title="단어시험">
         <Card>

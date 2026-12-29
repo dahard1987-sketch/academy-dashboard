@@ -1,10 +1,10 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, RotateCcw, Send, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Check, RotateCcw, Send } from "lucide-react";
 import { changed, today, type Profile } from "@core";
 import { Admonition, Button, LoadError, Skeleton } from "@ui";
 import { submitAttempt, type Assignment } from "@features/learning";
-import { sameWord, saveListeningDraft, tokensOf, useListeningDraft, useListeningSet, type Draft, type ListeningSet } from "@features/listening";
+import { Disc, hueOf, sameWord, saveListeningDraft, shapeOf, tokensOf, useListeningDraft, useListeningSet, useListeningShelf, type Draft, type ListeningSet } from "@features/listening";
 import { NextUp } from "@features/todo";
 import { Player, type Result, type Vals } from "./Player";
 
@@ -23,15 +23,16 @@ export function Solve({ a, me }: { a: Assignment; me: Profile }) {
   if (q.isPending || d.isPending) return <Skeleton rows={4} />;
   if (q.error || d.error) return <LoadError onRetry={() => { if (q.error) void q.refetch(); if (d.error) void d.refetch(); }} />;
   if (!q.data) return <Admonition type="warning" title="과제 없음" />;
-  if (!open) return <Review set={q.data} pass={passOf(a)} draft={d.data ?? null} />;
+  if (!open) return <Review set={q.data} a={a} draft={d.data ?? null} />;
   return <Attempt set={q.data} a={a} draft={d.data ?? null} store={`listen:${me.user_id}:${a.id}`} student={me.student_id ?? ""} />;
 }
 
 const passOf = (a: Assignment) => (a.config as { passCorrect?: number }).passCorrect ?? 0;
-/** 마감 뒤 복습: 듣고 채우지만 저장하거나 내지 않는다 */
-function Review({ set, pass, draft }: { set: ListeningSet; pass: number; draft: Draft | null }) {
-  const [vals, setVals] = useState<Vals>(draft?.words ?? {});
-  return <Player set={set} vals={vals} ms={0} pass={pass} onChange={setVals} />;
+/** 마감 뒤 복습: 내지는 않지만 새로 맞힌 단어로 레코드판은 자란다 */
+function Review({ set, a, draft }: { set: ListeningSet; a: Assignment; draft: Draft | null }) {
+  const [s, setS] = useState<Saved>(() => fresh(draft?.words));
+  const { failed } = useServerDraft(set, a.id, s, draft);
+  return <Player set={set} vals={s.vals} ms={0} pass={passOf(a)} unsaved={failed} onChange={(vals) => setS((x) => ({ ...x, vals }))} />;
 }
 
 const WHY: Record<string, string> = { closed: "마감됐어", not_assigned: "과제가 취소됐어" };
@@ -40,6 +41,8 @@ function Attempt({ set, a, draft, store, student }: { set: ListeningSet; a: Assi
   // 서버에는 맞힌 칸만 있으므로 이 기기의 답 위에 덮는다
   const [s, setS] = useState<Saved>(() => { const x = load(store); return x.result ? x : { ...x, vals: { ...x.vals, ...draft?.words }, ms: Math.max(x.ms, draft?.ms ?? 0) }; });
   const { failed: unsaved, flush } = useServerDraft(set, a.id, s, draft);
+  const shelf = useListeningShelf(student), mine = shelf.data?.find((x) => x.key === set.key && x.version === set.version);
+  const had = shelf.data && new Set(Object.entries(mine?.words ?? {}).filter(([, day]) => day < today()).map(([i]) => Number(i)));
   const [sent, setSent] = useState<{ passed: boolean } | null>(null);
   const [err, setErr] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -60,7 +63,7 @@ function Attempt({ set, a, draft, store, student }: { set: ListeningSet; a: Assi
   if (!s.result) return <Player set={set} vals={s.vals} ms={s.ms} pass={passOf(a)} unsaved={unsaved} onChange={change}
     onFinish={(r) => { const n = { ...s, id: crypto.randomUUID(), result: r }; keep(store, n); setS(n); void send(n.id, r); }} />;
   return (
-    <ResultCard r={s.result} passed={sent?.passed}>
+    <ResultCard r={s.result} passed={sent?.passed} set={set} vals={s.vals} had={had} today={mine?.words}>
       {err && <Admonition type="destructive" title={err} />}
       {!sent ? <Button variant="primary" size="medium" loading={busy} onClick={() => void send(s.id, s.result!)} aria-label="제출"><Send size={16} /></Button>
         : <>{!sent.passed && <Again onClick={again} />}<NextUp student={student} current={`listening:${a.id}`} quiet={!sent.passed} /></>}
@@ -101,9 +104,10 @@ export function Preview({ activity, version, pass }: { activity: string; version
 function PreviewRun({ set, pass }: { set: ListeningSet; pass: number }) {
   const [s, setS] = useState(fresh);
   const change = useCallback((vals: Vals, ms: number) => setS((x) => ({ ...x, vals, ms })), []);
-  if (s.result) return <ResultCard r={s.result} passed={s.result.score >= pass}><Again onClick={() => setS(fresh(s.vals))} /></ResultCard>;
+  if (s.result) return <ResultCard r={s.result} passed={s.result.score >= pass} set={set} vals={s.vals} had={NONE}><Again onClick={() => setS(fresh(s.vals))} /></ResultCard>;
   return <Player set={set} vals={s.vals} ms={s.ms} pass={pass} onChange={change} onFinish={(result) => setS({ ...s, result })} />;
 }
+const NONE = new Set<number>();
 /** 기본 통과 기준 */
 export const PASS = 0.8;
 
@@ -111,11 +115,21 @@ const Again = ({ onClick }: { onClick: () => void }) => (
   <button type="button" onClick={onClick} autoFocus className="inline-flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand font-bold text-white transition hover:bg-brand-hover active:scale-[0.98]"><RotateCcw size={18} />이어서 풀기</button>
 );
 
-function ResultCard({ r, passed, children }: { r: Result; passed?: boolean; children: React.ReactNode }) {
+/** 결과: 이 회차의 레코드판과 점수. 오늘 처음 맞힌 단어가 하나씩 새겨진다. had(어제까지 맞힌 것)를 모르면 오늘 것을 따로 말하지 않는다 */
+function ResultCard({ r, passed, set, vals, had, today: got, children }: { r: Result; passed?: boolean; set: ListeningSet; vals: Vals; had?: Set<number>; today?: Record<string, string>; children: React.ReactNode }) {
+  const shape = useMemo(() => shapeOf(set.script), [set]);
+  const right = useMemo(() => tokensOf(set.script).filter((t) => t.group && vals[t.i] !== undefined && sameWord(vals[t.i], t.text)).map((t) => t.i), [set, vals]);
+  const all = new Set([...right, ...Object.keys(got ?? {}).map(Number)]), before = had ?? all, now = new Set([...all].filter((i) => !before.has(i)));
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-md flex-col items-center justify-center gap-6">
-      {passed !== undefined && <span className={`inline-flex size-16 items-center justify-center rounded-full text-white ${passed ? "bg-success" : "bg-warning"}`}>{passed ? <Check size={34} strokeWidth={3} /> : <X size={34} strokeWidth={3} />}</span>}
-      <p className="tabular text-6xl font-semibold tracking-tight text-foreground">{r.score}<span className="text-3xl text-foreground-lighter">/{r.maxScore}</span></p>
+      <div className="relative w-[min(17rem,70vw)]">
+        <Disc shape={shape} had={before} fresh={now} hue={hueOf(set.sort)} label={set.title.match(/\d+/)?.[0] ?? ""} cut className="w-full drop-shadow-xl" />
+        {passed && <span className="absolute bottom-1 right-1 inline-flex size-14 items-center justify-center rounded-full border-4 border-background bg-success text-white"><Check size={28} strokeWidth={3} /></span>}
+      </div>
+      <div className="flex flex-col items-center gap-2">
+        <p className="tabular text-6xl font-semibold tracking-tight text-foreground">{r.score}<span className="text-3xl text-foreground-lighter">/{r.maxScore}</span></p>
+        {now.size > 0 && <p className="tabular text-lg font-bold text-brand-600">오늘 +{now.size}</p>}
+      </div>
       <div className="flex w-full flex-col items-center gap-3">{children}</div>
     </div>
   );

@@ -18,7 +18,8 @@ export function useKeyboardFit(able: boolean, box: RefObject<HTMLDivElement | nu
       const end = vv.offsetTop + vv.height, main = a.closest("main"), card = a.closest("[data-keep]")?.getBoundingClientRect();
       // 문제 카드(data-keep)가 다 보이게. 위가 잘릴 만큼은 올리지 않되 쓰는 칸은 꼭 보인다
       const whole = main && card ? Math.min(card.bottom - end + BAR, card.top - main.getBoundingClientRect().top - 8) : 0;
-      const over = Math.max(whole, a.getBoundingClientRect().bottom - end + BELOW);
+      const me = a.getBoundingClientRect(), roof = main?.querySelector("[data-bar]")?.getBoundingClientRect().bottom; // 위에 붙은 조작 줄 뒤로는 올리지 않는다
+      const over = Math.min(Math.max(whole, me.bottom - end + BELOW), roof === undefined ? Infinity : me.top - roof - 8);
       if (over > 0) main?.scrollBy({ top: over });
     };
     const fit = () => {

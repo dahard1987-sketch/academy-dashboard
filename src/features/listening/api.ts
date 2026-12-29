@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { must, supabase, type Tables } from "@core";
+import type { Shape } from "./Disc";
 import type { Question } from "./model";
 
 type Row = Tables<"listening_sets">;
@@ -51,3 +52,11 @@ export async function saveListeningDraft(assignment: number, d: Draft) {
   const { error } = await supabase.rpc("listening_save", { p_assignment: assignment, p_words: d.words as never, p_ms: Math.round(d.ms) });
   if (error) throw new Error(error.message);
 }
+
+/** 레코드판 한 장. words는 맞힌 단어 순서와 처음 맞힌 날 */
+export type Found = { key: string; version: number; book: string; title: string; sort: number; words: Record<string, string>; shape: Shape };
+/** 학생이 모은 레코드판 */
+export const useListeningShelf = (student: string) => useQuery({
+  queryKey: ["listening", "shelf", student], enabled: !!student, staleTime: 0,
+  queryFn: async () => must<Found[]>((await supabase.rpc("listening_shelf", { p_student: student })) as never) ?? [],
+});

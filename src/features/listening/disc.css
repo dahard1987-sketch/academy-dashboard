@@ -1,0 +1,10 @@
+/* 레코드판: 재생 중에 돌고, 새로 맞힌 단어의 홈이 하나씩 새겨진다 */
+@keyframes disc-spin { to { transform: rotate(360deg); } }
+@keyframes disc-cut { from { stroke-dashoffset: 1; } }
+.disc-spin { animation: disc-spin 9s linear infinite; }
+.disc-fill { transition: stroke-dasharray 420ms ease-out; }
+.disc-cut { stroke-dasharray: 1; animation: disc-cut 420ms ease-out backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .disc-spin, .disc-cut { animation: none; }
+  .disc-fill { transition: none; }
+}

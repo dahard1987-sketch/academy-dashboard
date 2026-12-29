@@ -880,6 +880,27 @@ export type Database = {
         }
         Relationships: []
       }
+      listening_found: {
+        Row: {
+          student_id: string
+          key: string
+          version: number
+          words: Json
+        }
+        Insert: {
+          student_id: string
+          key: string
+          version: number
+          words?: Json
+        }
+        Update: {
+          student_id?: string
+          key?: string
+          version?: number
+          words?: Json
+        }
+        Relationships: []
+      }
       listening_sets: {
         Row: {
           key: string
