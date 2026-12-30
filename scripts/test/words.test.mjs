@@ -110,3 +110,14 @@ test("하던 묶음을 잇는다: 자유 학습 회차에 밀리지 않고, 다�
   assert.equal(pathRun([r("new", one)], "part", step, one, within).id, "new");
   assert.equal(pathRun([part], "part", step, all.slice(10, 20), new Set(all.slice(0, 20))), undefined);
 });
+
+const { trace } = await import("../../src/apps/vocab/trace.ts");
+test("흐린 정답 채우기: 맞지 않는 글자는 세지 않고, 띄어쓰기는 건너뛴다", () => {
+  assert.deepEqual(trace("quiet", "qu"), { n: 2, miss: false });
+  assert.deepEqual(trace("quiet", "quz"), { n: 2, miss: true });
+  assert.deepEqual(trace("quiet", "quziet"), { n: 5, miss: false });
+  assert.deepEqual(trace("take care of", "takecareof"), { n: 12, miss: false });
+  assert.deepEqual(trace("take care of", "take care"), { n: 9, miss: false });
+  assert.deepEqual(trace("don't", "Don\u2019t"), { n: 5, miss: false });
+  assert.deepEqual(trace("soak", "soakx"), { n: 4, miss: false });
+});

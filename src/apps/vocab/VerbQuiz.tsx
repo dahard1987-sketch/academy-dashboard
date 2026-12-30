@@ -55,9 +55,9 @@ function Write({ card, onAnswer }: Props) {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   useLayoutEffect(() => { refs.current[0]?.focus({ preventScroll: true }); }, []);
   const answers = [v.p, v.pp], marks = answers.map((a, k) => verbOk(vals[k], a));
-  // 틀린 칸만 흐린 정답 위에 따라 쓴다. 두 가지로 쓰는 답은 앞엣것
-  const wrong = ok === false, copy = useCopy(answers.map((a, k) => (marks[k] ? null : a[0])), wrong, next), open = wrong ? copy.fits.indexOf(false) : -1;
-  useLayoutEffect(() => { if (open >= 0) refs.current[open]?.focus({ preventScroll: true }); }, [open]);
+  // 틀린 칸만 흐린 정답을 채워 쓴다. 두 가지로 쓰는 답은 앞엣것
+  const wrong = ok === false, copy = useCopy(answers.map((a, k) => (marks[k] ? null : a[0])), wrong, next), { at } = copy;
+  useLayoutEffect(() => { if (at >= 0) refs.current[at]?.focus({ preventScroll: true }); }, [at]);
   const submit = () => { if (ok === null && vals.every((x) => x.trim())) setOk(marks.every(Boolean)); };
   return (
     <QCard card={card} done={ok !== null} typed>
@@ -68,11 +68,11 @@ function Write({ card, onAnswer }: Props) {
             {label}
             <span className="relative block">
             <input data-land enterKeyHint={k === 0 || wrong ? "next" : "done"} ref={(el) => { refs.current[k] = el; }} value={wrong && !marks[k] ? copy.typed[k] : vals[k]} lang="en"
-              onChange={(e) => { if (wrong && !marks[k]) copy.set(k, e.target.value); if (ok === null) setVals(vals.map((x, j) => (j === k ? e.target.value : x))); }}
-              onKeyDown={(e) => { if (e.key === "Enter" && k === 0 && !vals[1].trim()) { e.preventDefault(); refs.current[1]?.focus(); } }}
+              onChange={(e) => { if (wrong && !marks[k]) copy.onChange(k)(e); if (ok === null) setVals(vals.map((x, j) => (j === k ? e.target.value : x))); }}
+              onKeyDown={(e) => { if (e.key === "Enter" && !wrong && k === 0 && !vals[1].trim()) { e.preventDefault(); refs.current[1]?.focus(); } }}
               autoCapitalize="off" autoComplete="off" autoCorrect="off" spellCheck={false}
-              className={clsx(LINE, ok === null ? "border-strong text-foreground focus:border-brand" : marks[k] ? "border-success text-success-600 caret-transparent" : clsx("vocab-shake text-transparent", copy.fits[k] ? "border-success caret-transparent" : "border-brand caret-brand"))} />
-            {wrong && !marks[k] && <Ghost answer={answers[k][0]} typed={copy.typed[k]} done={copy.fits[k]} className="px-1 text-2xl font-semibold desk:text-4xl" />}
+              className={clsx(LINE, ok === null ? "border-strong text-foreground focus:border-brand" : marks[k] ? "border-success text-success-600 caret-transparent" : clsx("text-transparent caret-transparent", copy.fits[k] ? "border-success" : "border-brand"))} />
+            {wrong && !marks[k] && <Ghost answer={answers[k][0]} n={copy.n[k]} misses={copy.misses} done={copy.fits[k]} here={at === k} className="px-1 text-2xl font-semibold desk:text-4xl" />}
             {/* 답이 두 가지라는 표시. 쓰는 중에도 쓴 글자 뒤에 남고, 직접 빗금을 치면 사라진다 */}
             {ok === null && answers[k].length > 1 && !vals[k].includes("/") && (
               <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre px-1 text-2xl font-semibold text-foreground-muted desk:text-4xl"><span className="invisible">{vals[k]}</span><span className={vals[k] ? "ml-1.5" : undefined}>/</span></span>

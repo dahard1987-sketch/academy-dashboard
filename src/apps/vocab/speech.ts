@@ -51,6 +51,9 @@ export async function say(card: VocabCard, onEnd?: () => void) {
   return a.play().then(() => true, () => false);
 }
 
+/** 단어 발음이 끝나면 끝난다. 틀지 못하면 바로, 길어도 1.2초(기다리다 느려지지 않게) */
+export const sayAll = (card: VocabCard) => new Promise<void>((done) => { setTimeout(done, 1200); void say(card, done).then((on) => { if (!on) done(); }); });
+
 /** 넘겨서 새로 나온 카드 읽기. dir은 그 카드의 앞면: 한국어면 답이 들리므로 뒤집을 때만 */
 export const announce = (card: VocabCard | undefined, dir: Dir) => { if (card && prefs().sound && dir === "en" && !muted()) void say(card); };
 

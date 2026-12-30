@@ -7,15 +7,13 @@ import { ModeIcon } from "./ModeIcon";
 
 const pct = (s: Step) => (s.total ? 1 - s.left / s.total : 1);
 
-/** 단계 칸 막대: 단계마다 한 칸, 지금 단계는 두껍게. onColor: 색 바탕 위. streak: 연속 정답 수만큼 찬 부분에 불이 붙는다 */
-export function PathBar({ steps, now, className, onColor, streak = 0 }: { steps: Step[]; now?: StepMode; className?: string; onColor?: boolean; streak?: number }) {
+/** 학습 길 막대: 하나로 이어지고 단계 사이는 눈금. onColor: 색 바탕 위. streak: 연속 정답 수만큼 불이 붙는다 */
+export function PathBar({ steps, className, onColor, streak = 0 }: { steps: Step[]; className?: string; onColor?: boolean; streak?: number }) {
+  const at = steps.reduce((a, s) => a + pct(s), 0) / (steps.length || 1);
   return (
-    <div className={clsx("flex items-center gap-1.5", className)} role="img" aria-label={`단계 ${steps.filter((s) => !s.left).length}/${steps.length}`}>
-      {steps.map((s) => (
-        <span key={s.mode} className={clsx("rounded-full", onColor ? "bg-white/30" : "bg-surface-300", s.mode === now ? "h-3 flex-[2.2]" : "h-2 flex-1")}>
-          <Fill at={pct(s)} tone={onColor ? "bg-white" : s.left || s.mode === now ? "bg-brand" : "bg-success"} streak={s.mode === now ? streak : 0} />
-        </span>
-      ))}
+    <div className={clsx("relative h-3 rounded-full", onColor ? "bg-white/30" : "bg-surface-300", className)} role="img" aria-label={`단계 ${steps.filter((s) => !s.left).length}/${steps.length}`}>
+      <Fill at={at} tone={onColor ? "bg-white" : at < 1 ? "bg-brand" : "bg-success"} streak={streak} />
+      {steps.slice(1).map((s, i) => <span key={s.mode} aria-hidden className={clsx("absolute inset-y-0 w-0.5", onColor ? "bg-brand" : "bg-background")} style={{ left: `${((i + 1) / steps.length) * 100}%` }} />)}
     </div>
   );
 }

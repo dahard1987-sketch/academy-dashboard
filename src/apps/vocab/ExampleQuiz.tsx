@@ -6,10 +6,10 @@ import { blankOf, examplesOf, shuffle } from "./engine";
 import { checkForm } from "./forms";
 import { muted, prefs } from "./prefs";
 import { Hot } from "@ui";
-import { SubmitMark } from "./AnswerInput";
+import { AnswerRow, SubmitMark } from "./AnswerInput";
 import { Ghost, useCopy } from "./copy";
 import { Continue, QCard, useFeedback } from "./Quiz";
-import { cueSentence, hush, playSentence, say } from "./speech";
+import { cueSentence, hush, playSentence, sayAll } from "./speech";
 
 /** 예문 빈칸 쓰기: 우리말 해석(굵은 부분이 빈칸)을 보고 예문 속 빈칸에 바로 쓴다. 예문이 여럿이면 무작위 하나.
  *  같은 단어인데 형태만 다르면(operate / operated) "형태" 표시 후 한 번 더 고치게 한다. 고쳐서 맞히면 맞음 */
@@ -20,7 +20,7 @@ export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: () 
   const sound = useRef<HTMLAudioElement | null>(null);
   const [reading, setReading] = useState(false);
   const { ok, setOk, next } = useFeedback(onAnswer, (right) => {
-    if (!right || !sound.current) { void say(card); return; }
+    if (!right || !sound.current) return sayAll(card);
     setReading(true);
     return playSentence(sound.current);
   }, true);
@@ -35,12 +35,10 @@ export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: () 
   const [tried, setTried] = useState("");
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   useLayoutEffect(() => { refs.current[0]?.focus({ preventScroll: true }); }, []);
-  // 틀린 빈칸만 흐린 정답 위에 따라 쓴다
-  const wrong = ok === false, same = (k: number) => vals[k].trim().toLowerCase() === blanks[k].toLowerCase();
-  const every = blanks.every((_, k) => same(k));
-  const copy = useCopy(blanks.map((w, k) => (same(k) && !every ? null : w)), wrong, next);
-  const open = wrong ? copy.fits.indexOf(false) : -1;
-  useLayoutEffect(() => { if (open >= 0) refs.current[open]?.focus({ preventScroll: true }); }, [open]);
+  // 틀린 빈칸만 흐린 정답을 채워 쓴다
+  const wrong = ok === false, same = (k: number) => checkForm([vals[k]], [blanks[k]]) === "ok";
+  const copy = useCopy(blanks.map((w, k) => (same(k) ? null : w)), wrong, next), { at } = copy;
+  useLayoutEffect(() => { if (at >= 0) refs.current[at]?.focus({ preventScroll: true }); }, [at]);
   if (!ex) return null;
 
   const text = vals.map((v) => v.trim()).join(" ").trim();
@@ -48,7 +46,7 @@ export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: () 
   const submit = () => {
     if (ok !== null || !filled) return;
     const r = checkForm(vals, blanks);
-    if (r === "form" && !form) { setForm(true); setTried(text); refs.current[0]?.select(); return; }
+    if (r === "form" && !form) { setForm(true); setTried(text); refs.current[blanks.findIndex((_, k) => !same(k))]?.select(); return; }
     setOk(r === "ok");
   };
   let b = -1;
@@ -59,19 +57,19 @@ export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: () 
         <p lang="en" className="text-2xl leading-[2.2] text-foreground touch:text-xl touch:leading-[1.9] desk:text-4xl desk:leading-[2]">
           {ex.en.map(([bold, t], i) => {
             if (!bold) return <span key={i}>{t}</span>;
-            const k = ++b, word = blanks[k], again = wrong && !(same(k) && !every);
+            const k = ++b, word = blanks[k], again = wrong && !same(k);
             return (
               <span key={i}>
                 {t.match(/^\s*/)![0]}
                 <span className="relative inline-block">
                 <input data-land enterKeyHint={k < blanks.length - 1 || wrong ? "next" : "done"} ref={(el) => { refs.current[k] = el; }} value={ok === null ? vals[k] : again ? copy.typed[k] : word} aria-label="빈칸" lang="en"
-                    onChange={(e) => { if (again) copy.set(k, e.target.value); if (ok !== null) return; const v = [...vals]; v[k] = e.target.value; setVals(v); }}
-                    onKeyDown={(e) => { if (e.key === "Enter" && k < blanks.length - 1) { e.preventDefault(); refs.current[k + 1]?.focus(); } }}
+                    onChange={(e) => { if (again) copy.onChange(k)(e); if (ok !== null) return; const v = [...vals]; v[k] = e.target.value; setVals(v); }}
+                    onKeyDown={(e) => { if (e.key === "Enter" && !wrong && k < blanks.length - 1) { e.preventDefault(); refs.current[k + 1]?.focus(); } }}
                     autoCapitalize="off" autoComplete="off" autoCorrect="off" spellCheck={false}
                     style={{ width: `${blankWidth(word)}ch` }}
                     className={clsx("mx-0.5 inline-block border-0 border-b-2 bg-transparent px-1 font-bold leading-normal outline-none focus-visible:shadow-none",
-                      !again && "text-center", again ? clsx("text-transparent", copy.done || copy.fits[k] ? "border-success caret-transparent" : "border-brand caret-brand") : ok !== null ? "border-success !bg-success/10 text-success caret-transparent" : form ? "border-warning text-brand" : "border-foreground-light text-brand focus:border-brand")} />
-                {again && <Ghost answer={word} typed={copy.typed[k]} done={copy.fits[k]} className="mx-0.5 px-1 font-bold leading-normal" />}
+                      !again && "text-center", again ? clsx("text-transparent caret-transparent", copy.fits[k] ? "border-success" : "border-brand") : ok !== null ? "border-success !bg-success/10 text-success caret-transparent" : form ? "border-warning text-brand" : "border-foreground-light text-brand focus:border-brand")} />
+                {again && <Ghost answer={word} n={copy.n[k]} misses={copy.misses} done={copy.fits[k]} here={at === k} className="mx-0.5 px-1 font-bold leading-normal" />}
                 </span>
                 {t.match(/\s*$/)![0]}
               </span>
@@ -87,7 +85,7 @@ export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: () 
             <span className="inline-flex rounded-md bg-warning/15 px-2 py-1 text-sm font-bold text-warning">형태</span>
             <Matched tried={tried} answer={blankOf(ex)} />
           </>}
-          {ok === false && <span lang="en" className="vocab-shake min-w-0 flex-1 break-words text-xl font-semibold text-destructive desk:text-3xl">{text}</span>}
+          {wrong && <AnswerRow show>{text}</AnswerRow>}
           <span className="ml-auto"><SubmitMark ok={copy.done || ok} disabled={!filled} /></span>
         </div>
         {ok && reading && <Continue onNext={next} />}

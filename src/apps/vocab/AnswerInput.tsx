@@ -48,16 +48,14 @@ export function SubmitMark({ ok, disabled }: { ok: boolean | null; disabled: boo
   );
 }
 
-/** 틀린 내 답 줄. 틀리기 전에는 보이지 않지만 자리는 늘 차지한다(채점해도 카드가 움직이지 않게) */
-export function AnswerRow({ show, children }: { show: boolean; children?: React.ReactNode }) {
-  return (
-    <span aria-hidden={!show} className={clsx("flex min-h-10 min-w-0 items-center px-1 pt-1 text-xl font-bold text-destructive desk:min-h-14 desk:text-3xl", !show && "invisible")}>
-      <span lang="en" className="min-w-0 break-words">{children}</span>
-    </span>
-  );
-}
+/** 틀린 내 답 줄. 틀리기 전에도 자리를 차지해 채점해도 카드가 움직이지 않는다. 내 답은 칸에서 내려온다 */
+export const AnswerRow = ({ show, children }: { show: boolean; children?: React.ReactNode }) => (
+  <span className="flex h-10 min-w-0 items-center px-1 text-lg font-medium text-foreground-light desk:h-14 desk:text-2xl">
+    {show && <span lang="en" className="vocab-drop min-w-0 truncate py-1">{children}</span>}
+  </span>
+);
 
-/** 영어 입력칸(쓰기, 듣기 공용). 채점한 뒤에도 같은 칸이 남아 휴대폰 자판이 닫혔다 열리지 않는다. Enter로 제출. 틀리면 내 답은 아래 줄로 내려가고, 칸에 흐리게 나온 정답 위로 한 번 따라 쓰면 onCopied.
+/** 영어 입력칸(쓰기, 듣기 공용). 채점한 뒤에도 같은 칸이 남아 휴대폰 자판이 닫혔다 열리지 않는다. 틀리면 내 답은 아래로 내려가고 칸에 흐리게 깔린 정답을 채워 쓴다.
  *  거의 맞은 답이면 다른 글자에 밑줄(빠뜨린 글자는 정답 쪽, 더 쓴 글자는 내 답 쪽) */
 export function AnswerInput({ value, onChange, onSubmit, ok, inputRef, answer, onCopied }: {
   value: string; onChange: (v: string) => void; onSubmit: () => void; ok: boolean | null; inputRef: React.RefObject<HTMLInputElement | null>; answer: string; onCopied: () => void;
@@ -65,17 +63,17 @@ export function AnswerInput({ value, onChange, onSubmit, ok, inputRef, answer, o
   const mine = value.trim(), plain = useMemo(() => plainAnswer(answer), [answer]);
   const wrong = ok === false, copy = useCopy([plain], wrong, onCopied);
   const [a, b] = useMemo(() => {
-    const right = ok === false ? spellMarks(mine, plain) : null;
+    const right = wrong ? spellMarks(mine, plain) : null;
     return [right ?? [], (right && spellMarks(plain, mine)) ?? []];
-  }, [ok, mine, plain]);
+  }, [wrong, mine, plain]);
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (!wrong) onSubmit(); }} className="flex flex-col">
       <div className="flex items-center gap-3">
-        <div className={clsx("relative min-w-0 flex-1", ok === false && "vocab-shake")}>
-          <input ref={inputRef} data-land value={wrong ? copy.typed[0] : value} onChange={(e) => { if (ok === null) onChange(e.target.value); else if (wrong) copy.set(0, e.target.value); }} lang="en" enterKeyHint={wrong ? "next" : "done"}
+        <div className="relative min-w-0 flex-1">
+          <input ref={inputRef} data-land value={wrong ? copy.typed[0] : value} onChange={(e) => { if (ok === null) onChange(e.target.value); else if (wrong) copy.onChange(0)(e); }} lang="en" enterKeyHint={wrong ? "next" : "done"}
             autoCapitalize="off" autoComplete="off" autoCorrect="off" spellCheck={false} aria-label="영어"
-            className={clsx(LINE, wrong ? clsx("text-transparent", copy.done ? "border-success caret-transparent" : "border-brand caret-brand") : ok ? "border-success text-success-600 caret-transparent" : "border-strong text-foreground focus:border-brand")} />
-          {wrong && <Ghost answer={plain} typed={copy.typed[0]} marks={a} done={copy.done} className="px-1 text-2xl font-semibold desk:text-4xl" />}
+            className={clsx(LINE, "transition-[border-color] duration-150", wrong ? clsx("text-transparent caret-transparent", copy.done ? "border-success" : "border-brand") : ok ? "border-success text-success-600 caret-transparent" : "border-strong text-foreground focus:border-brand")} />
+          {wrong && <Ghost answer={plain} n={copy.n[0]} misses={copy.misses} marks={a} done={copy.done} here className="px-1 text-2xl font-semibold desk:text-4xl" />}
         </div>
         <SubmitMark ok={copy.done || ok} disabled={!mine} />
       </div>

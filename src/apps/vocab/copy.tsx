@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { typingOk } from "./engine";
+import { trace } from "./trace";
 
 /** 따라 쓸 글자. 괄호 설명과 a[b]의 b를 빼고 a/b는 앞엣것만. 그렇게 줄인 답이 정답으로 안 쳐지면 그대로 */
 export function plainAnswer(word: string) {
@@ -10,41 +11,50 @@ export function plainAnswer(word: string) {
   return [tidy(s), tidy(s.replace(/(\S+?)\/\S+/g, "$1")), tidy(s.split("/")[0])].find((t) => t && !/[/()[\]]/.test(t) && typingOk(t, word)) ?? word;
 }
 
-const flat = (t: string) => t.normalize("NFKC").replace(/[\u2018\u2019`]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
 const DONE = 450;
 
-/** 틀린 칸을 흐린 정답 위에 한 번 따라 쓴다. answers의 null은 맞은 칸. 다 맞게 쓰면 잠깐 뒤 onDone */
+/** 틀린 칸을 다시 쓴다: 칸에 흐리게 깔린 정답을 앞에서부터 채워 간다. answers의 null은 맞은 칸. 다 채우면 잠깐 뒤 onDone */
 export function useCopy(answers: (string | null)[], on: boolean, onDone: () => void) {
   const [typed, setTyped] = useState<string[]>(() => answers.map(() => ""));
-  const fits = answers.map((a, k) => a === null || flat(typed[k]) === flat(a));
+  const [misses, setMisses] = useState(0); // 틀리게 친 횟수: 칠 글자를 다시 튕긴다
+  const n = answers.map((a, k) => (a === null ? 0 : trace(a, typed[k]).n));
+  const fits = answers.map((a, k) => a === null || n[k] >= [...a].length);
   const done = on && fits.every(Boolean);
   const go = useRef(onDone);
   useEffect(() => { go.current = onDone; });
   useEffect(() => { if (!done) return; const t = setTimeout(() => go.current(), DONE); return () => clearTimeout(t); }, [done]);
-  return { typed, fits, done, set: (k: number, v: string) => { if (!done) setTyped((all) => all.map((x, i) => (i === k ? v : x))); } };
+  return {
+    typed, n, fits, done, misses, /** 쓰는 칸 */ at: on ? fits.indexOf(false) : -1,
+    onChange: (k: number) => (e: React.ChangeEvent<HTMLInputElement>) => {
+      const a = answers[k], v = e.target.value;
+      if (a === null || done) return;
+      const t = trace(a, v), busy = (e.nativeEvent as InputEvent).isComposing;
+      if (t.miss) setMisses((m) => m + 1);
+      // 조합 중에는 자판이 가진 글자를 건드리지 않는다. 아니면 틀린 글자를 바로 지운다
+      setTyped((all) => all.map((x, i) => (i === k ? (busy ? v : [...a].slice(0, t.n).join("")) : x)));
+    },
+  };
 }
 
-/** 입력칸 위에 겹치는 글자: 친 글자(맞으면 진하게, 틀리면 빨갛게)와 아직 안 친 정답(흐리게). 입력칸 글자는 투명으로 둔다 */
-export function Ghost({ answer, typed, marks, done, className }: { answer: string; typed: string; /** 앞에서 틀린 글자 */ marks?: boolean[]; done: boolean; className: string }) {
-  const chars = [...answer], mine = [...typed];
-  // 좁은 칸의 긴 답: 다 보이게 글씨를 줄인다. 밑의 입력칸도 같이(커서 자리), 칸 높이는 그대로
+/** 입력칸 위에 겹치는 정답: 채운 만큼 진하게, 남은 글자는 흐리게. 입력칸 글자와 커서는 투명으로 두고 커서는 여기에 그린다. 틀리게 치면 칠 글자만 잠깐 붉어진다 */
+export function Ghost({ answer, n, misses, marks, done, here, className }: { answer: string; n: number; misses: number; /** 앞에서 틀린 글자 */ marks?: boolean[]; done: boolean; here: boolean; className: string }) {
+  // 좁은 칸의 긴 답: 다 보이게 글씨를 줄인다
   const box = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
-    const el = box.current, text = el?.firstElementChild, input = el?.parentElement?.querySelector("input");
-    if (!el || !text || !input) return;
+    const el = box.current, text = el?.firstElementChild;
+    if (!el || !text) return;
     const css = getComputedStyle(el), room = el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - 3, wide = text.getBoundingClientRect().width;
-    if (wide <= room) return;
-    input.style.height = `${input.offsetHeight}px`;
-    const size = parseFloat(css.fontSize) * room / wide;
-    el.style.fontSize = `${size}px`;
-    input.style.fontSize = `${Math.max(16, size)}px`; // 16px보다 작으면 아이폰이 화면을 확대한다
+    if (wide > room) el.style.fontSize = `${parseFloat(css.fontSize) * room / wide}px`;
   }, []);
-  const same = (a: string, b?: string) => b !== undefined && flat(a) === flat(b);
   return (
-    <span ref={box} aria-hidden lang="en" className={clsx("pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre", className)}>
+    <span ref={box} aria-hidden lang="en" className={clsx("vocab-show pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre", className)}>
       <span>
-        {mine.map((c, i) => <span key={i} className={done ? "text-success-600" : same(c, chars[i]) ? "text-foreground" : "text-destructive"}>{c}</span>)}
-        {chars.slice(mine.length).map((c, i) => <span key={`g${i}`} className={clsx("text-foreground/25", marks?.[mine.length + i] && c.trim() && "underline decoration-success decoration-[3px] underline-offset-4")}>{c}</span>)}
+        {[...answer].map((c, i) => (
+          <span key={i === n ? `at${misses}` : i} className={clsx("relative transition-colors duration-100", done ? "text-success-600" : i < n ? "text-foreground" : "text-foreground/30",
+            i >= n && marks?.[i] && c.trim() && "underline decoration-success decoration-[3px] underline-offset-4", i === n && misses > 0 && "vocab-miss")}>
+            {here && i === n && <i className="vocab-caret absolute -left-px top-[0.1em] h-[1.05em] w-0.5 bg-brand" />}{c}
+          </span>
+        ))}
       </span>
     </span>
   );

@@ -130,7 +130,7 @@ export function Learn({ test, student, user, staff, go }: { test: number; studen
 
   if (view.kind === "intro") return <Intro key={view.run.id} course={course} no={view.no} mode={view.step} count={view.count} left={view.count * perCard(view.step, pace)} onGo={begin} />;
   if (view.kind === "study") return (
-    <Study key={view.run.id} run={view.run} cards={view.run.mode === "irregular" ? all : data.cards} levels={data.state} user={student} pace={pace} step={view.step} from={view.from} no={view.no ? `${view.no}/${course.parts.length}` : undefined} mix={view.mix} steps={view.step && ((view.no && course.parts[view.no - 1]?.steps) || course.steps)} onExit={back} onConflict={back}
+    <Study key={view.run.id} run={view.run} cards={view.run.mode === "irregular" ? all : data.cards} levels={data.state} user={student} step={view.step} from={view.from} mix={view.mix} steps={view.step && ((view.no && course.parts[view.no - 1]?.steps) || course.steps)} onExit={back} onConflict={back}
       onDone={(results, whole) => finished({ run: view.run, step: view.step, no: view.no, mix: view.mix }, results, whole, mine)} />
   );
   if (view.kind === "done") return (
