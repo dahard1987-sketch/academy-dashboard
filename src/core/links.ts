@@ -18,6 +18,7 @@ export const to = {
   // P2 전까지 기존 반 화면을 가리킨다
   class: (id: string, o: { term?: string; tab?: ClassTab; test?: number; lesson?: number; exam?: number; date?: string; section?: "reading" } = {}) => q("/teacher/class", { id, ...o }),
   print: (classId: string, month: string, doc?: "tracker" | "ox") => q("/print/handout", { class: classId, month, doc }),
+  report: (classId: string, o: { from?: string; to?: string; student?: string } = {}) => q("/print/report", { class: classId, ...o }),
   schedule: (o: { teacher?: string; class?: string; room?: string } = {}) => q("/teacher/schedule", o),
   teacher: (id: string) => q("/t", { id }),
   room: (id: string) => q("/r", { id }),

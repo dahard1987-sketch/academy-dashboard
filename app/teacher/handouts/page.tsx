@@ -30,6 +30,7 @@ function ClassTable({ list, month }: { list: ClassRow[]; month: string }) {
                 <Link href={to.print(c.id, month)} target="_blank" className={buttonClass("default", "tiny")}>유인물</Link>
                 <Link href={to.print(c.id, month, "tracker")} target="_blank" className={buttonClass("default", "tiny")}>트래커</Link>
                 <Link href={to.print(c.id, month, "ox")} target="_blank" className={buttonClass("default", "tiny")}>숙제 OX</Link>
+                <Link href={to.report(c.id, { from: `${month}-01` })} target="_blank" className={buttonClass("default", "tiny")}>월간 리포트</Link>
               </span></td>
             </tr>
           ))}

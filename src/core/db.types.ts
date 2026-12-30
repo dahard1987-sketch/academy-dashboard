@@ -438,6 +438,7 @@ export type Database = {
           done: boolean
           recorded_by: string | null
           recorded_at: string
+          completion: string | null
         }
         Insert: {
           rule_id: number
@@ -446,6 +447,7 @@ export type Database = {
           done: boolean
           recorded_by?: string | null
           recorded_at?: string
+          completion?: string | null
         }
         Update: {
           rule_id?: number
@@ -454,6 +456,7 @@ export type Database = {
           done?: boolean
           recorded_by?: string | null
           recorded_at?: string
+          completion?: string | null
         }
         Relationships: []
       }
@@ -738,6 +741,7 @@ export type Database = {
           answer: string
           points: number
           topic: string | null
+          content: Json | null
         }
         Insert: {
           paper_id: number
@@ -746,6 +750,7 @@ export type Database = {
           answer: string
           points?: number
           topic?: string | null
+          content?: Json | null
         }
         Update: {
           paper_id?: number
@@ -754,6 +759,7 @@ export type Database = {
           answer?: string
           points?: number
           topic?: string | null
+          content?: Json | null
         }
         Relationships: []
       }
@@ -1720,6 +1726,8 @@ export type Database = {
           retest_score: number | null
           updated_at: string
           override: string | null
+          sentence_score: number | null
+          status: string
         }
         Insert: {
           test_id: number
@@ -1729,6 +1737,8 @@ export type Database = {
           retest_score?: number | null
           updated_at?: string
           override?: string | null
+          sentence_score?: number | null
+          status?: string
         }
         Update: {
           test_id?: number
@@ -1738,6 +1748,8 @@ export type Database = {
           retest_score?: number | null
           updated_at?: string
           override?: string | null
+          sentence_score?: number | null
+          status?: string
         }
         Relationships: []
       }
@@ -1789,6 +1801,7 @@ export type Database = {
           max_score: number | null
           pass_score: number | null
           verbs: boolean
+          sentence_max: number | null
         }
         Insert: {
           id?: number
@@ -1798,6 +1811,7 @@ export type Database = {
           max_score?: number | null
           pass_score?: number | null
           verbs?: boolean
+          sentence_max?: number | null
         }
         Update: {
           id?: number
@@ -1807,6 +1821,7 @@ export type Database = {
           max_score?: number | null
           pass_score?: number | null
           verbs?: boolean
+          sentence_max?: number | null
         }
         Relationships: []
       }

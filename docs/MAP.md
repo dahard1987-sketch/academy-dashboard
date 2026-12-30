@@ -48,6 +48,7 @@
 | `app/director/classes/page.tsx` | `/director/classes` | 반 편성, 학기 선택, 다음 학기 만들기 |
 | `app/calendar/page.tsx` | `/calendar?date=` | 학원 일정(`features/calendar`) |
 | `app/print/handout/page.tsx` | `/print/handout?class=&month=&doc=` | 수업 계획표, 트래커, OX(`features/handout`) |
+| `app/print/report/page.tsx` | `/print/report?class=&from=&to=&student=` | 월간 리포트 인쇄(`features/report`): 요약과 틀린 문항 |
 | `src/apps/shell` | | `AppShell`(머리줄, 메뉴, 권한), 로고, 테마 |
 | `src/apps/home` | `/student?tab=record`, `/parent` | `StudentHome`. 학생은 할 일(`Todo`)과 내 기록, 학부모는 기록만 |
 | `src/features/todo` | | `useTodo`(단어, 문법, 교재 숙제를 급한 순으로), `NextUp`(끝낸 화면의 다음 활동과 홈) |

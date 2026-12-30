@@ -30,7 +30,7 @@ const WT = sql("select id from word_tests order by id limit 1");
 const TABS = ["students", "attendance", "lessons", "extra", "personal", "homework", "words", "scores", "credits", "notes"];
 const cls = (tab) => `/teacher/class/?id=${CLS}&tab=${tab}`;
 const ROUTES = {
-  director: ["/director/", "/director/classes/", "/director/rooms/", "/bell/", "/calendar/", ...TABS.map(cls), "/teacher/schedule/", `/t/?id=${TCH}`, `/r/?id=${ROOM}`, "/teacher/handouts/", ...["overview", "words", "notes"].map((t) => `/s/?id=${STU}&tab=${t}`), `/print/handout/?class=${CLS}`, "/books/", "/learn/", "/learn/?tab=grammar", "/learn/?tab=vocab", "/learn/vocab/?day=1", `/s/?id=${STU}&tab=homework`, "/learn/?activity=ing", "/learn/?activity=to", "/learn/?activity=role", "/learn/?activity=parts", "/learn/?activity=prep", "/learn/?activity=verbs", "/learn/?activity=cats", "/learn/?activity=agree", "/learn/?activity=form", "/learn/?tab=history", "/vocab/?tab=history", `/s/?id=${STU}&tab=study`, "/vocab/", "/vocab/?tab=cards&day=2", "/print/words/?test=999999", "/teacher/class/?id=none", "/director/accounts/", ...(WT ? [`/print/words/?test=${WT}`] : [])],
+  director: ["/director/", "/director/classes/", "/director/rooms/", "/bell/", "/calendar/", ...TABS.map(cls), "/teacher/schedule/", `/t/?id=${TCH}`, `/r/?id=${ROOM}`, "/teacher/handouts/", ...["overview", "words", "notes"].map((t) => `/s/?id=${STU}&tab=${t}`), `/print/handout/?class=${CLS}`, `/print/report/?class=${CLS}`, "/books/", "/learn/", "/learn/?tab=grammar", "/learn/?tab=vocab", "/learn/vocab/?day=1", `/s/?id=${STU}&tab=homework`, "/learn/?activity=ing", "/learn/?activity=to", "/learn/?activity=role", "/learn/?activity=parts", "/learn/?activity=prep", "/learn/?activity=verbs", "/learn/?activity=cats", "/learn/?activity=agree", "/learn/?activity=form", "/learn/?tab=history", "/vocab/?tab=history", `/s/?id=${STU}&tab=study`, "/vocab/", "/vocab/?tab=cards&day=2", "/print/words/?test=999999", "/teacher/class/?id=none", "/director/accounts/", ...(WT ? [`/print/words/?test=${WT}`] : [])],
   teacher: ["/teacher/", cls("students"), "/teacher/schedule/", "/teacher/handouts/", "/calendar/", "/bell/"],
   student: ["/student/", "/calendar/"],
   parent: ["/parent/", "/calendar/"],
@@ -113,7 +113,7 @@ for (const role of Object.keys(ROUTES).filter((r) => !ONLY_ROLE || r === ONLY_RO
       await page.waitForTimeout(Number(arg("wait", 300)));  // --wait ms: 누른 뒤 저장 등을 기다림
       await page.screenshot({ path: path.join(OUT, name.replace(".png", "_click.png")), fullPage: true, animations: "disabled" });
     }
-    // --steps "click 셀렉터 ;; key Space ;; drag 셀렉터|dx|ms|hold ;; swipe 셀렉터|dx|dy|속도 ;; type 글 ;; wait ms ;; shot 이름 ;; js 식 ;; file 경로": 차례로. 움직이는 중간도 그대로 찍는다
+    // --steps "click 셀렉터 ;; key Space ;; drag 셀렉터|dx|ms|hold ;; swipe 셀렉터|dx|dy|속도 ;; type 글 ;; wait ms ;; shot 이름 ;; pdf 이름 ;; js 식 ;; file 경로": 차례로. 움직이는 중간도 그대로 찍는다
     for (const step of (arg("steps") ?? "").split(" ;; ").filter(Boolean)) {
       const [, op, v = ""] = step.match(/^(\S+)\s*([\s\S]*)$/);
       if (op === "click") await page.locator(v).first().click();
@@ -121,6 +121,7 @@ for (const role of Object.keys(ROUTES).filter((r) => !ONLY_ROLE || r === ONLY_RO
       else if (op === "type") await page.keyboard.type(v);
       else if (op === "wait") await page.waitForTimeout(Number(v));
       else if (op === "shot") await page.screenshot({ path: path.join(OUT, `${v}.png`) });
+      else if (op === "pdf") await page.pdf({ path: path.join(OUT, `${v}.pdf`), preferCSSPageSize: true, printBackground: true });
       else if (op === "js") console.log(v.slice(0, 60), "=>", JSON.stringify(await page.evaluate(v)));
       else if (op === "file") await page.evaluate(fs.readFileSync(v, "utf8")); // 화면 안에서 돌릴 코드 파일
       else if (op === "swipe") { // 진짜 손가락 밀기(--touch와 함께): 브라우저가 스크롤로 가로채는지까지 본다
