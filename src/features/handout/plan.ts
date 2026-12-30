@@ -7,7 +7,7 @@ export type BookUse = Pick<Tables<"textbook_uses">, "title" | "start_date" | "en
 export type PItem = { id: number; subj: Subj; title: string | null; cover: string | null; text: string; pages: string | null; badge: boolean };
 export type PTest = { ranges: { label: string | null; range: string }[]; book: string | null; verbs: { round: string; range: string } | null };
 export type PRow = { date: string; newWeek: boolean; off: boolean; notes: string[]; items: PItem[]; test: PTest | "none" | null; homework: { subj: Subj; text: string; due: string | null }[] };
-export type Plan = { level: string | null; name: string; days: string; teacher: string | null; hasTests: boolean; hasCovers: boolean; rows: PRow[] };
+export type Plan = { /** 중등 반(로고를 넣는다) */ middle: boolean; level: string | null; name: string; days: string; teacher: string | null; hasTests: boolean; hasCovers: boolean; rows: PRow[] };
 
 const DAY_TEXT: Record<ClassRow["days"], string> = { MWF: "월수금", TTH: "화목", MF: "월금" };
 const on = (u: BookUse, d: string) => u.start_date <= d && (!u.end_date || d <= u.end_date);
@@ -101,7 +101,7 @@ export function buildPlan(o: { h: Handout; cls: ClassRow; items: LessonItem[]; t
   rows.forEach((r, i) => { r.newWeek = i > 0 && startOfWeek(r.date) !== startOfWeek(rows[i - 1].date); });
   const t = o.teachers.find((x) => x.id === cls.homeroom_teacher_id);
   return {
-    level: cls.name.match(/_(L\d)(?:_|$)/)?.[1] ?? null, name: cls.name, days: DAY_TEXT[cls.days], teacher: t ? teacherLabel(t) : null,
+    middle: !short, level: cls.name.match(/_(L\d)(?:_|$)/)?.[1] ?? null, name: cls.name, days: DAY_TEXT[cls.days], teacher: t ? teacherLabel(t) : null,
     hasTests: rows.some((r) => r.test && r.test !== "none"), hasCovers: rows.some((r) => r.items.some((i) => i.cover)), rows,
   };
 }

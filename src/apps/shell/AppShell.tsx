@@ -7,13 +7,12 @@ import {
   BookOpen, CalendarDays, Home, Users, LayoutGrid, DoorOpen, CalendarRange, FileText, Menu, X, PanelLeftDashed, BellRing, Search,
   Layers, Library, UserCog, GraduationCap,
 } from "lucide-react";
-import { LogoMark } from "./Logo";
 import { AccountMenu } from "./AccountMenu";
 import { FocusContext } from "./FocusButton";
 import { useFocus } from "./useFocus";
 import { useKeyboardFit } from "./useKeyboardFit";
 import { SearchHost } from "@features/search";
-import { LoadError } from "@ui";
+import { LoadError, LogoMark } from "@ui";
 import { useBaseRetry } from "@entities/class";
 import { Profile, Role, homeOf, signOut, useProfile, mdLabel, today, to, useLayer, leaveLayer, isHere } from "@core";
 

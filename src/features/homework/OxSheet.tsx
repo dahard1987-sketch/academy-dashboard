@@ -1,11 +1,12 @@
 import { mdLabel } from "@core";
+import { LogoMark } from "@ui";
 
 export type OxItem = { id: number; date: string; course: string | null; homework: string | null; homework_due: string | null };
 export type OxStudent = { id: string; name_ko: string; name_en: string | null };
 const PER_PAGE = 14;
 
 /** 숙제 OX 체크표 (A4 가로, 한 달치). 들고 다니며 확인 날짜 칸에 O/X를 적는다 */
-export function OxSheet({ title, month, items, students }: { title: string; month: string; items: OxItem[]; students: OxStudent[] }) {
+export function OxSheet({ title, month, items, students, logo }: { logo?: boolean; title: string; month: string; items: OxItem[]; students: OxStudent[] }) {
   const hw = items.filter((i) => i.homework?.trim()).sort((a, b) => (a.homework_due ?? a.date).localeCompare(b.homework_due ?? b.date) || a.id - b.id);
   const pages = Array.from({ length: Math.max(1, Math.ceil(hw.length / PER_PAGE)) }, (_, p) => hw.slice(p * PER_PAGE, (p + 1) * PER_PAGE));
   const [y, m] = month.split("-");
@@ -23,7 +24,7 @@ export function OxSheet({ title, month, items, students }: { title: string; mont
       {pages.map((cols, p) => (
         <div key={p} className="page">
           <div style={{ display: "flex", alignItems: "baseline", gap: "4mm", borderBottom: "1pt solid #111", paddingBottom: "2mm", marginBottom: "3mm" }}>
-            <b style={{ fontSize: "15pt" }}>{title}</b>
+            {logo && <LogoMark className="logo" />}<b style={{ fontSize: "15pt" }}>{title}</b>
             <span style={{ fontSize: "10pt" }}>{y}년 {Number(m)}월 숙제 체크</span>
             {pages.length > 1 && <span style={{ marginLeft: "auto", fontSize: "9pt", color: "#666" }}>{p + 1}/{pages.length}</span>}
           </div>

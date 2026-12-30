@@ -1,6 +1,7 @@
 "use client";
 import { Fragment, useLayoutEffect, useRef } from "react";
 import { dowLabel, shortDate } from "./model";
+import { LogoMark } from "@ui";
 import { HwText } from "./brand";
 import type { PItem, Plan, PRow } from "./plan";
 
@@ -25,7 +26,7 @@ export function PlanDoc({ p }: { p: Plan }) {
     <div className="ho pl">
       <div className="page" ref={page}>
         <header className="ptop">
-          {p.level && <span className={`lv ${p.level}`}>{p.level}</span>}<b>{p.name}</b>
+          {p.middle && <LogoMark className="logo" />}{p.level && <span className={`lv ${p.level}`}>{p.level}</span>}<b>{p.name}</b>
           <span>{[p.days, p.teacher].filter(Boolean).join(" | ")}</span>
           {p.rows.length > 0 && <span className="mo">{shortDate(p.rows[0].date)}-{shortDate(p.rows[p.rows.length - 1].date)}</span>}
         </header>

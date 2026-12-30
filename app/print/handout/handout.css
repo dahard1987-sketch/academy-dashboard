@@ -26,6 +26,9 @@
 }
 
 .ho .top{display:flex;align-items:baseline;gap:14px;padding-bottom:7px;border-bottom:2px solid var(--ink)}
+/* 중등부 인쇄물의 로고. 옆 간격은 높이의 1/4 이상 */
+.ho .logo{align-self:center;height:8.5mm;width:auto;margin:-1mm 0 -.6mm}
+.ho .top .logo{margin-right:-1mm}
 .ho .top b{font-size:16pt;font-weight:750;letter-spacing:-.01em}
 .ho .top span{font-size:10.5pt;font-weight:600;color:var(--sub)}
 .ho .top .month{margin-left:auto;font-size:16pt;font-weight:750;color:var(--ink)}

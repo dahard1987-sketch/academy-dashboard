@@ -1,4 +1,5 @@
 import { teacherLabel } from "@core";
+import { LogoMark } from "@ui";
 import { monthOfRange, type Report } from "./model";
 import { Summary } from "./Summary";
 import { WrongPages } from "./WrongPages";
@@ -11,7 +12,7 @@ export function ReportDoc({ r, student }: { r: Report; student?: string }) {
       {r.students.filter((s) => !student || s.id === student).map((s) => {
         const top = (
           <div className="top">
-            <b>{s.name_ko /* link-ok */}</b><span>{[s.name_en, c.name, c.teacher_name && teacherLabel({ name: c.teacher_name, honorific: c.honorific })].filter(Boolean).join(", ")}</span>
+            <LogoMark className="logo" /><b>{s.name_ko /* link-ok */}</b><span>{[s.name_en, c.name, c.teacher_name && teacherLabel({ name: c.teacher_name, honorific: c.honorific })].filter(Boolean).join(", ")}</span>
             <span className="month">{monthOfRange(r.from, r.to)}</span>
           </div>
         );

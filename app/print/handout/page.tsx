@@ -35,6 +35,7 @@ function HandoutView() {
   const docParam = params.get("doc");
   const kind = docParam === "tracker" || docParam === "ox" ? docParam : "handout";
   const cls = base?.classes.find((c) => c.id === classId);
+  const middle = cls?.program === "middle"; // 중등부 인쇄물에는 로고
   const months = useLessonMonths(classId);
   const doc = useHandout(cls, base?.teachers, month);
   const baseRetry = useBaseRetry();
@@ -70,8 +71,8 @@ function HandoutView() {
       <div className="ho-scroll">
         {kind !== "handout" && <style>{"@page{size:A4 landscape;margin:0}"}</style>}
         {doc.data && (kind === "tracker"
-          ? <TrackerDoc h={doc.data.h} t={buildTracker(doc.data.h)} students={doc.data.students} />
-          : kind === "ox" ? <OxSheet title={cls?.name ?? ""} month={month} items={doc.data.items} students={doc.data.students} />
+          ? <TrackerDoc h={doc.data.h} t={buildTracker(doc.data.h)} students={doc.data.students} logo={middle} />
+          : kind === "ox" ? <OxSheet logo={middle} title={cls?.name ?? ""} month={month} items={doc.data.items} students={doc.data.students} />
           : <PlanDoc p={doc.data.plan} />)}
       </div>
     </div>
