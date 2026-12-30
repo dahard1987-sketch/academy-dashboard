@@ -110,3 +110,9 @@ export const monthOfRange = (from: string, to: string) => {
   const d = parseISO(from), t = to.slice(0, 7) === from.slice(0, 7) ? "" : `-${parseISO(to).getMonth() + 1}월`;
   return `${d.getFullYear()}년 ${d.getMonth() + 1}월${t}`;
 };
+
+export type Month = { classId: string; month: string };
+/** 자료가 있는 반과 달을 한 번씩, 최근 달부터 */
+export const monthsOf = (rows: { class_id: string; date: string }[]): Month[] =>
+  [...new Set(rows.map((r) => `${r.date.slice(0, 7)}|${r.class_id}`))].map((k) => { const [month, classId] = k.split("|"); return { month, classId }; })
+    .sort((a, b) => b.month.localeCompare(a.month) || a.classId.localeCompare(b.classId));

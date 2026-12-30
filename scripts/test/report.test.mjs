@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { circled, logOf, topicsOf, versus, wordOutcome, wordMean, wrongOf } from "../../src/features/report/model.ts";
+import { circled, logOf, monthsOf, topicsOf, versus, wordOutcome, wordMean, wrongOf } from "../../src/features/report/model.ts";
 
 const T = { id: 1, date: "2026-12-01", range: "Day 1", max: 40, pass: 35, sentence_max: null, sentence_pass: null, avg: 36, sentence_avg: null };
 const R = (o) => ({ test_id: 1, score: null, sentence_score: null, status: "taken", retest_result: null, ...o });
@@ -49,4 +49,9 @@ test("숙제는 O, 세모, X로, 출결은 기록이 있는 날만", () => {
   assert.deepEqual(logOf(r, s).rows.map((x) => [x.label, ...x.cells.map((c) => c?.text ?? "")]), [["단어 숙제", "O", "X", "△"], ["출결", "출석", "지각 16:37", ""]]);
   // 기록이 없는 날은 한 것으로
   assert.deepEqual(logOf({ ...r, students: [s, none] }, none).rows[0].cells.map((c) => c.text), ["O", "O", "O"]);
+});
+
+test("성적이 있는 반과 달은 한 번씩, 최근 달부터", () => {
+  const rows = [["C1", "2026-11-03"], ["C2", "2026-12-01"], ["C1", "2026-12-05"], ["C1", "2026-12-19"]].map(([class_id, date]) => ({ class_id, date }));
+  assert.deepEqual(monthsOf(rows).map((m) => `${m.month} ${m.classId}`), ["2026-12 C1", "2026-12 C2", "2026-11 C1"]);
 });

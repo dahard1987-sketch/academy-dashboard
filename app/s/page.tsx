@@ -1,9 +1,11 @@
 "use client";
 import { Suspense, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import clsx from "clsx";
 import { to, type Profile, type StudentTab, STATUS_LABEL } from "@core";
 import { Trash2 } from "lucide-react";
-import { Button, LoadError, Skeleton, Badge, Card, EmptyState, PageContainer, PageSection, Tabs } from "@ui";
+import { Button, buttonClass, LoadError, Skeleton, Badge, Card, EmptyState, PageContainer, PageSection, Tabs } from "@ui";
 import { AttendanceList, TabHabitBar, preferredTab, useTabHabit, CreditList, ReadingList, STUDENT_TABS, StudentSummary, useStudent } from "@entities/student";
 import { StudentRemove } from "@features/account";
 import { StudentHomework } from "@features/homework";
@@ -49,7 +51,8 @@ function Workspace({ id, me }: { id: string; me: Profile }) {
           <span className="text-sm text-foreground-lighter">{[s.name_en, s.grade, s.school].filter(Boolean).join(", ")}{/* link-ok */}</span>
           {s.status !== "active" && <Badge tone="warning">{STATUS_LABEL[s.status]}</Badge>}
           {classes.map((c) => <ClassLink key={c.id} c={c} className="text-sm text-brand-600" />)}
-          {me.role === "director" && <Button variant="text" className="ml-auto self-center text-foreground-light hover:text-destructive" aria-label="학생 삭제" onClick={() => setRemoving(true)}><Trash2 /></Button>}
+          <Link href={to.report({ student: id })} target="_blank" className={clsx(buttonClass("default", "tiny"), "ml-auto self-center")}>성적표</Link>
+          {me.role === "director" && <Button variant="text" className="self-center text-foreground-light hover:text-destructive" aria-label="학생 삭제" onClick={() => setRemoving(true)}><Trash2 /></Button>}
           {removing && <StudentRemove student={id} name={s.name_ko} onClose={() => setRemoving(false)} onDone={() => router.replace(to.placement())} />}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">

@@ -60,7 +60,9 @@ export function WrongPages({ r, s, top }: { r: Report; s: Pupil; top: React.Reac
     let live = true;
     const fit = () => {
       if (!live || !ref.current || !room.current) return;
-      const max = room.current.clientHeight, box = [...ref.current.children].map((e) => e.getBoundingClientRect().height);
+      // 줄여 보이는 중에도(목록) 인쇄할 때와 같은 크기로 잰다
+      const max = room.current.clientHeight, scale = room.current.getBoundingClientRect().height / max || 1;
+      const box = [...ref.current.children].map((e) => e.getBoundingClientRect().height / scale);
       const heads = blocks.map((b) => !!b.head), head = box[0];
       const out = fill(box, heads, max, head), last = out.length - (out.length % 2 ? 1 : 2), from = out[last][0];
       // 마지막 쪽은 두 단의 길이를 맞춘다

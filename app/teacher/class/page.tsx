@@ -122,6 +122,7 @@ function ClassWorkspace({ me, classId }: { me: Profile; classId: string | null }
           </span>
           <ClassTermNav cls={cls} />
           <Link href={to.print(cls.id, planMonth())} target="_blank" className={clsx(buttonClass("default", "tiny"), "ml-auto")}>유인물 생성</Link>
+          <Link href={to.report({ class: cls.id })} target="_blank" className={buttonClass("default", "tiny")}>성적표</Link>
           <div className="lg:hidden">
             <Select aria-label="반 선택" value={cls.id} onChange={(e) => router.push(to.class(e.target.value, { tab }))} className="h-[26px] w-48 text-xs">
               {[...homeroom, ...base.classes.filter((c) => !homeroom.includes(c))].map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

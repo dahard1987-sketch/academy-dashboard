@@ -30,7 +30,7 @@ function ClassTable({ list, month }: { list: ClassRow[]; month: string }) {
                 <Link href={to.print(c.id, month)} target="_blank" className={buttonClass("default", "tiny")}>유인물</Link>
                 <Link href={to.print(c.id, month, "tracker")} target="_blank" className={buttonClass("default", "tiny")}>트래커</Link>
                 <Link href={to.print(c.id, month, "ox")} target="_blank" className={buttonClass("default", "tiny")}>숙제 OX</Link>
-                <Link href={to.report(c.id, { from: `${month}-01` })} target="_blank" className={buttonClass("default", "tiny")}>월간 리포트</Link>
+                <Link href={to.report({ class: c.id })} target="_blank" className={buttonClass("default", "tiny")}>성적표</Link>
               </span></td>
             </tr>
           ))}
@@ -51,11 +51,12 @@ function Handouts({ me }: { me: Profile }) {
   const groups = groupClasses(others);
   return (
     <>
-      <PageHeader title="유인물" actions={
+      <PageHeader title="유인물" actions={<>
+        <Link href={to.report()} target="_blank" className={buttonClass("default", "tiny")}>성적표</Link>
         <Select aria-label="월" value={month} onChange={(e) => setMonth(e.target.value)} className="h-[26px] w-36 text-xs">
           {[thisMonth(), nextMonth()].map((m) => <option key={m} value={m}>{label(m)}</option>)}
         </Select>
-      } />
+      </>} />
       <PageContainer>
         {!base ? <PageSection><Skeleton rows={6} /></PageSection> : (
           <>

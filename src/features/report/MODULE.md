@@ -2,7 +2,9 @@
 
 중등 월간 리포트. 학생마다 첫 쪽은 요약, 다음 쪽부터 틀린 문항. 저장하지 않고 매번 새로 만든다.
 
-- 공개: `useReport(classId, from, to)`, `ReportDoc({ r, student })`, `monthOfRange`
+- 공개: `useMonths(student?)` 성적이 있는 반과 달, `Shelf` 한 반 한 달의 줄인 성적표(눌러 고르기)
+- 화면 `/print/report`: 모든 반이 기본, `?class=` 그 반, `?student=` 그 학생. 고른 것만 인쇄. 여는 곳은 유인물, 반, 학생 화면
+- 목록은 `ReportDoc`을 CSS로 줄인 것이고 인쇄할 때 원래 크기로 돌아온다(`report.css`의 .3)
 - 자료: DB 함수 `monthly_report`(042). 문항 내용은 `exam_items.content`(043)
 - `model.ts` 규칙: 보완 유형(2개 이상 틀리고 70% 미만, 과목마다 두 개까지), 단어시험 결과, 숙제와 출결 표
 - 강조(먹 바탕)는 보완 유형과 통과 기록이 없는 단어시험 두 곳에만. 보라는 학생 막대에만
