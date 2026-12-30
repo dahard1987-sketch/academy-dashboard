@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { circled, logOf, topicsOf, versus, wordOutcome, wordMean, wrongOf } from "../../src/features/report/model.ts";
 
-const T = { id: 1, date: "2026-12-01", range: "Day 1", max: 40, pass: 35, sentence_max: null, avg: 36, sentence_avg: null };
+const T = { id: 1, date: "2026-12-01", range: "Day 1", max: 40, pass: 35, sentence_max: null, sentence_pass: null, avg: 36, sentence_avg: null };
 const R = (o) => ({ test_id: 1, score: null, sentence_score: null, status: "taken", retest_result: null, ...o });
 
 test("단어시험 결과: 통과 기록이 없을 때만 강조", () => {
@@ -12,6 +12,10 @@ test("단어시험 결과: 통과 기록이 없을 때만 강조", () => {
   assert.deepEqual(wordOutcome(T, R({ status: "skipped", retest_result: "pass" }), false), { text: "숙제 미완료로 미응시, 재시험 통과", open: false });
   assert.equal(wordOutcome(T, R({ status: "skipped" }), false).open, true);
   assert.deepEqual(wordOutcome(T, undefined, true), { text: "결석", open: false });
+  const S = { ...T, sentence_max: 25, sentence_pass: 20 };
+  assert.equal(wordOutcome(S, R({ score: 35, sentence_score: 20 }), false).text, "통과");
+  assert.deepEqual(wordOutcome(S, R({ score: 35, sentence_score: 18 }), false), { text: "탈락", open: true });
+  assert.equal(wordOutcome(S, R({ score: 35, sentence_score: 18, retest_result: "pass" }), false).text, "재시험 통과");
   assert.deepEqual(wordOutcome({ ...T, pass: null }, R({ score: 10 }), false), { text: "", open: false });
 });
 

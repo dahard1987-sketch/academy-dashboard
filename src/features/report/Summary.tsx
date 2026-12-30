@@ -51,7 +51,7 @@ function Words({ r, s }: { r: Report; s: Pupil }) {
               <td>{mdLabel(t.date)}</td><td>{t.range}</td>
               <td className="n">{took && w.score !== null && <><b>{w.score}</b><i>/{t.max}</i></>}</td><td className="n sub">{t.avg}</td>
               {sent && <><td className="n">{took && w.sentence_score !== null && <><b>{w.sentence_score}</b><i>/{t.sentence_max}</i></>}</td><td className="n sub">{t.sentence_avg}</td></>}
-              {pass && <td className="n sub">{t.pass}</td>}
+              {pass && <td className="n sub">{t.sentence_pass === null ? t.pass : `${t.pass}, ${t.sentence_pass}`}</td>}
               <td className="rs"><span className={o.open ? "ink" : undefined}>{o.text}</span></td>
             </tr>
           );

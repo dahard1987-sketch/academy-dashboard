@@ -2,6 +2,8 @@
 -- { stem, box?[], lines?[], opts?[], cols?, passage?[], notes?[] }. 밑줄은 <u>, 빈칸은 ___
 -- 리포트 함수에는 문항 내용, 답한 문항 번호(nos)와 얻은 점수(gains), 날마다의 출결(days)을 더한다
 alter table public.exam_items add column if not exists content jsonb;
+-- 문장시험 통과 기준. 단어(pass_score)와 문장을 둘 다 넘어야 통과
+alter table public.word_tests add column if not exists sentence_pass numeric;
 CREATE OR REPLACE FUNCTION public.monthly_report(p_class text, p_from date, p_to date)
  RETURNS jsonb
  LANGUAGE sql
@@ -63,7 +65,7 @@ select jsonb_build_object(
   'sessions', (select coalesce(jsonb_agg(date order by date), '[]') from sess),
   'word_tests', (select coalesce(jsonb_agg(jsonb_build_object(
       'id', wt.id, 'date', wt.date, 'range', wt.range, 'max', wt.max_score, 'pass', wt.pass_score,
-      'sentence_max', wt.sentence_max,
+      'sentence_max', wt.sentence_max, 'sentence_pass', wt.sentence_pass,
       'avg', (select round(avg(r.score),1) from wtr r where r.test_id = wt.id and r.status = 'taken' and r.score is not null),
       'sentence_avg', (select round(avg(r.sentence_score),1) from wtr r where r.test_id = wt.id and r.status = 'taken' and r.sentence_score is not null)
     ) order by wt.date), '[]') from wt),

@@ -4,7 +4,7 @@ import { parseISO } from "@core";
 export type Content = { stem: string; box?: string[]; lines?: string[]; opts?: string[]; cols?: number; passage?: string[]; notes?: string[] };
 export type Item = { no: number; kind: string; topic: string | null; answer: string; points: number; content?: Content | null };
 export type PaperOut = { id: number; subject: string; max: number; entered: number; avg: number | null; item_list: Item[] };
-export type WordTest = { id: number; date: string; range: string; max: number | null; pass: number | null; sentence_max: number | null; avg: number | null; sentence_avg: number | null };
+export type WordTest = { id: number; date: string; range: string; max: number | null; pass: number | null; sentence_max: number | null; sentence_pass: number | null; avg: number | null; sentence_avg: number | null };
 export type WordResult = { test_id: number; score: number | null; sentence_score: number | null; status: "taken" | "skipped" | "absent"; retest_result: string | null };
 export type ExamOut = { paper_id: number; score: number; /** 답을 입력한 문항 번호. gains와 responses가 같은 순서 */ nos: number[]; gains: number[]; responses: (string | null)[] };
 export type Completion = "done" | "partial" | "none";
@@ -55,13 +55,14 @@ export const wrongOf = (paper: PaperOut, exam: ExamOut): Wrong[] =>
     return gain === null || gain === item.points ? [] : [{ item, response: exam.responses[exam.nos.indexOf(item.no)] ?? null, partial: gain > 0, lost: item.points - gain }];
   });
 
-/** 단어시험 결과. open은 통과 기록이 아직 없는 것(강조) */
+/** 단어시험 결과. 문장 기준이 있으면 단어와 문장을 둘 다 넘어야 통과. open은 통과 기록이 아직 없는 것(강조) */
 export function wordOutcome(t: WordTest, r: WordResult | undefined, absent: boolean): { text: string; open: boolean } {
   const again = r?.retest_result === "pass";
   if (r?.status === "skipped") return { text: `숙제 미완료로 미응시${again ? ", 재시험 통과" : ""}`, open: !again };
   if (r?.status === "absent" || (absent && r?.score == null)) return { text: `결석${again ? ", 재시험 통과" : ""}`, open: false };
   if (r?.score == null) return { text: "", open: false };
-  if (t.pass !== null && r.score >= t.pass) return { text: "통과", open: false };
+  const short = r.sentence_score !== null && t.sentence_pass !== null && r.sentence_score < t.sentence_pass;
+  if (t.pass !== null && r.score >= t.pass && !short) return { text: "통과", open: false };
   if (again) return { text: "재시험 통과", open: false };
   return t.pass === null ? { text: "", open: false } : { text: "탈락", open: true };
 }

@@ -1802,6 +1802,7 @@ export type Database = {
           pass_score: number | null
           verbs: boolean
           sentence_max: number | null
+          sentence_pass: number | null
         }
         Insert: {
           id?: number
@@ -1812,6 +1813,7 @@ export type Database = {
           pass_score?: number | null
           verbs?: boolean
           sentence_max?: number | null
+          sentence_pass?: number | null
         }
         Update: {
           id?: number
@@ -1822,6 +1824,7 @@ export type Database = {
           pass_score?: number | null
           verbs?: boolean
           sentence_max?: number | null
+          sentence_pass?: number | null
         }
         Relationships: []
       }
