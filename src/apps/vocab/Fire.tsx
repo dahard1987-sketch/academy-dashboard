@@ -23,6 +23,7 @@ export function Fire({ n }: { n: number }) {
     const was = old.current, el = box.current;
     if (!size || !el || (n === was && n >= 3)) return;
     old.current = n;
+    el.getAnimations().forEach((a) => a.cancel()); // 앞 움직임과 겹치지 않게
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (n < 3) {
       if (calm) { setSize(0); return; }

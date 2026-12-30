@@ -28,7 +28,8 @@ export function ding(ok: boolean) {
   const c = prefs().fx ? open() : null;
   if (!c) return;
   const vol = (ok ? 0.4 : 0.55) * (speaking() ? 0.7 : 1);
-  void grade(c, ok).then((b) => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g).connect(c.destination); s.start(); }, () => undefined);
+  const at = performance.now();
+  void grade(c, ok).then((b) => { if (performance.now() - at > 250) return; /* 늦게 받은 소리가 다음 문제에서 나지 않게 */ const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g).connect(c.destination); s.start(); }, () => undefined);
 }
 
 const sets = new Map<KeySound, Promise<AudioBuffer[]>>();

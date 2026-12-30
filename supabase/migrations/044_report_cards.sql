@@ -54,10 +54,9 @@ with s as (select x from jsonb_array_elements(r->'students') x where x->>'id' = 
 exams as (select e from s, jsonb_array_elements(s.x->'exams') e),
 away as (select d->>'date' date from s, jsonb_array_elements(s.x#>'{attendance,days}') d where d->>'status' = 'absent'),
 papers as (
-  select p, e, n, exists ( -- 같은 시험을 아직 안 본 다른 반이 있으면 문항 내용과 정답을 뺀다
+  select p, e, n, exists ( -- 같은 시험을 오늘이나 나중에 볼 다른 반이 있으면 문항 내용, 정답, 쓴 답을 뺀다(다른 학생의 입력 여부와 상관없이 날짜로만)
     select 1 from public.exam_papers o join public.assessments a on a.id = o.assessment_id
     where o.id <> (p->>'id')::bigint and a.date >= (now() at time zone 'Asia/Seoul')::date
-      and not exists (select 1 from public.exam_answers x where x.paper_id = o.id)
       and (select jsonb_agg(jsonb_build_array(i.no, i.answer) order by i.no) from public.exam_items i where i.paper_id = o.id)
         = (select jsonb_agg(jsonb_build_array((i->>'no')::int, i->>'answer') order by (i->>'no')::int) from jsonb_array_elements(p->'item_list') i)) held
   from jsonb_array_elements(r->'papers') with ordinality x(p, n) join exams on e->>'paper_id' = p->>'id'
@@ -83,7 +82,10 @@ select jsonb_build_object('own', true,
       from jsonb_array_elements(x#>'{attendance,days}') d)),
     'word', (select coalesce(jsonb_agg(jsonb_build_object('test_id', w->'test_id', 'score', w->'score', 'sentence_score', w->'sentence_score', 'status', w->'status', 'retest_result', w->'retest_result') order by (w->>'test_id')::bigint), '[]')
       from jsonb_array_elements(x->'word') w),
-    'exams', (select coalesce(jsonb_agg(jsonb_build_object('paper_id', e->'paper_id', 'score', e->'score', 'nos', e->'nos', 'gains', e->'gains', 'responses', e->'responses') order by (e->>'paper_id')::bigint), '[]') from exams),
+    'exams', (select coalesce(jsonb_agg(jsonb_build_object('paper_id', y.e->'paper_id', 'score', y.e->'score', 'nos', y.e->'nos', 'gains', y.e->'gains',
+      'responses', (select jsonb_agg(case when not z.held and (y.e->'gains'->>(g.k::int - 1))::numeric < (i->>'points')::numeric then y.e->'responses'->(g.k::int - 1) end order by g.k) -- 쓴 답도 틀린 문항만
+        from papers z, jsonb_array_elements_text(y.e->'nos') with ordinality g(no, k), jsonb_array_elements(z.p->'item_list') i
+        where z.p->>'id' = y.e->>'paper_id' and i->>'no' = g.no)) order by (y.e->>'paper_id')::bigint), '[]') from exams y),
     'homework', (select coalesce(jsonb_agg(jsonb_build_object('course', h->'course', 'due', h->'due', 'completion', h->'completion') order by h->>'due', h->>'course', h->>'completion'), '[]')
       from jsonb_array_elements(x->'homework') h),
     'vocab_homework', (select coalesce(jsonb_agg(jsonb_build_object('date', v->'date', 'completion', v->'completion') order by v->>'date', v->>'completion'), '[]')
@@ -95,7 +97,7 @@ create function private.month_report(p_class text, p_month date) returns jsonb l
   select private.monthly_report(p_class, date_trunc('month', p_month)::date, (date_trunc('month', p_month) + interval '1 month - 1 day')::date) $$;
 revoke all on function private.month_report(text, date) from public, anon, authenticated;
 
--- 6. 공개, 공개 취소, 공개 상태(직원). 그 반 명단에 없는 학생은 공개되지 않는다. 돌려주는 값은 공개한 수
+-- 6. 공개, 공개 취소, 공개 상태(직원). 그 반 명단에 없거나 부분 점수를 덜 매긴 학생은 공개되지 않는다. 돌려주는 값은 공개하거나 거둔 수
 create function public.publish_reports(p_class text, p_month date, p_students text[], p_open boolean) returns integer language plpgsql security definer set search_path = '' as $$
 declare r jsonb; n integer; m date := date_trunc('month', p_month)::date;
 begin
@@ -106,19 +108,21 @@ begin
     r := private.month_report(p_class, m);
     insert into public.report_cards (student_id, class_id, month, body)
       select s, p_class, m, private.report_card(r, s) from (select distinct unnest(p_students) s) x where private.report_card(r, s) is not null
+        and not exists (select 1 from public.exam_answers a join public.exam_papers p on p.id = a.paper_id join public.assessments t on t.id = p.assessment_id
+          where a.student_id = s and a.mark = 'partial' and a.points is null and t.class_id = p_class and date_trunc('month', t.date)::date = m)
       on conflict (student_id, class_id, month) do update set body = excluded.body, published_at = now(), published_by = excluded.published_by;
   end if;
   get diagnostics n = row_count;
   return n;
 end $$;
--- stale: 공개한 뒤 자료가 바뀌어 다시 공개해야 가족에게 보인다
-create function public.report_states(p_class text, p_month date) returns table (student_id text, stale boolean) language plpgsql stable security definer set search_path = '' as $$
+-- stale: 공개한 뒤 자료가 바뀌어 다시 공개해야 가족에게 보인다. 반을 옮겨 명단에 없는 학생도 나온다(거둘 수 있게)
+create function public.report_states(p_class text, p_month date) returns table (student_id text, name text, stale boolean) language plpgsql stable security definer set search_path = '' as $$
 declare r jsonb; m date := date_trunc('month', p_month)::date;
 begin
   if private.is_staff() is not true then raise exception 'forbidden' using errcode = '42501'; end if;
   if not exists (select 1 from public.report_cards c where c.class_id = p_class and c.month = m) then return; end if;
   r := private.month_report(p_class, m);
-  return query select c.student_id, private.report_card(r, c.student_id) is distinct from c.body from public.report_cards c where c.class_id = p_class and c.month = m;
+  return query select c.student_id, s.name_ko, private.report_card(r, c.student_id) is distinct from c.body from public.report_cards c join public.students s on s.id = c.student_id where c.class_id = p_class and c.month = m;
 end $$;
 revoke all on function public.publish_reports(text, date, text[], boolean), public.report_states(text, date) from public, anon;
 grant execute on function public.publish_reports(text, date, text[], boolean), public.report_states(text, date) to authenticated;

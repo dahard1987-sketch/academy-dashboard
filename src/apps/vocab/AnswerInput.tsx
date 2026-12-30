@@ -73,7 +73,7 @@ export function AnswerInput({ value, onChange, onSubmit, ok, inputRef, answer, o
           <input ref={inputRef} data-land value={wrong ? copy.typed[0] : value} onChange={(e) => { if (ok === null) onChange(e.target.value); else if (wrong) copy.onChange(0)(e); }} lang="en" enterKeyHint={wrong ? "next" : "done"}
             autoCapitalize="off" autoComplete="off" autoCorrect="off" spellCheck={false} aria-label="영어"
             className={clsx(LINE, "transition-[border-color] duration-150", wrong ? clsx("text-transparent caret-transparent", copy.done ? "border-success" : "border-brand") : ok ? "border-success text-success-600 caret-transparent" : "border-strong text-foreground focus:border-brand")} />
-          {wrong && <Ghost answer={plain} n={copy.n[0]} misses={copy.misses} marks={a} done={copy.done} here className="px-1 text-2xl font-semibold desk:text-4xl" />}
+          {wrong && <Ghost answer={plain} n={copy.n[0]} misses={copy.misses[0]} marks={a} done={copy.done} here className="px-1 text-2xl font-semibold desk:text-4xl" />}
         </div>
         <SubmitMark ok={copy.done || ok} disabled={!mine} />
       </div>

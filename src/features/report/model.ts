@@ -63,6 +63,7 @@ export function wordOutcome(t: WordTest, r: WordResult | undefined, absent: bool
   if (r?.status === "skipped") return { text: `숙제 미완료로 미응시${again ? ", 재시험 통과" : ""}`, open: !again };
   if (r?.status === "absent" || (absent && r?.score == null)) return { text: `결석${again ? ", 재시험 통과" : ""}`, open: false };
   if (r?.score == null) return { text: "", open: false };
+  if (t.pass !== null && r.score >= t.pass && t.sentence_pass !== null && r.sentence_score === null && !again) return { text: "", open: false }; // 문장 점수를 아직 안 넣었다
   const short = r.sentence_score !== null && t.sentence_pass !== null && r.sentence_score < t.sentence_pass;
   if (t.pass !== null && r.score >= t.pass && !short) return { text: "통과", open: false };
   if (again) return { text: "재시험 통과", open: false };

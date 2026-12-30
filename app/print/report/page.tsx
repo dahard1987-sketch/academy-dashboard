@@ -46,7 +46,7 @@ function Desk({ classId, student }: { classId: string; student: string }) {
   const set = (keys: string[], on: boolean) => setPicked((old) => { const s = new Set(old); keys.forEach((k) => (on ? s.add(k) : s.delete(k))); return s; });
   const list = (months.data ?? []).filter((m) => !classId || m.classId === classId);
   const page = list.slice(0, many), opened = useOpened(page), publish = usePublish();
-  const keys = [...picked], undo = keys.length > 0 && keys.every((k) => opened.get(k) === "open"); // 고른 것이 이미 모두 공개돼 있으면 거두기
+  const keys = [...picked], open = keys.filter((k) => opened.has(k)), fresh = keys.filter((k) => opened.get(k)?.stale !== false);
   const nameOf = (id: string) => classes?.find((c) => c.id === id)?.name ?? id;
   const shown = [...new Set([...(months.data ?? []).map((m) => m.classId), ...(classId ? [classId] : [])])].map((id) => ({ id, name: nameOf(id) })).sort((a, b) => a.name.localeCompare(b.name));
   useEffect(() => { document.title = [student ? name : classId && nameOf(classId), "성적표"].filter(Boolean).join(" "); });
@@ -63,7 +63,9 @@ function Desk({ classId, student }: { classId: string; student: string }) {
         )}
         <span className="sp" />
         {publish.isError && <span role="alert" className="msg">저장 안 됨</span>}
-        <Button onClick={() => publish.mutate({ keys, open: !undo })} disabled={!picked.size || publish.isPending}>{undo ? "공개 취소" : "공개"}{picked.size > 0 && ` ${picked.size}명`}</Button>
+        {!!publish.data && <span role="alert" className="msg">공개 안 됨 {publish.data}명</span>}
+        {open.length > 0 && <Button onClick={() => publish.mutate({ keys: open, open: false })} disabled={publish.isPending}>공개 취소 {open.length}명</Button>}
+        <Button onClick={() => publish.mutate({ keys: fresh, open: true })} disabled={!fresh.length || publish.isPending}>공개{fresh.length > 0 && ` ${fresh.length}명`}</Button>
         <Button className="primary" onClick={() => window.print()} disabled={!picked.size}>인쇄{picked.size > 0 && ` ${picked.size}명`}</Button>
       </div>
       {months.isError && !months.data && <LoadError onRetry={() => void months.refetch()} />}

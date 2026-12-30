@@ -16,6 +16,7 @@ test("단어시험 결과: 통과 기록이 없을 때만 강조", () => {
   assert.equal(wordOutcome(S, R({ score: 35, sentence_score: 20 }), false).text, "통과");
   assert.deepEqual(wordOutcome(S, R({ score: 35, sentence_score: 18 }), false), { text: "탈락", open: true });
   assert.equal(wordOutcome(S, R({ score: 35, sentence_score: 18, retest_result: "pass" }), false).text, "재시험 통과");
+  assert.deepEqual(wordOutcome(S, R({ score: 35 }), false), { text: "", open: false }); // 문장 점수 입력 전
   assert.deepEqual(wordOutcome({ ...T, pass: null }, R({ score: 10 }), false), { text: "", open: false });
 });
 

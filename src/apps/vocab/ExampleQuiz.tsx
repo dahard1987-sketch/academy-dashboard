@@ -14,7 +14,7 @@ import { cueSentence, hush, playSentence, sayAll } from "./speech";
 /** 예문 빈칸 쓰기: 우리말 해석(굵은 부분이 빈칸)을 보고 예문 속 빈칸에 바로 쓴다. 예문이 여럿이면 무작위 하나.
  *  같은 단어인데 형태만 다르면(operate / operated) "형태" 표시 후 한 번 더 고치게 한다. 고쳐서 맞히면 맞음 */
 export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: () => void }) {
-  const ex = useMemo(() => shuffle(examplesOf(card))[0], [card]);
+  const [ex] = useState(() => shuffle(examplesOf(card))[0]); // 푸는 동안 자료가 갱신돼도 문제는 그대로
   const blanks = useMemo(() => (ex ? ex.en.filter((s) => s[0]).map((s) => s[1].trim()) : []), [ex]);
   // 맞히면 문장을, 틀리면 정답 단어를 읽어 준다. 문장 음성이 없으면 단어만
   const sound = useRef<HTMLAudioElement | null>(null);
@@ -37,8 +37,8 @@ export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: () 
   useLayoutEffect(() => { refs.current[0]?.focus({ preventScroll: true }); }, []);
   // 틀린 빈칸만 흐린 정답을 채워 쓴다
   const wrong = ok === false, same = (k: number) => checkForm([vals[k]], [blanks[k]]) === "ok";
-  const copy = useCopy(blanks.map((w, k) => (same(k) ? null : w)), wrong, next), { at } = copy;
-  useLayoutEffect(() => { if (at >= 0) refs.current[at]?.focus({ preventScroll: true }); }, [at]);
+  const copy = useCopy(blanks.map((w, k) => (same(k) ? null : w)), wrong, next), { at, left } = copy;
+  useLayoutEffect(() => { if (at >= 0) refs.current[at]?.focus({ preventScroll: true }); }, [at, left]);
   if (!ex) return null;
 
   const text = vals.map((v) => v.trim()).join(" ").trim();
@@ -69,7 +69,7 @@ export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: () 
                     style={{ width: `${blankWidth(word)}ch` }}
                     className={clsx("mx-0.5 inline-block border-0 border-b-2 bg-transparent px-1 font-bold leading-normal outline-none focus-visible:shadow-none",
                       !again && "text-center", again ? clsx("text-transparent caret-transparent", copy.fits[k] ? "border-success" : "border-brand") : ok !== null ? "border-success !bg-success/10 text-success caret-transparent" : form ? "border-warning text-brand" : "border-foreground-light text-brand focus:border-brand")} />
-                {again && <Ghost answer={word} n={copy.n[k]} misses={copy.misses} done={copy.fits[k]} here={at === k} className="mx-0.5 px-1 font-bold leading-normal" />}
+                {again && <Ghost answer={word} n={copy.n[k]} misses={copy.misses[k]} done={copy.fits[k]} here={at === k} className="mx-0.5 px-1 font-bold leading-normal" />}
                 </span>
                 {t.match(/\s*$/)![0]}
               </span>

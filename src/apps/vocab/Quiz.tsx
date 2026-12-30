@@ -16,7 +16,7 @@ import "./motion.css";
 /** brief: 익힌 만큼 줄인 뜻(줄이지 않으면 undefined). 답한 뒤에는 전체 뜻도 보인다 */
 type Props = { card: VocabCard; pool: VocabCard[]; dir: Dir; onAnswer: () => void; brief: (c: VocabCard) => string | undefined };
 
-const HOLD = 350, HAPPY = 550, GAP = 150; // 맞힌 뒤 머무는 시간, 오답음과 발음 사이
+const HOLD = 350, HAPPY = 550, GAP = 300; // 맞힌 뒤 머무는 시간, 오답음과 발음 사이
 
 /** 채점 순간 알림. 기록은 여기서 바로 남고, onAnswer는 화면을 다음 문제로 넘기기만 한다 */
 export const Judged = createContext<(ok: boolean) => void>(() => undefined);

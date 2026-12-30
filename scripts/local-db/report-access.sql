@@ -70,6 +70,9 @@ select t.is('다른 학생의 번호나 이름이 없음', (select count(*)::tex
   where c.body::text like '%"' || o.id || '"%' or c.body::text like '%' || o.name_ko || '%'), '0');
 select t.is('학생 줄은 하나이고 본인', (select count(*)::text from report_cards where jsonb_array_length(body->'students') <> 1 or body#>>'{students,0,id}' <> student_id), '0');
 select t.is('평균이 없음', (select count(*)::text from report_cards c, jsonb_path_query(jsonb_build_array(c.body->'papers', c.body->'word_tests'), '$[*][*]') v where coalesce(v->>'avg', v->>'sentence_avg') is not null), '0');
+select t.is('문항 번호, 점수, 쓴 답의 수가 같음', (select count(*)::text from report_cards c, jsonb_path_query(c.body, '$.students[0].exams[*]') e where jsonb_array_length(e->'nos') <> jsonb_array_length(e->'responses') or jsonb_array_length(e->'nos') <> jsonb_array_length(e->'gains')), '0');
+select t.is('틀린 문항의 쓴 답은 원본과 같음', (select count(*)::text from report_cards c, jsonb_path_query(c.body, '$.students[0].exams[*]') e, jsonb_array_elements_text(e->'responses') with ordinality r(v, k)
+  where v is not null and v <> (select response from exam_answers a where a.student_id = c.student_id and a.paper_id = (e->>'paper_id')::int and a.no = (e->'nos'->>(k::int - 1))::int)), '0');
 select t.is('틀린 문항에만 정답', (select count(*)::text from report_cards c, jsonb_array_elements(c.body->'papers') p, jsonb_array_elements(p->'item_list') i
   where i ? 'answer' and not exists (select 1 from exam_answers a join exam_items x using (paper_id, no) where a.student_id = c.student_id and a.paper_id = (p->>'id')::int and a.no = (i->>'no')::int
     and exam_item_points(x.kind, x.answer, x.points, a.response, a.mark, a.points) < x.points)), '0');
@@ -92,7 +95,17 @@ with a as (insert into assessments (class_id, date, title) values ('C2', (now() 
   p as (insert into exam_papers (assessment_id, subject, sort) select a.id, 'Grammar', 1 from a returning id)
 insert into exam_items (paper_id, no, kind, answer, points, topic) select p.id, i.no, i.kind, i.answer, i.points, i.topic from p, exam_items i where i.paper_id = 1;
 select t.be(:D); select publish_reports('C1', '2026-12-01', array['S1'], true); reset role;
-select t.is('안 본 반이 있으면 정답을 가림', (select count(*)::text from report_cards c, jsonb_array_elements(c.body->'papers') p, jsonb_array_elements(p->'item_list') i where c.student_id = 'S1' and p->>'id' = '1' and (i->>'answer' is not null or i->>'content' is not null)), '0');
+insert into exam_answers (student_id, paper_id, no, response) select 'S3', max(id), 1, '1' from exam_papers;
+select t.is('안 본 반이 있으면 쓴 답도 가림', (select count(*)::text from report_cards c, jsonb_path_query(c.body, '$.students[0].exams[*] ? (@.paper_id == 1).responses[*]') v where c.student_id = 'S1' and v <> 'null'), '0');
+select t.be(:D); select publish_reports('C1', '2026-12-01', array['S1'], true); reset role;
+select t.is('그 반의 답을 한 줄 넣어도 풀리지 않음, 안 본 반이 있으면 정답을 가림', (select count(*)::text from report_cards c, jsonb_array_elements(c.body->'papers') p, jsonb_array_elements(p->'item_list') i where c.student_id = 'S1' and p->>'id' = '1' and (i->>'answer' is not null or i->>'content' is not null)), '0');
+
+-- 채점이 덜 된 학생은 공개되지 않는다. 명단에서 빠져도 거둘 수 있다
+update exam_answers set mark = 'partial', points = null where student_id = 'S4' and (paper_id, no) = (select paper_id, no from exam_items where kind <> 'choice' order by 1, 2 limit 1);
+select t.be(:D); select t.is('채점이 덜 된 학생은 빠짐', publish_reports('C1', '2026-12-01', array['S1', 'S4'], true)::text, '1'); reset role;
+delete from enrollments where student_id = 'S4' and class_id = 'C1';
+select t.be(:D); select t.is('명단에서 빠진 학생도 목록에 남음', (select stale::text from report_states('C1', '2026-12-01') where student_id = 'S4'), 'true');
+select t.is('명단에서 빠진 학생 것도 거둘 수 있음', publish_reports('C1', '2026-12-01', array['S4'], false)::text, '1'); reset role;
 
 -- 거두기: 공개 취소와 연결 해제는 바로 닫힌다
 delete from parent_links where parent_user_id = :P and student_id = 'S3';

@@ -116,10 +116,10 @@
 @media print{
   .shelves{max-width:none;padding:0}
   .shelf{padding:0}
-  .shelf .when,.shelves .more,.tile:not(.on),.tile .hit,.tile .see,.tile .who{display:none}
+  .shelf .when,.shelves .more,.tile:not(.on),.tile.gone,.tile .hit,.tile .see,.tile .who{display:none}
   .shelf .row{display:block;margin:0}
   .tile.on{width:auto}
-  .tile.on~.tile.on,.shelf:has(.tile.on)~.shelf .tile.on{break-before:page}
+  .tile.on:not(.gone)~.tile.on,.shelf:has(.tile.on:not(.gone))~.shelf .tile.on{break-before:page}
   .tile.on .cut{width:auto;height:auto;overflow:visible;box-shadow:none;border-radius:0}
   .tile .rpt{transform:none}
 }

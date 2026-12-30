@@ -113,11 +113,13 @@ test("하던 묶음을 잇는다: 자유 학습 회차에 밀리지 않고, 다�
 
 const { trace } = await import("../../src/apps/vocab/trace.ts");
 test("흐린 정답 채우기: 맞지 않는 글자는 세지 않고, 띄어쓰기는 건너뛴다", () => {
-  assert.deepEqual(trace("quiet", "qu"), { n: 2, miss: false });
-  assert.deepEqual(trace("quiet", "quz"), { n: 2, miss: true });
-  assert.deepEqual(trace("quiet", "quziet"), { n: 5, miss: false });
-  assert.deepEqual(trace("take care of", "takecareof"), { n: 12, miss: false });
-  assert.deepEqual(trace("take care of", "take care"), { n: 9, miss: false });
-  assert.deepEqual(trace("don't", "Don\u2019t"), { n: 5, miss: false });
-  assert.deepEqual(trace("soak", "soakx"), { n: 4, miss: false });
+  assert.deepEqual(trace("quiet", "qu"), { n: 2, miss: false, bad: 0 });
+  assert.deepEqual(trace("quiet", "quz"), { n: 2, miss: true, bad: 1 });
+  assert.deepEqual(trace("quiet", "quziet"), { n: 5, miss: false, bad: 1 });
+  assert.deepEqual(trace("take care of", "takecareof"), { n: 12, miss: false, bad: 0 });
+  assert.deepEqual(trace("take care of", "take care"), { n: 9, miss: false, bad: 0 });
+  assert.deepEqual(trace("don't", "Don\u2019t"), { n: 5, miss: false, bad: 0 });
+  assert.equal(trace("well\u2011known", "well-known").n, 10);
+  assert.equal(trace("cat", "chat").bad, 1);
+  assert.deepEqual(trace("soak", "soakx"), { n: 4, miss: false, bad: 0 });
 });

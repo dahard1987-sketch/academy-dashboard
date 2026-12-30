@@ -16,7 +16,7 @@ const DONE = 450;
 /** 틀린 칸을 다시 쓴다: 칸에 흐리게 깔린 정답을 앞에서부터 채워 간다. answers의 null은 맞은 칸. 다 채우면 잠깐 뒤 onDone */
 export function useCopy(answers: (string | null)[], on: boolean, onDone: () => void) {
   const [typed, setTyped] = useState<string[]>(() => answers.map(() => ""));
-  const [misses, setMisses] = useState(0); // 틀리게 친 횟수: 칠 글자를 다시 튕긴다
+  const [misses, setMisses] = useState<number[]>(() => answers.map(() => 0)); // 틀리게 친 횟수: 칠 글자를 다시 튕긴다
   const n = answers.map((a, k) => (a === null ? 0 : trace(a, typed[k]).n));
   const fits = answers.map((a, k) => a === null || n[k] >= [...a].length);
   const done = on && fits.every(Boolean);
@@ -24,12 +24,13 @@ export function useCopy(answers: (string | null)[], on: boolean, onDone: () => v
   useEffect(() => { go.current = onDone; });
   useEffect(() => { if (!done) return; const t = setTimeout(() => go.current(), DONE); return () => clearTimeout(t); }, [done]);
   return {
-    typed, n, fits, done, misses, /** 쓰는 칸 */ at: on ? fits.indexOf(false) : -1,
+    typed, n, fits, done, misses, /** 쓰는 칸 */ at: on ? fits.indexOf(false) : -1, /** 남은 칸 수: 줄어들 때마다 쓰는 칸으로 옮긴다 */ left: fits.filter((f) => !f).length,
     onChange: (k: number) => (e: React.ChangeEvent<HTMLInputElement>) => {
       const a = answers[k], v = e.target.value;
-      if (a === null || done) return;
+      if (a === null || fits[k]) return; // 다 채운 칸은 그대로
       const t = trace(a, v), busy = (e.nativeEvent as InputEvent).isComposing;
-      if (t.miss) setMisses((m) => m + 1);
+      if (t.miss) setMisses((all) => all.map((m, i) => (i === k ? m + 1 : m)));
+      if (t.bad && v.length - typed[k].length > 1) return; // 자동 완성이나 붙여넣기로 틀린 말이 한꺼번에 들어온 것
       // 조합 중에는 자판이 가진 글자를 건드리지 않는다. 아니면 틀린 글자를 바로 지운다
       setTyped((all) => all.map((x, i) => (i === k ? (busy ? v : [...a].slice(0, t.n).join("")) : x)));
     },
