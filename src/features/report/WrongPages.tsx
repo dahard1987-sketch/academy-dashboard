@@ -43,7 +43,7 @@ function Item({ w: { item, response, partial }, passageAt }: { w: Wrong; passage
       {c?.box && <div className="bx">{c.box.map((t, i) => <p key={i}><Rich text={t} /></p>)}</div>}
       {c?.lines?.map((t, i) => <p key={i} className="ln"><Rich text={t} /></p>)}
       {c?.opts && <ol style={{ gridTemplateColumns: `repeat(${c.cols ?? 1}, 1fr)` }}>{c.opts.map((o, i) => <li key={i}><i>{"①②③④⑤"[i]}</i><span><Rich text={o} /></span></li>)}</ol>}
-      <dl className={choice ? "one" : undefined}><dt>학생 답</dt><dd>{response?.trim() ? show(response) : "무응답"}{partial && " (부분 점수)"}</dd>{item.answer && <><dt>정답</dt><dd className="ok">{show(item.answer)}</dd></>}</dl>
+      {item.answer && <dl className={choice ? "one" : undefined}><dt>학생 답</dt><dd>{response?.trim() ? show(response) : "무응답"}{partial && " (부분 점수)"}</dd><dt>정답</dt><dd className="ok">{show(item.answer)}</dd></dl>}
     </div>
   );
 }

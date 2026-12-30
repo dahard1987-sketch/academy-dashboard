@@ -103,6 +103,8 @@ select t.is('그 반의 답을 한 줄 넣어도 풀리지 않음, 안 본 반�
 -- 채점이 덜 된 학생은 공개되지 않는다. 명단에서 빠져도 거둘 수 있다
 update exam_answers set mark = 'partial', points = null where student_id = 'S4' and (paper_id, no) = (select paper_id, no from exam_items where kind <> 'choice' order by 1, 2 limit 1);
 select t.be(:D); select t.is('채점이 덜 된 학생은 빠짐', publish_reports('C1', '2026-12-01', array['S1', 'S4'], true)::text, '1'); reset role;
+delete from exam_answers where student_id = 'S1' and paper_id = 1 and no = 20;
+select t.be(:D); select t.is('답을 덜 넣은 학생은 빠짐', publish_reports('C1', '2026-12-01', array['S1'], true)::text, '0'); reset role;
 delete from enrollments where student_id = 'S4' and class_id = 'C1';
 select t.be(:D); select t.is('명단에서 빠진 학생도 목록에 남음', (select stale::text from report_states('C1', '2026-12-01') where student_id = 'S4'), 'true');
 select t.is('명단에서 빠진 학생 것도 거둘 수 있음', publish_reports('C1', '2026-12-01', array['S4'], false)::text, '1'); reset role;
