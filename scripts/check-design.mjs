@@ -18,7 +18,7 @@ const RULES = {
   "직접 적은 색": /#[0-9A-Fa-f]{6}\b/g,
   "업무 화면에서 손으로 만든 단추": /<button\b/g,
 };
-const LIMIT = { "13px보다 작은 글자": 261, "임의 글자 크기": 40, "흐린 글자(대비 2.54)": 44, "규격 밖 모서리": 181, "아주 굵은 글자": 11, "직접 적은 색": 33, "업무 화면에서 손으로 만든 단추": 80 };
+const LIMIT = { "13px보다 작은 글자": 251, "임의 글자 크기": 36, "흐린 글자(대비 2.54)": 43, "규격 밖 모서리": 180, "아주 굵은 글자": 11, "직접 적은 색": 33, "업무 화면에서 손으로 만든 단추": 80 };
 let bad = 0;
 for (const [name, re] of Object.entries(RULES)) {
   const n = ((name.startsWith("업무") ? work : src).match(re) ?? []).length, max = LIMIT[name] ?? 0, up = n > max;

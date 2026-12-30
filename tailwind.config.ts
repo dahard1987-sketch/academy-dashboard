@@ -36,13 +36,15 @@ const config: Config = {
         success: { DEFAULT: v("success"), 200: v("success-200"), 500: v("success-500"), 600: v("success-600") },
         subject: { eng: v("subject-eng"), math: v("subject-math"), kor: v("subject-kor"), sci: v("subject-sci") },
       },
+      // docs/DESIGN.md의 규격. 고친 화면부터 쓴다
+      fontSize: { caption: ["13px", "18px"] },
       borderColor: { DEFAULT: v("border") },
       boxShadow: {
         xs: "0 1px 2px 0 rgb(0 0 0 / 0.04)",
         raised: "0 1px 3px 0 rgb(0 0 0 / 0.04), inset 0 1px 0 0 rgb(255 255 255 / 0.08), inset 0 0 0 1px rgb(0 0 0 / 0.06)",
         overlay: "0 12px 32px -8px rgb(0 0 0 / 0.25), 0 0 0 1px rgb(var(--border-strong))",
       },
-      spacing: { 13: "3.25rem", 52: "13rem" },
+      spacing: { 13: "3.25rem", 30: "7.5rem", 52: "13rem" },
     },
   },
   plugins: [],};
