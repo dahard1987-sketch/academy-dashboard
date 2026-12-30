@@ -13,12 +13,13 @@ import { ListeningShelf } from "@features/listening";
 import { useOnehourRate } from "@features/onehour";
 import { readingStat } from "@features/reading";
 import { StudyTime } from "@features/study";
+import { VocabShelf } from "@features/vocab";
 import { StudentWords } from "@features/words";
 import { Todo } from "./Todo";
 
 /** 학생: 할 일(첫 화면)과 내 기록. 학부모: 기록만 */
 export function StudentHome({ me }: { me: Profile }) {
-  const record = useSearchParams().get("tab") === "record";
+  const param = useSearchParams().get("tab"), tab = param === "record" || param === "words" ? param : "todo";
   const router = useRouter();
   const kids = useMyStudents(me.user_id);
   const [sid, setSid] = useState<string>();
@@ -30,10 +31,10 @@ export function StudentHome({ me }: { me: Profile }) {
   if (me.role === "student") return (
     <>
       <div className="border-b bg-background"><PageContainer>
-        <Tabs items={[{ value: "todo", label: "할 일" }, { value: "record", label: "내 기록" }]} value={record ? "record" : "todo"} className="border-b-0 pt-2"
-          onChange={(t) => router.push(to.studentHome(t === "record" ? "record" : undefined))} />
+        <Tabs items={[{ value: "todo", label: "할 일" }, { value: "words", label: "단어장" }, { value: "record", label: "내 기록" }]} value={tab} className="border-b-0 pt-2"
+          onChange={(t) => router.push(to.studentHome(t === "todo" ? undefined : t))} />
       </PageContainer></div>
-      {record ? <Detail key={s.id} s={s} solve /> : <Todo key={s.id} s={s} />}
+      {tab === "record" ? <Detail key={s.id} s={s} solve /> : tab === "words" ? <PageContainer size="small" className="py-6 sm:py-8"><VocabShelf key={s.id} student={s.id} /></PageContainer> : <Todo key={s.id} s={s} />}
     </>
   );
   return (

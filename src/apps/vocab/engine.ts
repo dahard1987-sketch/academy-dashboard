@@ -20,6 +20,8 @@ export type RunState = {
   weak?: Weak;
   /** 처음 답이 맞은 카드. 뒤에 섞여 나와 틀려도 점수는 그대로 */
   first?: string[];
+  /** 회차의 용도: 학습 길, 끝의 모아 풀기, 자유 학습. 표시를 남기기 전의 회차는 없다 */
+  path?: "part" | "final" | "free";
   time?: Record<string, number>; // 카드마다 쓴 시간(ms, 다시 푼 것 포함)
 };
 
@@ -29,8 +31,8 @@ export const shuffle = <T,>(xs: T[], rand = Math.random) => {
   return a;
 };
 
-/** weak: 아직 약한 카드. 앞에서 틀리고 그만뒀어도 두 번 맞혀야 끝난다 */
-export const initState = (cards: string[], weak: Weak = {}): RunState => ({ queue: [...cards], later: [], known: [], misses: {}, owe: Object.fromEntries(Object.keys(weak).map((id) => [id, 2])), weak, answered: 0, round: 1 });
+/** weak: 아직 약한 카드. 앞에서 틀리고 그만뒀어도 두 번 맞혀야 끝난다. once: 중간에 섞은 앞 묶음 단어는 바로 맞히면 한 번 */
+export const initState = (cards: string[], weak: Weak = {}, once: string[] = [], path?: RunState["path"]): RunState => ({ ...(path ? { path } : {}), queue: [...cards], later: [], known: [], misses: {}, owe: Object.fromEntries(Object.keys(weak).filter((id) => !once.includes(id)).map((id) => [id, 2])), weak, answered: 0, round: 1 });
 
 /** 이어 할 때: 그만둔 사이 다른 데서 틀린 카드는 여기서 맞혔어도 다시 두 번 */
 export function recall(s: RunState, weak: Weak): RunState {

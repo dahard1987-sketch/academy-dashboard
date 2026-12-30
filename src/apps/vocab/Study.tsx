@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
-import { Clock3, Square, X } from "lucide-react";
+import { Clock3, X } from "lucide-react";
 import { minutesLabel, perCard, useClock, type Pace } from "@features/study";
 import type { CardState, Mode, Result, Run, Step, StepMode, VocabCard } from "@features/vocab";
 import { addTime, arrange, examplesOf, flashSort, isDone, markMuted, meet, quizAnswer, timeOf } from "./engine";
@@ -12,24 +12,26 @@ import { Flash } from "./Flash";
 import { Choice, Judged, Typing } from "./Quiz";
 import { ExampleQuiz } from "./ExampleQuiz";
 import { HearSwitch, hasAudio, ListenQuiz } from "./ListenQuiz";
-import { PathBar } from "./PathBar";
+import { Fill, PathBar } from "./PathBar";
 import { useMuted } from "./prefs";
-import { onType } from "./sfx";
+import { onType, readySfx } from "./sfx";
 import { cue } from "./speech";
 import { FocusButton } from "@apps/shell";
 import { SoundMenu } from "./SoundMenu";
 import { Streak } from "./Streak";
 import { VerbQuiz } from "./VerbQuiz";
 
-/** 한 회차 풀이. 다 하거나 그만두면 onDone(결과, 끝까지 했는지). steps가 있으면 학습 길의 한 단계 */
-export function Study({ run, cards, levels, user, pace, step: at, from, steps, onDone, onExit, onConflict }: {
-  run: Run; cards: VocabCard[]; levels: CardState[]; user: string; pace: Pace; step?: StepMode; /** 시작 화면의 픽토그램 */ from?: Takeoff; steps?: Step[];
+/** 한 회차 풀이. 다 하거나 그만두면 onDone(결과, 끝까지 했는지). steps가 있으면 학습 길의 한 단계(묶음이면 그 묶음의 단계만).
+ *  no: 몇 번째 묶음. mix: 사이에 섞은 앞 묶음 단어 */
+export function Study({ run, cards, levels, user, pace, step: at, from, steps, no, mix, onDone, onExit, onConflict }: {
+  run: Run; cards: VocabCard[]; levels: CardState[]; user: string; pace: Pace; step?: StepMode; /** 시작 화면의 픽토그램 */ from?: Takeoff; steps?: Step[]; no?: string; mix?: string[];
   onDone: (r: Result[], whole: boolean) => Promise<void>; onExit: () => void; onConflict: () => void;
 }) {
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
   const alive = useMemo(() => new Set(cards.map((c) => c.id)), [cards]);
-  const { state, latest, record, show, finish, saveError, retry } = useRun(run, user, alive, Object.fromEntries(levels.filter((s) => s.debt > 0).map((s) => [s.card_id, s.last_at])), onConflict);
+  const { state, latest, record, show, finish, saveError, retry } = useRun(run, user, alive, Object.fromEntries(levels.filter((s) => s.debt > 0).map((s) => [s.card_id, s.last_at])), onConflict, mix, at ? (at === "again" ? "final" : "part") : "free");
   const ending = useRef(false);
+  useEffect(readySfx, []);
   // 끝내기를 누르면 더 풀지 않는다. 실패해도 "저장 다시"만: 응답만 잃었으면 서버에는 이미 끝난 회차다
   const [stopping, setStopping] = useState<"busy" | "failed">();
   const quiet = useMuted();
@@ -101,7 +103,7 @@ export function Study({ run, cards, levels, user, pace, step: at, from, steps, o
 
   const now = timeOf(state);
   const here = steps?.find((s) => s.mode === at);
-  const live = here && steps!.map((s) => (s === here ? at === "again" ? { ...s, total, left: total - done } : { ...s, left: Math.max(0, s.left - done) } : s));
+  const live = here && steps!.map((s) => (s === here ? at === "again" ? { ...s, total, left: total - done } : { ...s, total: s.total - s.left + total, left: total - done } : s));
   const left = (total - done) * perCard(mode, pace, { ms: now.solvedMs, cards: now.solved })
     + (steps ?? []).filter((s) => s !== here).reduce((a, s) => a + s.left * perCard(s.mode, pace), 0);
   const small = clsx("tabular", typed ? "touch:inline" : "");
@@ -111,18 +113,19 @@ export function Study({ run, cards, levels, user, pace, step: at, from, steps, o
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-2">
           <button type="button" onClick={onExit} aria-label="세트로" className="-ml-2 inline-flex size-10 items-center justify-center rounded-full text-foreground-light hover:bg-surface-200"><X size={20} /></button>
-          {live ? <PathBar steps={live} now={at} className="flex-1" hot={streak >= 5} /> : (
-            <div className="h-3 flex-1 overflow-hidden rounded-full bg-surface-300">
-              <div className={clsx("h-full rounded-full transition-[width,background-color] duration-300 ease-out motion-reduce:transition-none", streak >= 5 ? "bg-gradient-to-r from-brand from-60% to-warning" : "bg-brand")} style={{ width: `${(done / total) * 100}%` }} />
+          {live ? <PathBar steps={live} now={at} className="flex-1" streak={streak} /> : (
+            <div className="h-3 flex-1 rounded-full bg-surface-300">
+              <Fill at={done / total} tone="bg-brand" streak={streak} />
             </div>
           )}
           <Streak n={streak} />
           <span className={clsx("hidden text-sm font-bold text-foreground-light", small)}>{done}/{total}</span>
           {mode !== "flash" && <SoundMenu />}
-          <FocusButton className="-mx-1" />
-          <button type="button" onClick={() => void end()} aria-label="끝내기" title="끝내기" className="-mr-2 inline-flex size-10 items-center justify-center rounded-full text-foreground-lighter hover:bg-surface-200"><Square size={15} /></button>
+          {!steps && <button type="button" onClick={() => void end()} className="inline-flex h-9 shrink-0 items-center rounded-full border border-default bg-surface-100 px-3.5 text-sm font-bold text-foreground hover:bg-surface-200">끝내기</button>}
+          <FocusButton className="-mr-2" />
         </div>
         <div className={clsx("flex h-6 items-center gap-3 text-sm font-bold big:text-base", typed && "touch:hidden")}>
+          {no && <span className="tabular rounded-full bg-brand/10 px-2 text-brand-600">{no}</span>}
           <span className="text-foreground">{modeLabel[at ?? mode]}</span>
           <span className="tabular text-foreground-light">{done}/{total}</span>
           <span className="tabular ml-auto inline-flex items-center gap-1 text-foreground-light" aria-label="남은 시간"><Clock3 size={15} />{minutesLabel(left)}</span>

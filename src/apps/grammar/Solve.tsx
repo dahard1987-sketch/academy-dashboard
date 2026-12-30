@@ -85,8 +85,9 @@ function PreviewRun({ A, config }: { A: AnyActivity; config: Config }) {
 
 function ResultCard({ r, items, passed, children }: { r: Result; items: { id: string }[]; passed?: boolean; children: React.ReactNode }) {
   return (
-    <div className="relative mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-md flex-col items-center justify-center gap-6">
-      <FocusButton className="absolute right-0 top-0" />
+    <div className="relative mx-auto w-full max-w-5xl">
+    <FocusButton className="absolute -right-2 top-1.5" />
+    <div className="mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-md flex-col items-center justify-center gap-6">
       {passed !== undefined && (
         <span className={passed ? "inline-flex size-16 items-center justify-center rounded-full bg-success text-white" : "inline-flex size-16 items-center justify-center rounded-full bg-warning text-white"}>
           {passed ? <Check size={34} strokeWidth={3} /> : <X size={34} strokeWidth={3} />}
@@ -95,6 +96,7 @@ function ResultCard({ r, items, passed, children }: { r: Result; items: { id: st
       <p className="tabular text-6xl font-semibold tracking-tight text-foreground">{r.score}<span className="text-3xl text-foreground-lighter">/{r.maxScore}</span></p>
       <div className="w-full"><Steps marks={items.map((x) => !r.payload.wrong.includes(x.id))} /></div>
       <div className="flex w-full flex-col items-center gap-3">{children}</div>
+    </div>
     </div>
   );
 }

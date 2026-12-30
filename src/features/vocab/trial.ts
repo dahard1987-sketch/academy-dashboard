@@ -1,14 +1,15 @@
 // 직원이 시험 없이 Day 하나를 학생 화면으로 해 보는 동안의 진도. 이 탭의 메모리에만 있고 서버에는 아무것도 남기지 않는다.
 // 시험 번호 자리에 Day의 음수(trialOf)를 쓴다. 단계 규칙은 vocab_finish(017)와 같다
 import type { CardState, Dir, Mode, Result, Run } from "./api";
+import type { PathRun } from "./parts";
 import type { Phase } from "./path";
 
 export const trialOf = (day: number) => -day;
 export const isTrial = (test: number) => test < 0;
 
-type Trial = { state: Map<string, CardState>; phases: Phase[]; runs: Run[]; stars: Set<string> };
+type Trial = { state: Map<string, CardState>; phases: Phase[]; runs: Run[]; done: PathRun[]; stars: Set<string> };
 const all = new Map<number, Trial>();
-export const trial = (test: number) => { const t: Trial = all.get(test) ?? { state: new Map(), phases: [], runs: [], stars: new Set() }; all.set(test, t); return t; };
+export const trial = (test: number) => { const t: Trial = all.get(test) ?? { state: new Map(), phases: [], runs: [], done: [], stars: new Set() }; all.set(test, t); return t; };
 const mine = new Set<string>(); // 여기서 시작한 회차. 리셋으로 없어진 뒤에도 서버로 보내지 않게
 const holding = (run: string) => {
   for (const t of all.values()) { const r = t.runs.find((x) => x.id === run); if (r) return { t, r }; }
@@ -28,7 +29,7 @@ export function trialStart(id: string, test: number, mode: Mode, dir: Dir, cards
 export function trialPhase(test: number, mode: Mode, dir: Dir, cards: string[]): Phase {
   const t = trial(test), old = t.phases.find((p) => p.mode === mode);
   if (old) { if (mode === "typing") old.targets = [...new Set([...old.targets, ...cards])]; return old; }
-  const p: Phase = { test_id: test, mode, dir, targets: cards, solved: [], days: [-test] };
+  const p: Phase = { test_id: test, mode, dir, targets: cards, solved: [], days: [-test], opened_at: new Date().toISOString() };
   t.phases.push(p);
   return p;
 }
@@ -39,7 +40,7 @@ export function trialSave(run: string, state: object): number | null {
   h.r.state = state as Run["state"];
   return ++h.r.version;
 }
-export function trialFinish(run: string, results: Result[]): Run | null {
+export function trialFinish(run: string, results: Result[], summary: object): Run | null {
   const h = holding(run);
   if (!h) return null;
   const { t, r } = h;
@@ -53,6 +54,8 @@ export function trialFinish(run: string, results: Result[]): Run | null {
   const known = new Set(results.filter((x) => x.known).map((x) => x.card));
   t.phases = t.phases.map((p) => (p.mode === r.mode && p.dir === r.dir ? { ...p, solved: p.targets.filter((id) => p.solved.includes(id) || known.has(id)) } : p));
   t.runs = t.runs.filter((x) => x !== r);
+  const s = summary as Partial<PathRun>;
+  if (s.path) t.done.push({ test_id: r.test_id, mode: r.mode, finished_at: new Date().toISOString(), path: s.path, missed: s.missed ?? null, solved: s.solved ?? null });
   return { ...r, finished_at: new Date().toISOString() };
 }
 /** 리셋, 모두 외움 */

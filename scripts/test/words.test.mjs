@@ -47,3 +47,66 @@ test("학습 이력: 끝낸 것은 처음에 맞힌 수, 하는 중은 해결한
   assert.equal(cut({ ms: 1, known: 2, hard: 1 }).done, undefined); assert.equal(cut({ ms: 9, known: 0, hard: 0, right: 0, tried: 0, missed: [] }), null);
   assert.equal(dayNames([{ title: "Day 01" }, { title: "Day 02" }]), "Day 01, 02");
 });
+
+const { chunksOf, courseOf, confusedOf, mixFor, weave } = await import("../../src/features/vocab/parts.ts");
+const { initState, quizAnswer, isDone } = await import("../../src/apps/vocab/engine.ts");
+const ids = (n) => Array.from({ length: n }, (_, i) => `c${i}`);
+const N = (cards) => ({ typing: cards, unknown: cards.length, examples: 10, verbs: 0, weak: 0 });
+const row = (mode, targets, solved) => ({ test_id: 1, mode, dir: "en", targets, solved, days: [1], opened_at: "2026-12-01T00:00:00Z" });
+
+test("세트는 열 개쯤씩 끊고, 모든 카드가 한 번씩 들어간다", () => {
+  for (const n of [1, 4, 10, 14, 15, 24, 40, 60, 83]) {
+    const got = chunksOf(ids(n));
+    assert.deepEqual(got.flat(), ids(n)); assert.ok(got.every((x) => x.length <= 14 && (n < 7 || x.length >= 7)), `${n}`);
+  }
+  assert.deepEqual(chunksOf([]), []);
+});
+
+test("묶음의 세 단계를 다 해야 다음 묶음이고, 풀어도 경계는 그대로다", () => {
+  const all = ids(30), at = (rows) => courseOf(all, rows, N(all), () => all);
+  assert.equal(at([]).at, 0);
+  const one = all.slice(0, 10);
+  let c = at([row("flash", all, one), row("choice", all, one), row("typing", all, one.slice(0, 9))]);
+  assert.equal(c.at, 0); assert.deepEqual(c.parts[0].left.typing, ["c9"]);
+  c = at([row("flash", all, one), row("choice", all, one), row("typing", all, one)]);
+  assert.equal(c.at, 1); assert.deepEqual(c.parts[1].left.flash, all.slice(10, 20));
+  // 예전 방식으로 낱말카드를 다 한 학생은 첫 묶음의 객관식부터
+  c = at([row("flash", all, all)]);
+  assert.equal(c.at, 0); assert.equal(c.parts[0].left.flash.length, 0); assert.equal(c.parts[0].left.choice.length, 10);
+  assert.equal(at([row("flash", all, all), row("choice", all, all), row("typing", all, all)]).at, -1);
+});
+
+test("헷갈린 단어는 모아 풀 때까지 남고, 초기화 전의 기록은 세지 않는다", () => {
+  const run = (d, path, missed, solved = null, mode = "typing") => ({ test_id: 1, mode, finished_at: `2026-12-${d}T00:00:00+00:00`, path, missed, solved });
+  assert.deepEqual([...confusedOf([run("03", "part", ["a", "b"]), run("02", "part", ["c"])], "2026-12-01T00:00:00Z")], ["c", "a", "b"]);
+  assert.deepEqual([...confusedOf([run("02", "part", ["a", "b"]), run("03", "final", ["a"], ["a"])], "2026-12-01T00:00:00Z")], ["b"]);
+  assert.equal(confusedOf([run("02", "part", ["a"])], "2026-12-02T12:00:00Z").size, 0);
+  assert.equal(confusedOf([run("02", "part", ["a"])], undefined).size, 0);
+  assert.equal(confusedOf([run("02", "part", ["a"], null, "flash")], "2026-12-01T00:00:00Z").size, 0);
+});
+
+test("중간 복습은 앞 묶음에서 셋까지, 바로 맞히면 한 번으로 끝난다", () => {
+  const all = ids(30), one = all.slice(0, 10), c = courseOf(all, ["flash", "choice", "typing"].map((m) => row(m, all, one)), N(all), () => all);
+  const st = new Map(all.map((id, i) => [id, { card_id: id, debt: 0, level: 1, last_at: new Date(1e12 + i).toISOString() }]));
+  const mix = mixFor(c, "typing", new Set(["c1", "c2", "c5", "c7", "c25"]), new Set(all), st);
+  assert.deepEqual(mix, ["c1", "c2", "c5"]);
+  assert.deepEqual(mixFor(c, "flash", new Set(["c1"]), new Set(all), st), []);
+  const run = weave(all.slice(10, 20), mix);
+  assert.equal(new Set(run).size, 13); assert.ok(!mix.includes(run[0]));
+  let s = initState(run, { c1: "x", c12: "x" }, mix, "part");
+  assert.equal(s.path, "part"); assert.ok(!s.owe.c1); assert.equal(s.owe.c12, 2);
+  let n = 0; while (!isDone(s) && n < 100) { s = quizAnswer(s, s.queue[0], true); n++; }
+  assert.equal(n, 14);
+});
+
+const { pathRun } = await import("../../src/apps/vocab/plan.ts");
+test("하던 묶음을 잇는다: 자유 학습 회차에 밀리지 않고, 다른 데서 몇 개 풀었어도", () => {
+  const all = ids(40), one = all.slice(0, 10), step = { mode: "choice", dir: "en" }, within = new Set(one);
+  const r = (id, cards, path) => ({ id, cards, mode: "choice", dir: "en", state: path ? { path } : {} });
+  const part = r("part", one, "part"), free = r("free", one, "free");
+  assert.equal(pathRun([free, r("big", all, "free"), part], "part", step, one, within).id, "part");
+  assert.equal(pathRun([free, part], "part", step, one.slice(1), within).id, "part");
+  assert.equal(pathRun([free], "part", step, one, within), undefined);
+  assert.equal(pathRun([r("new", one)], "part", step, one, within).id, "new");
+  assert.equal(pathRun([part], "part", step, all.slice(10, 20), new Set(all.slice(0, 20))), undefined);
+});

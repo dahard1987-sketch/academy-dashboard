@@ -9,7 +9,7 @@ export type PathMode = (typeof PATH)[number]["mode"];
 /** again: 단계를 다 한 뒤 아직 약한 단어. 하나도 없어야 세트가 끝난다 */
 export type StepMode = PathMode | "again";
 export const modeLabel: Record<Mode | "again", string> = { flash: "낱말카드", choice: "객관식", typing: "쓰기", example: "예문", listen: "듣기", irregular: "불규칙", again: "틀린 단어" };
-export type Phase = Pick<Tables<"study_phases">, "test_id" | "mode" | "dir" | "targets" | "solved" | "days">;
+export type Phase = Pick<Tables<"study_phases">, "test_id" | "mode" | "dir" | "targets" | "solved" | "days" | "opened_at">;
 /** 단계 하나. 아직 안 연 단계의 수는 예상 */
 export type Step = { mode: StepMode; dir: Dir; total: number; left: number; opened: boolean };
 
@@ -28,7 +28,7 @@ export const TAKE = { example: 10, verbsPast: 3 };
 export const exampleCount = (examples: number, only: number) => Math.min(examples, Math.max(TAKE.example, only));
 
 /** 단계 목록(rows는 livePhases). alive: 아직 있는 카드. 낼 것이 없는 단계(예문 없음, 다 외움, 불규칙 없는 교재)는 뺀다 */
-export function stepsOf(rows: Phase[], n: { /** 쓰기로 낼 수 있는 카드(typeable) */ typing: string[]; unknown: number; examples: number; verbs: number; /** 아직 약한(부채가 남은) 카드 */ weak: number }, alive: (id: string, mode: StepMode) => boolean): Step[] {
+export function stepsOf(rows: Phase[], n: { /** 쓰기로 낼 수 있는 카드(typeable) */ typing: string[]; unknown: number; examples: number; verbs: number; /** 아직 약하거나(부채) 풀면서 헷갈린 카드 */ weak: number }, alive: (id: string, mode: StepMode) => boolean): Step[] {
   const plan: Record<PathMode, number> = { flash: n.unknown, choice: n.unknown, typing: n.typing.length, example: n.examples, irregular: n.verbs };
   // 뒤 단계를 이미 열었으면 건너뛴 앞 단계는 다시 생기지 않는다(다 외워 빠졌던 카드 단계가 쓰기에서 틀려 되살아나는 일)
   const opened = Math.max(-1, ...rows.map((r) => PATH.findIndex((p) => p.mode === r.mode)));

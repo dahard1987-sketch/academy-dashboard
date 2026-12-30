@@ -1,7 +1,7 @@
 import { muted, prefs, type KeySound } from "./prefs";
 import { speaking } from "./speech";
 
-// 채점음은 그 자리에서 만들고, 자판 소리는 녹음을 쓴다. 누르거나 치는 동작 안에서만 부르므로 휴대폰에서도 막히지 않는다
+// 채점음(public/sfx, Kenney, CC0)과 자판 소리(public/keys)는 녹음이다. 누르거나 치는 동작 안에서만 부르므로 휴대폰에서도 막히지 않는다
 let ac: AudioContext | null = null;
 function open() {
   if (muted()) return null;
@@ -12,25 +12,23 @@ function open() {
   } catch { return null; }
 }
 
-/** 음 하나: 바로 커졌다가 서서히 사라진다 */
-function tone(c: AudioContext, hz: number, at: number, len: number, vol: number, type: OscillatorType = "sine", to = hz) {
-  const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at;
-  o.type = type;
-  o.frequency.setValueAtTime(hz, t);
-  o.frequency.exponentialRampToValueAtTime(to, t + len);
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-  o.connect(g).connect(c.destination);
-  o.start(t); o.stop(t + len + 0.02);
+const grades = new Map<boolean, Promise<AudioBuffer>>();
+function grade(c: AudioContext, ok: boolean) {
+  const had = grades.get(ok);
+  if (had) return had;
+  const one = fetch(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/sfx/${ok ? "right" : "wrong"}.wav`).then((r) => { if (!r.ok) throw new Error("sfx"); return r.arrayBuffer(); }).then((b) => c.decodeAudioData(b));
+  grades.set(ok, one);
+  one.catch(() => grades.delete(ok)); // 못 받으면 다음에 다시
+  return one;
 }
-/** 채점음: 맞으면 맑게 올라가는 두 음, 틀리면 낮게 내려가는 두 음. 발음이 나오는 중이면 작게 */
+/** 첫 채점부터 바로 나게 미리 받는다 */
+export function readySfx() { const c = prefs().fx ? open() : null; if (c) for (const ok of [true, false]) grade(c, ok).catch(() => undefined); }
+/** 채점음. 발음이 나오는 중이면 조금 작게 */
 export function ding(ok: boolean) {
   const c = prefs().fx ? open() : null;
   if (!c) return;
-  const v = speaking() ? 0.4 : 1;
-  if (ok) { tone(c, 784, 0, 0.14, 0.13 * v, "triangle"); tone(c, 1175, 0.08, 0.26, 0.15 * v, "triangle"); }
-  else { tone(c, 247, 0, 0.13, 0.15 * v, "triangle", 220); tone(c, 185, 0.11, 0.2, 0.15 * v, "triangle", 156); }
+  const vol = (ok ? 0.4 : 0.55) * (speaking() ? 0.7 : 1);
+  void grade(c, ok).then((b) => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g).connect(c.destination); s.start(); }, () => undefined);
 }
 
 const sets = new Map<KeySound, Promise<AudioBuffer[]>>();

@@ -3,16 +3,17 @@ import { useState } from "react";
 import clsx from "clsx";
 import { ArrowRight, Check, CheckCheck, RotateCcw, SlidersHorizontal, Star } from "lucide-react";
 import { today } from "@core";
-import { minutesLabel, perCard, type Pace } from "@features/study";
+import { minutesLabel } from "@features/study";
 import { DueChip } from "@features/todo";
 import { FocusButton } from "@apps/shell";
-import { dayNames, isTrial, nextStep, setStar, trialStar, type CardState, type Dir, type Mode, type Run, type Step, type VocabCard, type VocabSet } from "@features/vocab";
+import { dayNames, isTrial, setStar, trialStar, type CardState, type Dir, type Mode, type Run, type Course, type VocabCard, type VocabSet } from "@features/vocab";
 import { examplesOf } from "./engine";
 import { modeLabel } from "@features/vocab";
 import { hasAudio } from "./ListenQuiz";
 import { ModeIcon } from "./ModeIcon";
 import { MyReset } from "./MyReset";
-import { PathSteps } from "./PathBar";
+import type { Now } from "./course";
+import { Trail } from "./Trail";
 import { againFor, type Verbs } from "./plan";
 import { usePrefs } from "./prefs";
 import { Preview } from "./Preview";
@@ -23,8 +24,8 @@ const MODES: Mode[] = ["flash", "choice", "typing", "example", "listen"];
 const runDone = (r: Run) => (r.state as { known?: string[] } | null)?.known?.length ?? 0;
 
 /** 세트 화면: 학습 길과 시작 버튼, 미리보기 카드, 자유 학습(전체 범위), 외움 수, 접힌 목록 */
-export function SetView({ set, cards, verbs, state, stars, open, steps, pace, busy, onStaff, onReset, onStep, onStart, onResume }: {
-  set: VocabSet; cards: VocabCard[]; verbs: Verbs; state: CardState[]; stars: string[]; open: Run[]; steps: Step[]; pace: Pace; busy: boolean;
+export function SetView({ set, cards, verbs, state, stars, open, course, now: next, busy, onStaff, onReset, onStep, onStart, onResume }: {
+  set: VocabSet; cards: VocabCard[]; verbs: Verbs; state: CardState[]; stars: string[]; open: Run[]; course: Course; now?: Now; busy: boolean;
   onStaff?: (kind: "reset" | "pass") => void; /** 학생만: 초기화한 뒤 */ onReset?: () => void; onStep: () => void;
   onStart: (mode: Mode, dir: Dir, ids: string[]) => void; onResume: (r: Run) => void;
 }) {
@@ -37,8 +38,7 @@ export function SetView({ set, cards, verbs, state, stars, open, steps, pace, bu
   const review = againFor(cards, { now: [], past: [] }, state); // 뜻이 겹쳐 쓰기로 못 내는 카드는 예문이나 객관식으로
   const ids = cards.filter((c) => scope === "all" || (scope === "star" ? starred.has(c.id) : st.get(c.id)?.status !== "known")).map((c) => c.id);
   const byId = new Map(cards.map((c) => [c.id, c]));
-  const next = nextStep(steps);
-  const left = steps.reduce((a, s) => a + s.left * perCard(s.mode, pace), 0);
+  const steps = course.steps;
   const verbIds = [...verbs.now, ...verbs.past].map((c) => c.id);
 
   const toggle = async (id: string) => {
@@ -67,12 +67,12 @@ export function SetView({ set, cards, verbs, state, stars, open, steps, pace, bu
           <h1 className="min-w-0 truncate text-2xl font-extrabold text-foreground lg:text-3xl">{dayNames(set.days)}</h1>
           <FocusButton className="-mr-2 ml-auto" />
         </div>
-        {steps.length > 0 && <PathSteps steps={steps} now={next?.mode} onPick={onStep} />}
+        {steps.length > 0 && <Trail course={course} onPick={onStep} />}
         {next ? (
           <button type="button" onClick={onStep} disabled={busy}
             className="inline-flex h-16 items-center gap-3 rounded-2xl bg-brand px-5 text-white transition hover:bg-brand-hover active:scale-[0.98] disabled:opacity-60 motion-reduce:transform-none">
             <ModeIcon mode={next.mode} size={24} /><span className="flex-1 text-left text-lg font-bold lg:text-xl">{modeLabel[next.mode]}</span>
-            <span className="tabular text-sm opacity-85">{minutesLabel(left)}</span><ArrowRight size={20} />
+            <span className="tabular text-sm opacity-85">{next.no && <b className="mr-2.5">{next.no}/{next.of}</b>}{minutesLabel(next.ms)}</span><ArrowRight size={20} />
           </button>
         ) : steps.length > 0 && (
           <span className="inline-flex h-16 items-center justify-center gap-2 rounded-2xl bg-success/10 text-lg font-bold text-success-600"><Check size={22} strokeWidth={3} />완료</span>
@@ -138,7 +138,7 @@ export function SetView({ set, cards, verbs, state, stars, open, steps, pace, bu
       </div>
 
       {verbs.now.length > 0 && <VerbList cards={verbs.now} />}
-      <WordList cards={cards} starred={starred} onStar={(id) => void toggle(id)} />
+      <WordList cards={cards} state={st} starred={starred} onStar={(id) => void toggle(id)} />
     </div>
   );
 }

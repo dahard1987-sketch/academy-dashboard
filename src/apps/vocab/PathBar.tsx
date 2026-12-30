@@ -2,20 +2,30 @@ import clsx from "clsx";
 import { Check } from "lucide-react";
 import type { Step, StepMode } from "@features/vocab";
 import { modeLabel } from "@features/vocab";
+import { Fire } from "./Fire";
 import { ModeIcon } from "./ModeIcon";
 
 const pct = (s: Step) => (s.total ? 1 - s.left / s.total : 1);
 
-/** 단계 칸 막대: 단계마다 한 칸, 지금 단계는 두껍게. onColor: 색 바탕 위. hot: 연속 정답 중이면 지금 칸의 끝이 금빛 */
-export function PathBar({ steps, now, className, onColor, hot }: { steps: Step[]; now?: StepMode; className?: string; onColor?: boolean; hot?: boolean }) {
+/** 단계 칸 막대: 단계마다 한 칸, 지금 단계는 두껍게. onColor: 색 바탕 위. streak: 연속 정답 수만큼 찬 부분에 불이 붙는다 */
+export function PathBar({ steps, now, className, onColor, streak = 0 }: { steps: Step[]; now?: StepMode; className?: string; onColor?: boolean; streak?: number }) {
   return (
     <div className={clsx("flex items-center gap-1.5", className)} role="img" aria-label={`단계 ${steps.filter((s) => !s.left).length}/${steps.length}`}>
       {steps.map((s) => (
-        <span key={s.mode} className={clsx("overflow-hidden rounded-full", onColor ? "bg-white/30" : "bg-surface-300", s.mode === now ? "h-3 flex-[2.2]" : "h-2 flex-1")}>
-          <span className={clsx("block h-full rounded-full transition-[width,background-color] duration-300 ease-out motion-reduce:transition-none", onColor ? "bg-white" : hot && s.mode === now ? "bg-gradient-to-r from-brand from-60% to-warning" : s.left ? "bg-brand" : "bg-success")} style={{ width: `${pct(s) * 100}%` }} />
+        <span key={s.mode} className={clsx("rounded-full", onColor ? "bg-white/30" : "bg-surface-300", s.mode === now ? "h-3 flex-[2.2]" : "h-2 flex-1")}>
+          <Fill at={pct(s)} tone={onColor ? "bg-white" : s.left || s.mode === now ? "bg-brand" : "bg-success"} streak={s.mode === now ? streak : 0} />
         </span>
       ))}
     </div>
+  );
+}
+
+/** 막대의 찬 부분. 5연속부터 전체가 금빛이고 불꽃이 위로 넘친다 */
+export function Fill({ at, tone, streak }: { at: number; tone: string; streak: number }) {
+  return (
+    <span className={clsx("relative block h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none", streak >= 5 ? "vocab-molten" : tone)} style={{ width: `${Math.max(at * 100, streak >= 3 ? 8 : 0)}%` }}>
+      <Fire n={streak} />
+    </span>
   );
 }
 

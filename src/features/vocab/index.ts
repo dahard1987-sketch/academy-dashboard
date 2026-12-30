@@ -5,6 +5,8 @@ export {
 } from "./api";
 export { loadPrefs, savePrefs } from "./prefs";
 export { PATH, TAKE, dayNames, exampleCount, modeLabel, stepsOf, nextStep, type PathMode, type Phase, type Step, type StepMode } from "./path";
+export { chunksOf, confusedOf, courseOf, isPart, MIX, mixFor, openedAt, weave, type Course, type Part, type PartMode, type PathRun } from "./parts";
+export { VocabShelf } from "./VocabShelf";
 export { briefOf, displayMeaning, fullUnique, meaningItems, parseMeaning, rangeIndex, typeable } from "./senses";
 export { ProgressReset } from "./ResetProgress";
 export { StudentVocab } from "./StudentVocab";

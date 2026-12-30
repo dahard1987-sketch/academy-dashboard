@@ -26,7 +26,7 @@ const validState = (s: unknown): s is RunState => !!s && Array.isArray((s as Run
  * 회차 진행 상태. 매 답은 localStorage에, 10번마다와 화면을 떠날 때와 끝날 때 서버에 저장.
  * 서버 버전이 로컬보다 앞서면(다른 기기에서 이어 함) 서버 상태를 쓴다.
  */
-export function useRun(run: Run, user: string, alive: Set<string>, weak: Weak, onConflict: () => void) {
+export function useRun(run: Run, user: string, alive: Set<string>, weak: Weak, onConflict: () => void, once?: string[], path?: RunState["path"]) {
   const key = isTrial(run.test_id) ? null : keyOf(user, run.id); // 해 보기는 이 기기에도 남기지 않는다
   // 상태와 버전은 같은 곳(이 기기나 서버)에서 함께 고른다
   const [{ first, line }] = useState(() => {
@@ -34,7 +34,8 @@ export function useRun(run: Run, user: string, alive: Set<string>, weak: Weak, o
     const local = readLocal(key), least = Math.max(run.version, local?.version ?? 0);
     const mine = line.state && line.version >= least ? line : local && local.version >= run.version && validState(local.state) ? local : null;
     const was = mine?.state ?? (validState(run.state) ? (run.state as unknown as RunState) : null);
-    const first = prune(was ? (run.mode === "flash" ? was : recall(was, weak)) : initState(run.cards, weak), alive);
+    const first = prune(was ? (run.mode === "flash" ? was : recall(was, weak)) : initState(run.cards, weak, once, path), alive);
+    if (path) first.path = path;
     Object.assign(line, { version: mine?.version ?? run.version, state: first });
     lines.set(run.id, line);
     return { line, first };
@@ -82,7 +83,8 @@ export function useRun(run: Run, user: string, alive: Set<string>, weak: Weak, o
   const finish = () => serial(async (): Promise<{ results: Result[] } | null> => {
     const results = resultsOf(stateRef.current, run.cards);
     try {
-      await finishRun(run.id, line.version, results, { known: results.filter((r) => r.known).length, hard: results.filter((r) => r.hard).length, total: run.cards.length, right: results.filter((r) => r.first || (r.known && !r.hard)).length, tried: results.length, missed: run.cards.filter((id) => stateRef.current.misses[id]), ...timeOf(stateRef.current) });
+      await finishRun(run.id, line.version, results, { known: results.filter((r) => r.known).length, hard: results.filter((r) => r.hard).length, total: run.cards.length, right: results.filter((r) => r.first || (r.known && !r.hard)).length, tried: results.length, missed: run.cards.filter((id) => stateRef.current.misses[id]), ...timeOf(stateRef.current),
+        ...(path && path !== "free" ? { path } : {}), ...(path === "final" ? { solved: results.filter((r) => r.known).map((r) => r.card) } : {}) });
       try { if (key) localStorage.removeItem(key); } catch { /* 남아도 끝난 회차라 쓰이지 않는다 */ }
       lines.delete(run.id);
       dirty.current = false;

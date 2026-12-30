@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { exampleCount, livePhases, stepsOf, verbCount, verbIn, verbRounds, type Phase } from "./path";
+import { confusedOf, openedAt, type PathRun } from "./parts";
 import { typeable } from "./senses";
 import { isTrial, trial, trialFinish, trialPhase, trialProgress, trialSave, trialStart } from "./trial";
 import { today, addDays, changed, fetchAll, must, queryClient, supabase, type Tables } from "@core";
@@ -27,7 +28,11 @@ export const vocabKeys = {
 };
 
 const DAY = "id,n,title,book_id,vocab_books(title,verbs_book_id,verbs_past)";
-const PHASE = "test_id,mode,dir,targets,solved,days";
+const PHASE = "test_id,mode,dir,targets,solved,days,opened_at";
+const PATH_RUN = "test_id,mode,finished_at,path:summary->>path,missed:summary->missed,solved:summary->solved";
+/** 끝난 학습 길 회차. 자유 학습과, 표시를 남기기 전의 회차는 빠진다 */
+const pathRuns = (student: string, tests: number[]) => !tests.length ? [] : fetchAll<PathRun>((a, b) => supabase.from("vocab_runs").select(PATH_RUN)
+  .eq("student_id", student).in("test_id", tests).not("finished_at", "is", null).not("summary->>path", "is", null).order("id").range(a, b) as never);
 const daysOf = (rows: { vocab_days: VocabDay | null }[]) =>
   rows.map((r) => r.vocab_days).filter((d): d is VocabDay => !!d).sort((a, b) => a.book_id - b.book_id || a.n - b.n);
 
@@ -45,9 +50,14 @@ export const useMySets = (student: string) => useQuery({
     const cards = await fetchAll<{ id: string; day_id: number; word: string; meaning: string; ex: unknown }>((a, b) => supabase.from("vocab_cards").select("id,day_id,word,meaning,ex:examples->0->en->0->0").in("day_id", dayIds).eq("active", true).order("id").range(a, b));
     const state = await fetchAll<{ card_id: string; status: string; debt: number }>((a, b) => supabase.from("vocab_state").select("card_id,status,debt").eq("student_id", student).order("card_id").range(a, b));
     const seen = new Set(state.map((x) => x.card_id)), known = new Set(state.filter((x) => x.status === "known").map((x) => x.card_id));
-    const weak = new Set(state.filter((x) => x.debt > 0).map((x) => x.card_id)), words = new Set(cards.map((c) => c.id)), other = [...weak].filter((id) => !words.has(id));
-    const weakVerbs = await fetchDays(sets.some((s) => s.verbs) ? other : []);
+    const weak = new Set(state.filter((x) => x.debt > 0).map((x) => x.card_id)), words = new Set(cards.map((c) => c.id));
     const phases = await fetchAll<Phase>((a, b) => supabase.from("study_phases").select(PHASE).eq("student_id", student).in("test_id", sets.map((s) => s.id)).order("test_id").order("mode").order("dir").range(a, b));
+    // 헷갈린 단어는 앞으로 볼 시험만 센다(지난 세트는 외움 수만 보인다)
+    const runs = await pathRuns(student, sets.filter((s) => s.date >= today()).map((s) => s.id));
+    const live = new Map(sets.map((s) => [s.id, livePhases(phases.filter((p) => p.test_id === s.id), s.days)]));
+    const confused = new Map(sets.map((s) => [s.id, confusedOf(runs.filter((r) => r.test_id === s.id), openedAt(live.get(s.id)!))]));
+    const other = [...new Set([...weak, ...[...confused.values()].flatMap((x) => [...x])])].filter((id) => !words.has(id));
+    const weakVerbs = await fetchDays(sets.some((s) => s.verbs) ? other : []);
     return sets.map((s) => {
       const ids = new Set(s.days.map((d) => d.id));
       const mine = cards.filter((c) => ids.has(c.day_id));
@@ -55,9 +65,10 @@ export const useMySets = (student: string) => useQuery({
       const k = mine.filter((c) => known.has(c.id)).length;
       const typing = typeable(mine), canType = new Set(typing.map((c) => c.id)), ex = mine.filter((c) => c.ex != null), rounds = verbRounds(s.verbs ? s.days : []);
       const book = s.days.find((d) => d.vocab_books?.verbs_book_id)?.vocab_books?.verbs_book_id;
-      const steps = stepsOf(livePhases(phases.filter((p) => p.test_id === s.id), s.days),
+      const mixed = confused.get(s.id)!, shaky = (id: string) => weak.has(id) || mixed.has(id);
+      const steps = stepsOf(live.get(s.id)!,
         { typing: [...canType], unknown: mine.length - k, examples: exampleCount(ex.length, ex.filter((c) => !canType.has(c.id)).length), verbs: verbCount(rounds),
-          weak: mine.filter((c) => weak.has(c.id)).length + weakVerbs.filter((d) => rounds.now.length && d.book_id === book && verbIn(rounds, d.n)).length },
+          weak: mine.filter((c) => shaky(c.id)).length + weakVerbs.filter((d) => shaky(d.id) && rounds.now.length && d.book_id === book && verbIn(rounds, d.n)).length },
         (id, mode) => (mode === "irregular" ? s.verbs : inSet.has(id)));
       return { ...s, total: mine.length, known: k, steps, some: mine.some((c) => seen.has(c.id)) || phases.some((p) => p.test_id === s.id) };
     });
@@ -66,8 +77,8 @@ export const useMySets = (student: string) => useQuery({
 
 /** 카드마다 들어 있는 Day */
 async function fetchDays(ids: string[]) {
-  const out: { book_id: number; n: number }[] = [];
-  for (let i = 0; i < ids.length; i += 100) out.push(...must<{ vocab_days: { book_id: number; n: number } | null }[]>(await supabase.from("vocab_cards").select("vocab_days(book_id,n)").in("id", ids.slice(i, i + 100))).flatMap((c) => c.vocab_days ?? []));
+  const out: { id: string; book_id: number; n: number }[] = [];
+  for (let i = 0; i < ids.length; i += 100) out.push(...must<{ id: string; vocab_days: { book_id: number; n: number } | null }[]>(await supabase.from("vocab_cards").select("id,vocab_days(book_id,n)").in("id", ids.slice(i, i + 100))).flatMap((c) => (c.vocab_days ? [{ id: c.id, ...c.vocab_days }] : [])));
   return out;
 }
 
@@ -94,13 +105,14 @@ export const useSet = (test: number, student: string) => useQuery({
       .in("day_id", days.map((d) => d.id)).eq("active", true).order("id").range(a, b)))
       .sort((a, b) => order.get(a.day_id)! - order.get(b.day_id)! || a.sort - b.sort);
     const verbs = await fetchVerbs(rest.verbs ? days : []);
-    if (isTrial(test)) { const x = trial(test); return { set: { ...rest, days } as VocabSet, cards, verbs, state: [...x.state.values()], stars: [...x.stars], phases: livePhases(x.phases, days), open: [...x.runs] }; }
+    if (isTrial(test)) { const x = trial(test); return { set: { ...rest, days } as VocabSet, cards, verbs, state: [...x.state.values()], stars: [...x.stars], phases: livePhases(x.phases, days), open: [...x.runs], confused: confusedOf(x.done, openedAt(x.phases)) }; }
     const ids = new Set([...cards, ...verbs.now, ...verbs.past].map((c) => c.id));
     const state = (await fetchAll<CardState>((a, b) => supabase.from("vocab_state").select("card_id,status,hard,level,debt,last_at").eq("student_id", student).order("card_id").range(a, b))).filter((s) => ids.has(s.card_id));
     const stars = must<{ card_id: string }[]>(await supabase.from("vocab_stars").select("card_id").eq("student_id", student)).map((s) => s.card_id).filter((id) => ids.has(id));
     const open = must<Run[]>(await supabase.from("vocab_runs").select("*").eq("student_id", student).eq("test_id", test).is("finished_at", null).order("started_at", { ascending: false }).limit(12));
     const phases = livePhases(must<Phase[]>(await supabase.from("study_phases").select(PHASE).eq("student_id", student).eq("test_id", test)), days);
-    return { set: { ...rest, days } as VocabSet, cards, verbs, state, stars, phases, open };
+    const confused = confusedOf(phases.length ? await pathRuns(student, [test]) : [], openedAt(phases));
+    return { set: { ...rest, days } as VocabSet, cards, verbs, state, stars, phases, open, confused };
   },
 });
 
@@ -121,7 +133,7 @@ export const openPhase = async (test: number, mode: Mode, dir: Dir, cards: strin
 /** 버전이 다르면 code 40001(다른 탭이 먼저 저장) */
 export const saveRun = async (run: string, version: number, state: object) => trialSave(run, state) ?? rpc<number>("vocab_save", { p_run: run, p_version: version, p_state: state });
 export const finishRun = async (run: string, version: number, results: Result[], summary: object) =>
-  trialFinish(run, results) ?? rpc<Run>("vocab_finish", { p_run: run, p_version: version, p_results: results, p_summary: summary });
+  trialFinish(run, results, summary) ?? rpc<Run>("vocab_finish", { p_run: run, p_version: version, p_results: results, p_summary: summary });
 export const setStar = (card: string, on: boolean) => rpc<null>("vocab_star", { p_card: card, p_on: on });
 /** 교직원 학습자 키(학생 진도와 따로 쌓인다) */
 export const staffLearner = (userId: string) => `staff:${userId}`;

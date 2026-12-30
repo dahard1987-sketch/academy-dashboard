@@ -30,7 +30,7 @@ export const to = {
   director: () => "/director",
   rooms: () => "/director/rooms",
   placement: () => "/director/classes",
-  studentHome: (tab?: "record") => q("/student", { tab }),
+  studentHome: (tab?: "record" | "words") => q("/student", { tab }),
   parentHome: () => "/parent",
   books: (o: { term?: string; class?: string; student?: string; teacher?: string; title?: string } = {}) => q("/books", o),
   /** 아무것도 없으면 직원 활동 목록 */

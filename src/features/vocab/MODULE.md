@@ -4,6 +4,7 @@
 
 - 세트 = 범위 Day가 붙은 단어시험(word_tests + word_test_days). 대상은 그 반 현재 수강생
 - 공개: `StudentVocab({ id, learn, staff })`(숙제 목록 위, 학생 옆 패널), `DaysPicker({ classId, test })`(단어시험 패널), `ProgressReset`(단어시험 칸 진도 막대, 누르면 그 학생만 리셋), `TestHub`(`/vocab` 첫 탭: 지난 7일부터 앞으로 28일 반 단어시험, 범위, 학습 진도, 시험지. RPC `vocab_upcoming`, 016), `CardEditor`(`/vocab?tab=cards`), 데이터 훅과 RPC 래퍼
+- `VocabShelf({ student })`: 학생 홈의 단어장 탭. 볼 시험과 지난 시험의 단어
 - 테이블: vocab_books, vocab_days, vocab_cards(원래 단어 앱 id 유지, pron.ipa, audio{m,f}), word_test_days, vocab_state(학생x카드 learning|known, hard 누적), vocab_stars, vocab_runs(회차, state, version)
 - 해 보기(`trial.ts`, `/learn/vocab?day=`): 직원이 시험 없이 Day 하나를 푼다. 시험 번호 자리에 Day의 음수, 진도는 메모리에만(화면을 떠나면 없어진다). 단계 규칙은 vocab_finish와 같게 유지한다. `DayCatalog`는 `/learn?tab=vocab`(Day마다 어느 반 시험인지)
 - 개인 단어 과제는 없다: 회차, 단계, 리셋, 시험지가 모두 word_tests에 묶여 있어 학습 세트를 먼저 떼어 내야 한다
