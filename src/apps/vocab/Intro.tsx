@@ -4,7 +4,7 @@ import type { Step, StepMode } from "@features/vocab";
 import { panelOpen } from "@ui";
 import { FocusButton } from "@apps/shell";
 import { minutesLabel } from "@features/study";
-import { modeLabel } from "./engine";
+import { modeLabel } from "@features/vocab";
 import { ModeIcon } from "./ModeIcon";
 import { PathSteps } from "./PathBar";
 import { takeOff, type Takeoff } from "./assemble";

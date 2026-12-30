@@ -4,10 +4,10 @@ import clsx from "clsx";
 import { Clock3, Square, X } from "lucide-react";
 import { minutesLabel, perCard, useClock, type Pace } from "@features/study";
 import type { CardState, Mode, Result, Run, Step, StepMode, VocabCard } from "@features/vocab";
-import { addTime, arrange, examplesOf, flashSort, isDone, markMuted, meet, modeLabel, quizAnswer, timeOf } from "./engine";
+import { addTime, arrange, examplesOf, flashSort, isDone, markMuted, meet, quizAnswer, timeOf } from "./engine";
 import { touchDown, type Takeoff } from "./assemble";
 import { useRun } from "./useRun";
-import { briefOf, rangeIndex } from "@features/vocab";
+import { briefOf, modeLabel, rangeIndex, typeable } from "@features/vocab";
 import { Flash } from "./Flash";
 import { Choice, Judged, Typing } from "./Quiz";
 import { ExampleQuiz } from "./ExampleQuiz";
@@ -52,6 +52,8 @@ export function Study({ run, cards, levels, user, pace, step: at, from, steps, o
   const timed = (id: string) => { const ms = clock(), add = ms - counted.current; counted.current = ms; return addTime(latest(), id, add); };
   // 익힌 만큼 뜻을 줄인다: 단계 0이나 부채가 있거나 이 회차에서 틀렸으면 전체, 1은 일부, 2부터 하나
   const ix = useMemo(() => rangeIndex(cards), [cards]);
+  /** 뜻을 보고 답이 하나로 정해지는 카드. 예문이 빠진 카드를 쓰기로 바꿔 내도 되는지 본다 */
+  const spellable = useMemo(() => new Set(typeable(cards).map((c) => c.id)), [cards]);
   const lv = useMemo(() => new Map(levels.map((s) => [s.card_id, s])), [levels]);
   const stepOf = (id: string) => { const s = lv.get(id); return s?.debt || state.misses[id] ? 0 : s?.level ?? 0; };
   const [step] = useMemo(() => [card ? stepOf(card.id) : 0], [turn]); // eslint-disable-line react-hooks/exhaustive-deps -- 채점한 순간 문제 글이 바뀌지 않게
@@ -135,7 +137,8 @@ export function Study({ run, cards, levels, user, pace, step: at, from, steps, o
         {mode === "choice" && <Choice key={turn} card={card} pool={cards} dir={dir} onAnswer={next} brief={brief} />}
         {mode === "typing" && <Typing key={turn} card={card} dir={dir} onAnswer={next} brief={brief} />}
         {mode === "example" && (examplesOf(card).length ? <ExampleQuiz key={turn} card={card} onAnswer={next} />
-          : <Typing key={turn} card={card} dir="ko" onAnswer={next} brief={brief} />)}
+          : spellable.has(card.id) ? <Typing key={turn} card={card} dir="ko" onAnswer={next} brief={brief} />
+          : <Choice key={turn} card={card} pool={cards} dir="en" onAnswer={next} brief={brief} />)}
         {mode === "irregular" && <VerbQuiz key={turn} card={card} fresh={!lv.get(card.id)?.level && !state.met?.includes(card.id)} onAnswer={next}
           onMet={() => { record(meet(timed(card.id), card.id)); show(); }} />}
         {mode === "listen" && (listen ? <ListenQuiz key={turn} card={card} onAnswer={next} />

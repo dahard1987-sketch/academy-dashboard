@@ -2,10 +2,10 @@
 import Link from "next/link";
 import { BookOpen } from "lucide-react";
 import { addDays, kstDate, termName, termRange, to, today } from "@core";
-import { ClassLink } from "@entities/class";
+import { useClassHistory, type ClassStint } from "@entities/student";
 import { TeacherLink } from "@entities/teacher";
 import { LoadError, Skeleton } from "@ui";
-import { useClassHistory, type ClassStint } from "./api";
+import { ClassLink } from "./Link";
 
 /** 끝 날짜(포함). 학기 끝을 넘지 않고, 아직 다니는 중이면 "" */
 const endOf = (r: ClassStint) => {

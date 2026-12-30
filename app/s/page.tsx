@@ -4,14 +4,15 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { to, type Profile, type StudentTab, STATUS_LABEL } from "@core";
 import { Trash2 } from "lucide-react";
 import { Button, LoadError, Skeleton, Badge, Card, EmptyState, PageContainer, PageSection, Tabs } from "@ui";
-import { AttendanceList, ClassHistory, TabHabitBar, preferredTab, useTabHabit, CreditList, ReadingList, STUDENT_TABS, StudentSummary, useStudent } from "@entities/student";
+import { AttendanceList, TabHabitBar, preferredTab, useTabHabit, CreditList, ReadingList, STUDENT_TABS, StudentSummary, useStudent } from "@entities/student";
 import { StudentRemove } from "@features/account";
 import { StudentHomework } from "@features/homework";
 import { AssignPanel } from "@features/learning";
+import { StudentHistory } from "@features/history";
 import { NotesBoard } from "@features/notes";
 import { StudyTime } from "@features/study";
 import { StudentWords } from "@features/words";
-import { ClassLink } from "@entities/class";
+import { ClassHistory, ClassLink } from "@entities/class";
 import { AppShell, STAFF } from "@apps/shell";
 import { useActivities } from "../activities";
 
@@ -76,10 +77,11 @@ function TabBody({ tab, id, classes, note }: { tab: StudentTab; id: string; clas
       <PageSection title="숙제"><Card><StudyTime id={id} /><StudentHomework id={id} staff limit={8} /></Card></PageSection>
     </>
   );
+  if (tab === "study") return <PageSection><Card><StudyTime id={id} /></Card><StudentHistory id={id} /></PageSection>;
   return (
     <PageSection>
       <Card>
-        {tab === "attendance" ? <AttendanceList id={id} staff /> : tab === "homework" ? <><StudyTime id={id} /><StudentHomework id={id} staff classOnly /></>
+        {tab === "attendance" ? <AttendanceList id={id} staff /> : tab === "homework" ? <StudentHomework id={id} staff classOnly />
           : tab === "words" ? <StudentWords studentId={id} staff /> : tab === "credits" ? <CreditList id={id} staff />
           : tab === "reading" ? <ReadingList id={id} classes={classes} /> : (
             <ClassHistory id={id} />

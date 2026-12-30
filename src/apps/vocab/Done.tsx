@@ -5,7 +5,7 @@ import { minutesLabel, perCard, type Pace } from "@features/study";
 import { NextUp } from "@features/todo";
 import { FocusButton } from "@apps/shell";
 import { nextStep, type Mode, type Result, type Step, type StepMode } from "@features/vocab";
-import { modeLabel } from "./engine";
+import { modeLabel } from "@features/vocab";
 import { ModeIcon } from "./ModeIcon";
 import { PathSteps } from "./PathBar";
 import "./motion.css";

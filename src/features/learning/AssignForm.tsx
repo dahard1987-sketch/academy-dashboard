@@ -1,11 +1,12 @@
 "use client";
 import { useState } from "react";
-import { Check, X } from "lucide-react";
-import { addDays, today } from "@core";
+import Link from "next/link";
+import { Check, Eye, X } from "lucide-react";
+import { addDays, to as url, today } from "@core";
 import { Button, Chip, Input, Select } from "@ui";
 import { groupClasses, useBase } from "@entities/class";
 import { useStudentIndex } from "@entities/student";
-import { useFilter } from "./useFilter";
+import { Settings } from "./Settings";
 import { idOf, isLive, useAssignmentActions, useGiven, type ActivityOption } from "./api";
 
 type Pupil = { id: string; name_ko: string; name_en: string | null };
@@ -16,10 +17,11 @@ export type Target = { classId: string } | { students: Pupil[] };
 export function AssignForm({ activities, target, onDone }: { activities: ActivityOption[]; target?: Target; onDone: () => void }) {
   const t = today();
   const only = target && "students" in target && target.students.length === 1 ? target.students[0].id : undefined;
-  const filter = useFilter(activities), shown = filter.shown;
+  const apps = [...new Set(activities.map((a) => a.app ?? "grammar"))];
+  const [app, setApp] = useState(apps[0]), shown = activities.filter((a) => (a.app ?? "grammar") === app);
   const [k, setK] = useState(shown[0] ? idOf(shown[0]) : "");
   const A = activities.find((a) => idOf(a) === k);
-  const [f, setF] = useState({ title: A?.label ?? "", opens: t, due: addDays(t, 6), count: A?.defaults.questionCount ?? 10, pass: A?.defaults.passCorrect ?? 8 });
+  const [f, setF] = useState({ title: A?.label ?? "", opens: t, due: addDays(t, 6), count: A?.defaults.questionCount ?? 10, pass: A?.defaults.passCorrect ?? 0, params: A?.defaults.params ?? {}, preset: "" });
   const [kind, setKind] = useState<"class" | "student">("class");
   const [classes, setClasses] = useState<string[]>([]);
   const [pupils, setPupils] = useState<string[]>(only ? [only] : []);
@@ -30,20 +32,25 @@ export function AssignForm({ activities, target, onDone }: { activities: Activit
   /** 반 과제로 받은 학생까지 */
   const got = new Set(live.flatMap((g) => g.learning_recipients.filter((r) => !r.revoked_at).map((r) => r.student_id)));
   // 012의 문항 수 상한(200)과 활동의 문항 풀 크기 중 작은 쪽
-  const top = Math.min(200, A?.maxQuestions ?? 1);
-  const pick = (key: string) => {
+  const roomOf = (a: ActivityOption | undefined, params: Record<string, unknown>) => Math.min(200, a?.size?.(params) ?? a?.maxQuestions ?? 1);
+  // f.count는 적은 수 그대로 두고, 고른 설정에서 낼 수 있는 만큼만 쓴다(0이면 낼 문항이 없는 설정)
+  const top = roomOf(A, f.params), count = Math.min(f.count, top);
+  /** 활동을 고른다. 설정은 그 활동의 기본값이거나 교재 단원의 것 */
+  const pick = (key: string, params?: Record<string, unknown>, preset = "") => {
     const n = activities.find((a) => idOf(a) === key);
     setK(key);
-    if (n) setF((x) => ({ ...x, title: n.label, count: n.defaults.questionCount, pass: n.defaults.passCorrect }));
+    if (n) setF((x) => ({ ...x, title: n.label, count: n.defaults.questionCount, pass: n.defaults.passCorrect, params: params ?? n.defaults.params ?? {}, preset }));
   };
+  const setParams = (params: Record<string, unknown>) => setF((x) => ({ ...x, params, preset: "" }));
+  const presets = shown.flatMap((a) => (a.presets ?? []).map((p, i) => ({ ...p, id: `${idOf(a)}|${i}`, key: idOf(a) })));
+  const config = A && { ...A.defaults, questionCount: count, passCorrect: Math.min(f.pass, count), ...(A.settings && { params: f.params }) };
   const to = target && "classId" in target ? [{ class_id: target.classId }]
     : target ? pupils.filter((id) => target.students.some((s) => s.id === id)).map((student_id) => ({ student_id })) // 그 사이 반을 나간 학생은 뺀다
     : kind === "student" ? pupils.map((student_id) => ({ student_id })) : classes.map((class_id) => ({ class_id }));
   const save = async () => {
-    if (!A || busy) return;
+    if (!A || !config || !count || busy) return;
     setBusy(true);
-    const e = await act.create(to.map((x) => ({ class_id: null, student_id: null, ...x, title: f.title.trim(), app: A.app ?? "grammar", activity: A.key, content_version: A.contentVersion, opens_on: f.opens, due_on: f.due,
-      config: { ...A.defaults, questionCount: f.count, passCorrect: Math.min(f.pass, f.count) } })));
+    const e = await act.create(to.map((x) => ({ class_id: null, student_id: null, ...x, title: f.title.trim(), app: A.app ?? "grammar", activity: A.key, content_version: A.contentVersion, opens_on: f.opens, due_on: f.due, config })));
     setBusy(false);
     if (e) setErr(e); else onDone();
   };
@@ -62,8 +69,10 @@ export function AssignForm({ activities, target, onDone }: { activities: Activit
           {target.students.map((s) => <Pick key={s.id} id={s.id} name={s.name_ko} picked={pupils} onPick={setPupils} had={got.has(s.id)} />)}
         </div>
       )}
-      {activities.length > 1 && filter.bar((next) => { if (next[0] && !next.some((a) => idOf(a) === k)) pick(idOf(next[0])); })}
-      <div className="flex flex-wrap items-end gap-2">
+      {apps.length > 1 && (
+        <div className="flex gap-1.5">{apps.map((x) => <Chip key={x} selected={x === app} onClick={() => { setApp(x); const n = activities.find((a) => (a.app ?? "grammar") === x); if (n && x !== app) pick(idOf(n)); }}>{x === "listening" ? "리스닝" : "문법"}</Chip>)}</div>
+      )}
+      <div className="grid max-w-xl gap-2 empty:hidden sm:grid-cols-2">
         {activities.length > 1 && (
           <Select aria-label="활동" value={k} onChange={(e) => pick(e.target.value)}>
             {[...new Set(shown.map((a) => a.group ?? ""))].map((g) => (
@@ -71,12 +80,22 @@ export function AssignForm({ activities, target, onDone }: { activities: Activit
             ))}
           </Select>
         )}
+        {presets.length > 0 && (
+          <Select aria-label="교재 단원" value={f.preset} onChange={(e) => { const p = presets.find((x) => x.id === e.target.value); if (p) pick(p.key, p.params, p.id); }}>
+            <option value="">교재 단원</option>
+            {[...new Set(presets.map((p) => p.book))].map((b) => <optgroup key={b} label={b}>{presets.filter((p) => p.book === b).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>)}
+          </Select>
+        )}
+      </div>
+      {A && <Settings a={A} params={f.params} onChange={setParams} />}
+      <div className="flex flex-wrap items-center gap-2">
         <Input aria-label="제목" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className="w-48" />
         <Input aria-label="여는 날" type="date" value={f.opens} onChange={(e) => setF({ ...f, opens: e.target.value })} className="w-36" />
         <Input aria-label="마감" type="date" value={f.due} min={f.opens} onChange={(e) => setF({ ...f, due: e.target.value })} className="w-36" />
-        {!A?.fixed && <Input aria-label="문항 수" type="number" min={1} max={top} value={f.count} onChange={(e) => setF({ ...f, count: Math.max(1, Math.min(top, Number(e.target.value))) })} className="w-16" />}
-        <Input aria-label="통과" type="number" min={0} max={f.count} value={f.pass} onChange={(e) => setF({ ...f, pass: Number(e.target.value) })} className="w-16" />
-        <Button variant="primary" loading={busy} disabled={!to.length || !f.title.trim() || !(f.opens && f.due >= f.opens) || busy} onClick={() => void save()}>저장</Button>
+        {!A?.fixed && <label className="flex items-center gap-1.5 text-xs text-foreground-lighter">문항<Input type="number" min={1} max={top} value={count} onChange={(e) => setF({ ...f, count: Math.max(1, Math.min(top, Number(e.target.value))) })} className="w-16" /></label>}
+        <label className="flex items-center gap-1.5 text-xs text-foreground-lighter">통과<Input type="number" min={0} max={count} value={f.pass} onChange={(e) => setF({ ...f, pass: Number(e.target.value) })} className="w-16" /></label>
+        {A && !A.app && count > 0 && <Link prefetch={false} target="_blank" href={url.learn({ activity: A.key, config: JSON.stringify(config) })} aria-label="미리보기" className="inline-flex size-8 items-center justify-center rounded-md text-foreground-lighter hover:bg-surface-200 hover:text-foreground"><Eye size={15} /></Link>}
+        <Button variant="primary" loading={busy} disabled={!to.length || !count || !f.title.trim() || !(f.opens && f.due >= f.opens) || busy} onClick={() => void save()}>저장</Button>
         {err && <span role="alert" className="text-xs text-destructive-600">{err}</span>}
       </div>
     </div>

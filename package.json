@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "test": "node --test --import ./scripts/test/hooks.mjs scripts/test/*.test.mjs",
     "test:bell": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/bell/*.test.mjs"
   },
   "dependencies": {

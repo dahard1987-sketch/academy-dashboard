@@ -119,7 +119,8 @@ const clueOf = (c: VocabCard, brief: Props["brief"]) => { const b = brief(c); re
 /** 객관식: 보기 4개, 숫자 키 1에서 4 */
 export function Choice({ card, pool, dir, onAnswer, brief }: Props) {
   const clue = dir === "ko" ? clueOf(card, brief) : undefined;
-  const options = useMemo(() => choicesFor(card, pool, dir), [card, pool, dir]);
+  const label = (o: VocabCard) => (dir === "en" ? hideWord(brief(o) || answerOf(o, dir), o.word) : answerOf(o, dir));
+  const options = useMemo(() => choicesFor(card, pool, dir, label), [card, pool, dir]); // eslint-disable-line react-hooks/exhaustive-deps -- 답한 뒤 보기가 다시 섞이지 않게
   // 영어를 보고 뜻을 고를 때는 문제가 뜨자마자 읽는다. 뜻을 보고 영어를 고를 때만 답한 뒤에(먼저 읽으면 답이 들린다)
   useEffect(() => { if (dir !== "en") return; announce(card, dir); return hush; }, [card, dir]);
   const { ok, setOk, next } = useFeedback(onAnswer, () => { if (dir !== "en") void say(card); });
@@ -134,7 +135,7 @@ export function Choice({ card, pool, dir, onAnswer, brief }: Props) {
     <QCard card={card} speak={dir === "en"} done={ok !== null}>
       <Prompt text={clue ?? promptOf(card, dir)} lang={dir} full={dir === "en" ? brief(card) && answerOf(card, dir) : clue && promptOf(card, dir)} open={ok !== null} />
       <div className="grid gap-3 sm:grid-cols-2">
-        {options.map((o, i) => <OptionButton key={o.id} n={i + 1} text={dir === "en" ? hideWord(brief(o) || answerOf(o, dir), o.word) : answerOf(o, dir)} lang={dir === "en" ? "ko" : "en"} onClick={() => pick(o.id)}
+        {options.map((o, i) => <OptionButton key={o.id} n={i + 1} text={label(o)} lang={dir === "en" ? "ko" : "en"} onClick={() => pick(o.id)}
           mark={ok === null ? null : o.id === card.id ? "right" : o.id === picked ? "wrong" : "off"} />)}
       </div>
       {ok === false && <Continue onNext={next} />}

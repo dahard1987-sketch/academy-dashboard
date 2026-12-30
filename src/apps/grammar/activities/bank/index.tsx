@@ -5,10 +5,10 @@ import { Check, Undo2 } from "lucide-react";
 import { Input, panelOpen } from "@ui";
 import { Choices, Rows } from "../../choice";
 import type { Activity } from "../../types";
-import { bookItems, gradeBook, hint, same, type BookItem } from "./items";
-import { BOOK_ACTIVITIES, BOOKS } from "./list";
+import { bankItems, gradeBank, hint, same, type BankItem } from "./items";
+import { BANK, readParams, stepsOf, TOPICS } from "./list";
 
-type Ask = { item: BookItem; answered?: string; onAnswer: (a: string) => void };
+type Ask = { item: BankItem; answered?: string; onAnswer: (a: string) => void };
 const LINE = "text-balance text-center text-2xl font-semibold leading-relaxed tracking-tight text-foreground sm:text-3xl big:text-5xl big:leading-relaxed";
 const Ko = ({ children }: { children: string }) => <p className="text-center text-base text-foreground-light big:text-2xl">{children}</p>;
 /** 문장 가운데의 빈칸이나 밑줄. sizes 가운데 가장 긴 말만큼 늘 자리를 잡아 줄이 바뀌지 않는다 */
@@ -51,7 +51,7 @@ const Submit = ({ disabled, onClick }: { disabled: boolean; onClick?: () => void
 /** 직접 쓰기. fix면 틀린 말을 보여 주고 고치게, 아니면 해석과 첫 글자 힌트 */
 function Write({ item, answered, onAnswer, fix }: Ask & { fix: boolean }) {
   const [v, setV] = useState("");
-  const ok = answered !== undefined && gradeBook(item, answered), blank = fix ? item.wrong : hint(item.right[0]);
+  const ok = answered !== undefined && gradeBank(item, answered), blank = fix ? item.wrong : hint(item.right[0]);
   return (
     <div className="flex flex-col gap-10">
       <div className="flex flex-col gap-3">
@@ -77,7 +77,7 @@ function Order({ item, answered, onAnswer }: Ask) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
-  const ok = done && gradeBook(item, answered);
+  const ok = done && gradeBank(item, answered);
   const card = "min-h-10 rounded-lg border-2 px-2.5 text-base font-semibold transition-colors sm:min-h-12 sm:px-3 sm:text-lg big:min-h-14 big:px-4 big:text-2xl";
   return (
     <div className="flex flex-col gap-4 sm:gap-8">
@@ -97,21 +97,23 @@ function Order({ item, answered, onAnswer }: Ask) {
   );
 }
 
-const Answer = ({ item }: { item: BookItem }) => <>{item.before}<strong className="font-semibold text-success-600">{item.right[0]}</strong>{item.after}</>;
+const Answer = ({ item }: { item: BankItem }) => <>{item.before}<strong className="font-semibold text-success-600">{item.right[0]}</strong>{item.after}</>;
 
-/** 키에 맞는 활동. 그 책의 문장만 불러온다 */
-export async function loadBook(key: string): Promise<Activity<BookItem, string> | null> {
-  const meta = BOOK_ACTIVITIES.find((a) => a.key === key);
-  if (!meta) return null;
-  const [book, unit] = key.split("-"), steps = BOOKS.find((b) => b.key === book)!.steps;
-  const u = Number(unit);
-  const source = book === "sh"
-    ? u < 7 ? (await import("./shorts-1")).SHORTS_1[u] : (await import("./shorts-2")).SHORTS_2[u]
-    : u < 9 ? (await import("./rank-1")).RANK_1[u] : (await import("./rank-2")).RANK_2[u];
+// 고른 주제의 문장만 불러온다
+const SOURCE: Record<string, () => Promise<{ default: string }>> = {
+  form: () => import("./form"), prepob: () => import("./prepob"), agree: () => import("./agree"), voice: () => import("./voice"), modal: () => import("./modal"), verbal: () => import("./verbal"),
+  relative: () => import("./relative"), conj: () => import("./conj"), order: () => import("./order"), pronoun: () => import("./pronoun"), compare: () => import("./compare"),
+};
+
+/** 문장 은행 활동. 주제 하나가 활동 하나, 세부, 난이도, 방법은 설정(config.params) */
+export async function loadBank(key: string): Promise<Activity<BankItem, string> | null> {
+  const meta = BANK.find((a) => a.key === key), topic = TOPICS.find((t) => t.key === key);
+  if (!meta || !topic) return null;
+  const source = (await SOURCE[key]()).default;
   return {
     key, label: meta.label, contentVersion: 1, maxQuestions: meta.maxQuestions, defaults: meta.defaults, retry: true,
-    prepare: (c, seed) => bookItems(source, steps, c.questionCount, seed),
-    grade: (item, a) => gradeBook(item, a),
+    prepare: (c, seed) => { const p = readParams(topic, c.params); return bankItems(source, { points: p.points, levels: p.levels, steps: stepsOf(p.how) }, c.questionCount, seed); },
+    grade: (item, a) => gradeBank(item, a),
     Question: (p) => {
       const { type } = p.item;
       return type === "pick" ? <Pick {...p} /> : type === "ox" ? <Ox {...p} /> : type === "order" ? <Order {...p} /> : <Write {...p} fix={type === "fix"} />;

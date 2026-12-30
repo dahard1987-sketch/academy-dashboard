@@ -1,6 +1,6 @@
 # MAP — 모듈 · 파일 · 테이블 · 라우트
 
-현재 단계: **순서 6 진행 중**(온라인 과제 012, 문법 활동 15/15, 고양이 훈련법). 순서 5 완료. 문법 활동은 `src/apps/grammar`(활동 약속 `types.ts`, 공통 풀이 `Runner`, 활동 목록 `registry.ts`), 배정과 기록은 `src/features/learning`, 풀이 화면 `/learn`. 단어 학습(013)은 `src/features/vocab`(데이터, 단어장 `/vocab`, 단어시험 Day 선택과 진도)과 `src/apps/vocab`(`/learn/vocab?test=`). 계정과 비밀번호(014)는 `src/features/account`(원장 `/director/accounts`, 위쪽 막대 열쇠). 검색은 `src/features/search`, 이동 습관은 `entities/student/tabHabit.tsx`. `supabase.from()`은 모듈 `api.ts`와 `entities/class/base.ts`, `core/session.ts`에만. 평문 이름 예외 줄은 `{/* link-ok */}`. 계획 `docs/PLAN-modular.md` §5.0. 단어시험지는 `src/features/wordsheet`(출제, 인쇄 `/print/words`).
+현재 단계: **순서 6 진행 중**(온라인 과제 012, 문법 활동 22개: 주제 하나에 설정). 순서 5 완료. 문법 활동은 `src/apps/grammar`(활동 약속 `types.ts`, 공통 풀이 `Runner`, 활동 목록 `registry.ts`), 배정과 기록은 `src/features/learning`, 풀이 화면 `/learn`. 단어 학습(013)은 `src/features/vocab`(데이터, 단어장 `/vocab`, 단어시험 Day 선택과 진도)과 `src/apps/vocab`(`/learn/vocab?test=`). 계정과 비밀번호(014)는 `src/features/account`(원장 `/director/accounts`, 위쪽 막대 열쇠). 검색은 `src/features/search`, 이동 습관은 `entities/student/tabHabit.tsx`. `supabase.from()`은 모듈 `api.ts`와 `entities/class/base.ts`, `core/session.ts`에만. 평문 이름 예외 줄은 `{/* link-ok */}`. 계획 `docs/PLAN-modular.md` §5.0. 단어시험지는 `src/features/wordsheet`(출제, 인쇄 `/print/words`).
 
 ## src/core (완료)
 | 파일 | 내용 |
@@ -53,6 +53,7 @@
 | `src/features/todo` | | `useTodo`(단어, 문법, 교재 숙제를 급한 순으로), `NextUp`(끝낸 화면의 다음 활동과 홈) |
 | `src/features/listening`, `src/apps/listening` | `/learn?activity=&app=listening` | 리스닝 받아쓰기(033): 회차 대본과 문항별 음원, 풀이 화면. 배정은 `features/learning` |
 | `app/learn/page.tsx`, `app/activities.ts` | `/learn?tab=` | 직원 "학습" 메뉴: 모든 활동 열기, 누구에게 냈는지, 내기(반이나 학생, 035) |
+| `src/features/history` | 반과 학생 "온라인 학습" 탭, `/learn?tab=history`, `/vocab?tab=history`, 학생 내 기록 | 온라인 학습 이력: 날짜별 분, 회차마다 점수와 틀린 단어(읽기만) |
 | `src/features/study` | | 학습 속도와 시간(024), 남은 시간 계산 `perCard`, `StudyTime` |
 
 ## 함께 쓰는 자료

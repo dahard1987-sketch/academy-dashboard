@@ -82,7 +82,7 @@ export function useRun(run: Run, user: string, alive: Set<string>, weak: Weak, o
   const finish = () => serial(async (): Promise<{ results: Result[] } | null> => {
     const results = resultsOf(stateRef.current, run.cards);
     try {
-      await finishRun(run.id, line.version, results, { known: results.filter((r) => r.known).length, hard: results.filter((r) => r.hard).length, total: run.cards.length, ...timeOf(stateRef.current) });
+      await finishRun(run.id, line.version, results, { known: results.filter((r) => r.known).length, hard: results.filter((r) => r.hard).length, total: run.cards.length, right: results.filter((r) => r.first || (r.known && !r.hard)).length, tried: results.length, missed: run.cards.filter((id) => stateRef.current.misses[id]), ...timeOf(stateRef.current) });
       try { if (key) localStorage.removeItem(key); } catch { /* 남아도 끝난 회차라 쓰이지 않는다 */ }
       lines.delete(run.id);
       dirty.current = false;

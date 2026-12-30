@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { Check } from "lucide-react";
 import type { Step, StepMode } from "@features/vocab";
-import { modeLabel } from "./engine";
+import { modeLabel } from "@features/vocab";
 import { ModeIcon } from "./ModeIcon";
 
 const pct = (s: Step) => (s.total ? 1 - s.left / s.total : 1);

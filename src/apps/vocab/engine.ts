@@ -134,22 +134,22 @@ const synonymOf = (a: VocabCard, b: VocabCard) => relatedOf(a, "유").some((w) =
 const senses = (t: string) => new Set(parseMeaning(t).flat().flatMap((x) => x.keys));
 const overlaps = (a: Set<string>, b: Set<string>) => [...a].some((x) => b.has(x));
 
-/** 객관식 보기 4개(정답 포함). 정답이 될 수 있는 카드(같은 단어, 뜻이 하나라도 겹침, 유의어)는 빼고, 부족하면 있는 만큼 */
-export function choicesFor(c: VocabCard, pool: VocabCard[], dir: Dir, rand = Math.random) {
+/** 객관식 보기 4개(정답 포함). 정답이 될 수 있는 카드(같은 단어, 뜻이 하나라도 겹침, 유의어)는 뺀다. 오답끼리도 뜻이 겹치지 않게 고르고, 모자라면 오답끼리 겹치는 것까지 채운다. shown은 보기에 보일 글(줄인 뜻): 같은 글이 두 번 나오지 않는다 */
+export function choicesFor(c: VocabCard, pool: VocabCard[], dir: Dir, shown: (c: VocabCard) => string = (x) => answerOf(x, dir), rand = Math.random) {
+  const seen = new Set([shown(c)]);
   const mine = senses(c.meaning);
   const words = new Set([norm(c.word)]);
-  const taken: Set<string>[] = [mine];
-  const others = shuffle(pool, rand).filter((x) => {
+  const taken: Set<string>[] = [];
+  const fair = shuffle(pool, rand).filter((x) => x.id !== c.id && !words.has(norm(x.word)) && !synonymOf(c, x) && !synonymOf(x, c) && !overlaps(mine, senses(x.meaning)));
+  const others: VocabCard[] = [];
+  for (const strict of [true, false]) for (const x of fair) {
     const m = senses(x.meaning);
-    if (x.id === c.id || words.has(norm(x.word)) || synonymOf(c, x) || synonymOf(x, c) || taken.some((t) => overlaps(t, m))) return false;
-    words.add(norm(x.word));
-    taken.push(m);
-    return true;
-  }).slice(0, 3);
+    if (others.length >= 3 || words.has(norm(x.word)) || seen.has(shown(x)) || (strict && taken.some((t) => overlaps(t, m)))) continue;
+    words.add(norm(x.word)); seen.add(shown(x)); taken.push(m); others.push(x);
+  }
   return shuffle([c, ...others], rand);
 }
 
-export const modeLabel: Record<Mode | "again", string> = { flash: "낱말카드", choice: "객관식", typing: "쓰기", example: "예문", listen: "듣기", irregular: "불규칙", again: "틀린 단어" };
 
 // --- 예문 빈칸 ---
 export type Seg = [number, string];

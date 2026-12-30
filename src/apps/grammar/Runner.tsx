@@ -5,7 +5,7 @@ import { ArrowRight, Check, X } from "lucide-react";
 import { FocusButton } from "@apps/shell";
 import { panelOpen } from "@ui";
 import { useClock } from "@features/study";
-import type { AnyActivity, Result } from "./types";
+import type { AnyActivity, Config, Result } from "./types";
 
 /** 문항별 칸: 맞음, 틀림, 지금, 아직 */
 export function Steps({ marks, at }: { marks: (boolean | undefined)[]; at?: number }) {
@@ -27,6 +27,20 @@ export function Steps({ marks, at }: { marks: (boolean | undefined)[]; at?: numb
       ))}
     </div>
   );
+}
+
+/**
+ * 과제의 문항. 과제를 낸 뒤 문장이 줄거나 난이도가 옮겨져 모자라면 같은 활동의 다른 문항으로 채운다.
+ * 제출은 낼 때 정한 수와 같아야 받아들인다(DB의 submit_attempt)
+ */
+export function drawItems(A: AnyActivity, config: Config, seed: number): { id: string }[] {
+  const out = [...A.prepare(config, seed)] as { id: string }[], n = config.questionCount;
+  for (const params of [{ ...config.params, points: [], levels: [] }, A.defaults.params]) {
+    if (out.length >= n) break;
+    const had = new Set(out.map((x) => x.id));
+    out.push(...(A.prepare({ ...config, questionCount: Math.min(A.maxQuestions, n + out.length), params }, seed) as { id: string }[]).filter((x) => !had.has(x.id)).slice(0, n - out.length));
+  }
+  return out;
 }
 
 /** 실제로 푸는 순서. retry 활동은 틀린 문항을 다섯 문항 뒤에 다시 끼운다. 답만으로 정해져 새로고침해도 같다 */

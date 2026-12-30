@@ -21,7 +21,7 @@ const where = (rel) => {
   return { layer, mod: layer === "core" || layer === "ui" ? layer : mod };
 };
 
-const bad = [];
+const bad = [], deps = new Map(); // deps: 모듈 → 가져오는 모듈들
 for (const file of ["app", "src"].flatMap((d) => walk(path.join(ROOT, d)))) {
   const rel = path.relative(ROOT, file).split(path.sep).join("/"); // Windows
   const src = fs.readFileSync(file, "utf8");
@@ -44,9 +44,19 @@ for (const file of ["app", "src"].flatMap((d) => walk(path.join(ROOT, d)))) {
       target = where(path.relative(ROOT, path.resolve(path.dirname(file), spec)));
       if (target && (target.layer !== me.layer || target.mod !== me.mod)) bad.push(`${rel}: "${spec}" → 다른 모듈은 별칭으로 import`);
     }
+    if (me && target && (target.layer !== me.layer || target.mod !== me.mod)) { const k = `${me.layer}/${me.mod}`; deps.set(k, (deps.get(k) ?? new Set()).add(`${target.layer}/${target.mod}`)); }
     if (me && target && target.layer !== me.layer && !ALLOWED[me.layer].includes(target.layer))
       bad.push(`${rel}: ${me.layer} → ${target.layer} 의존 금지`);
   }
 }
+// 모듈끼리 돌고 도는 의존
+const seen = new Set();
+const visit = (m, trail) => {
+  if (trail.includes(m)) { bad.push(`순환 의존: ${[...trail.slice(trail.indexOf(m)), m].join(" → ")}`); return; }
+  if (seen.has(m)) return;
+  for (const d of deps.get(m) ?? []) visit(d, [...trail, m]);
+  seen.add(m);
+};
+for (const m of deps.keys()) visit(m, []);
 if (bad.length) { console.log(`위반 ${bad.length}건\n` + bad.join("\n")); process.exit(1); }
 console.log("check-imports: 위반 0");

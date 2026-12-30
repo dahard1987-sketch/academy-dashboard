@@ -2,4 +2,4 @@
 export { AssignPanel } from "./AssignPanel";
 export { ActivityCatalog } from "./ActivityCatalog";
 export { StudentAssignments } from "./StudentAssignments";
-export { useAssignment, useStudentAssignments, bestOf, submitAttempt, learnKeys, type ActivityOption, type Assignment, type AppName } from "./api";
+export { useAssignment, useStudentAssignments, bestOf, submitAttempt, learnKeys, type ActivityOption, type Setting, type Assignment, type AppName } from "./api";

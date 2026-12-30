@@ -24,7 +24,7 @@ export function GivenItem({ a, label, who, onRemove }: { a: Given; label?: strin
         <span className="min-w-0 flex-1 truncate text-foreground">{(!who || a.title !== label) && a.title}{!who && label && a.title !== label && <span className="ml-2 text-xs text-foreground-lighter">{label}</span>}</span>
         <span className="tabular shrink-0 text-xs text-foreground-light">{mdLabel(a.opens_on)} – {mdLabel(a.due_on)}</span>
         {a.student_id ? <Best a={a} /> : <Badge tone={p.passed === p.total && p.total ? "success" : shut ? "warning" : "default"}>{p.passed}/{p.total}</Badge>}
-        {!who && <Link prefetch={false} href={to.learn({ activity: a.activity, ...(a.app === "listening" && { app: a.app, v: a.content_version, pass: passOf(a) }) })} aria-label="미리보기" className="text-foreground-lighter hover:text-foreground"><Eye size={15} /></Link>}
+        {!who && <Link prefetch={false} href={to.learn({ activity: a.activity, ...(a.app === "grammar" && { config: JSON.stringify(a.config) }), ...(a.app === "listening" && { app: a.app, v: a.content_version, pass: passOf(a) }) })} aria-label="미리보기" className="text-foreground-lighter hover:text-foreground"><Eye size={15} /></Link>}
         <button type="button" aria-label="삭제" onClick={() => onRemove(a)} className="text-foreground-lighter hover:text-destructive-600"><Trash2 size={15} /></button>
       </div>
       {open && <Scores a={a} />}

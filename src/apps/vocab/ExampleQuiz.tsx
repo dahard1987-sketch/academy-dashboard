@@ -47,7 +47,7 @@ export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: () 
   const filled = vals.every((v) => v.trim());
   const submit = () => {
     if (ok !== null || !filled) return;
-    const r = checkForm(text, blankOf(ex));
+    const r = checkForm(vals, blanks);
     if (r === "form" && !form) { setForm(true); setTried(text); refs.current[0]?.select(); return; }
     setOk(r === "ok");
   };
@@ -68,7 +68,7 @@ export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: () 
                     onChange={(e) => { if (again) copy.set(k, e.target.value); if (ok !== null) return; const v = [...vals]; v[k] = e.target.value; setVals(v); }}
                     onKeyDown={(e) => { if (e.key === "Enter" && k < blanks.length - 1) { e.preventDefault(); refs.current[k + 1]?.focus(); } }}
                     autoCapitalize="off" autoComplete="off" autoCorrect="off" spellCheck={false}
-                    style={{ width: `${Math.max(word.length, 4) + 2}ch` }}
+                    style={{ width: `${blankWidth(word)}ch` }}
                     className={clsx("mx-0.5 inline-block border-0 border-b-2 bg-transparent px-1 font-bold leading-normal outline-none focus-visible:shadow-none",
                       !again && "text-center", again ? clsx("text-transparent", copy.done || copy.fits[k] ? "border-success caret-transparent" : "border-brand caret-brand") : ok !== null ? "border-success !bg-success/10 text-success caret-transparent" : form ? "border-warning text-brand" : "border-foreground-light text-brand focus:border-brand")} />
                 {again && <Ghost answer={word} typed={copy.typed[k]} done={copy.fits[k]} className="mx-0.5 px-1 font-bold leading-normal" />}
@@ -95,6 +95,9 @@ export function ExampleQuiz({ card, onAnswer }: { card: VocabCard; onAnswer: () 
     </form>
   );
 }
+
+/** 빈칸 폭(ch). 글자 수가 드러나지 않게 몇 단계로만 넓힌다 */
+const blankWidth = (word: string) => [12, 20, 30].find((w) => word.length + 2 <= w) ?? word.length + 2;
 
 /** 형태 오류 때 쓴 답: 정답과 앞에서부터 같은 글자는 초록, 그 뒤는 빨강(정답은 보이지 않는다) */
 function Matched({ tried, answer }: { tried: string; answer: string }) {

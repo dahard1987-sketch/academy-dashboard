@@ -1,9 +1,9 @@
 // 모든 화면 URL을 만드는 유일한 곳. 화면 코드에 경로 문자열을 직접 쓰지 않는다.
 // 정적 export라 동적 경로 대신 짧은 쿼리 경로를 쓴다 (PLAN §3.1). basePath는 next/link가 붙인다.
 
-export type StudentTab = "overview" | "classes" | "attendance" | "homework" | "words" | "credits" | "reading" | "notes" | "apps";
+export type StudentTab = "overview" | "classes" | "attendance" | "homework" | "study" | "words" | "credits" | "reading" | "notes";
 // 현재 반 화면(/teacher/class)의 탭 값. P2에서 /c로 옮길 때 함께 정리
-export type ClassTab = "students" | "attendance" | "lessons" | "extra" | "personal" | "homework" | "words" | "scores" | "credits" | "notes";
+export type ClassTab = "students" | "attendance" | "lessons" | "extra" | "personal" | "homework" | "study" | "words" | "scores" | "credits" | "notes";
 
 const q = (path: string, params: Record<string, string | number | undefined>) => {
   const s = Object.entries(params)
@@ -33,13 +33,13 @@ export const to = {
   parentHome: () => "/parent",
   books: (o: { term?: string; class?: string; student?: string; teacher?: string; title?: string } = {}) => q("/books", o),
   /** 아무것도 없으면 직원 활동 목록 */
-  learn: (o: { tab?: "grammar" | "vocab"; assignment?: number; activity?: string; app?: "listening"; v?: number; pass?: number } = {}) => q("/learn", o),
+  learn: (o: { tab?: "grammar" | "vocab" | "history"; class?: string; assignment?: number; activity?: string; app?: "listening"; v?: number; pass?: number; /** 직원 미리보기의 설정(JSON) */ config?: string } = {}) => q("/learn", o),
   /** go: 열자마자 다음 단계 시작 */
   vocab: (test: number, o: { go?: boolean } = {}) => q("/learn/vocab", { test, go: o.go ? 1 : undefined }),
   /** 직원: 시험 없이 Day 하나를 학생 화면으로(기록 없음) */
   vocabDay: (day: number) => q("/learn/vocab", { day }),
   /** 직원 단어장. day는 Day 번호 */
-  wordbook: (o: { tab?: "cards"; book?: number; day?: number } = {}) => q("/vocab", o),
+  wordbook: (o: { tab?: "cards" | "history"; class?: string; book?: number; day?: number } = {}) => q("/vocab", o),
   bell: () => "/bell",
   /** 밖의 사이트: Bookr에서 매일 새벽 긁어온 책 권수 */
   bookr: () => "https://dahard1987-sketch.github.io/bookr-dashboard/",

@@ -7,26 +7,23 @@ import { to } from "@core";
 import { Admonition, Card, CardHeader, Chip, LoadError, Skeleton } from "@ui";
 import { AssignForm } from "./AssignForm";
 import { GivenItem, Who } from "./GivenItem";
-import { useFilter } from "./useFilter";
 import { idOf, isLive, progressOf, useGiven, useRemoveGiven, type ActivityOption, type Given } from "./api";
 
 /** 직원 활동 목록. 이름을 누르면 학생 화면으로 열고(기록 없음), 옆에 지금 받은 반과 학생, +로 과제를 낸다 */
 export function ActivityCatalog({ activities }: { activities: ActivityOption[] }) {
   const q = useGiven("recent");
   const [only, setOnly] = useState(false);
-  const f = useFilter(activities);
   const { remove, err } = useRemoveGiven();
   if (q.isError && !q.data) return <LoadError onRetry={() => void q.refetch()} />;
   if (!q.data) return <Skeleton rows={6} />;
   const of = (a: ActivityOption) => q.data.filter((g) => idOf({ app: g.app, key: g.activity }) === idOf(a));
-  const shown = only ? activities.filter((a) => of(a).some(isLive)) : f.shown;
+  const shown = only ? activities.filter((a) => of(a).some(isLive)) : activities;
   return (
     <div className="flex flex-col gap-4">
       <div className="flex gap-1.5">
         <Chip selected={!only} onClick={() => setOnly(false)}>전체</Chip>
         <Chip selected={only} onClick={() => setOnly(true)}>과제 중</Chip>
       </div>
-      {!only && f.bar()}
       {err && <Admonition type="destructive" title={err} />}
       {[...new Set(shown.map((a) => a.group ?? ""))].map((g) => (
         <Card key={g}>

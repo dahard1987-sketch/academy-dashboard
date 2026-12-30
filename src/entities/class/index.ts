@@ -1,5 +1,6 @@
 // 반(class) 엔터티 공개 API
 export { ClassPeek } from "./ClassPeek";
+export { ClassHistory } from "./ClassHistory";
 export { ClassLink } from "./Link";
 export { useClassPeek, type ClassPeekData } from "./api";
 export { TermPicker } from "./TermPicker";

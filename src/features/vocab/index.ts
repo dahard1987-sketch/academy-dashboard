@@ -4,7 +4,7 @@ export {
   type VocabCard, type VocabDay, type VocabSet, type CardState, type Run, type Mode, type Dir, type Result,
 } from "./api";
 export { loadPrefs, savePrefs } from "./prefs";
-export { PATH, TAKE, dayNames, exampleCount, stepsOf, nextStep, type PathMode, type Phase, type Step, type StepMode } from "./path";
+export { PATH, TAKE, dayNames, exampleCount, modeLabel, stepsOf, nextStep, type PathMode, type Phase, type Step, type StepMode } from "./path";
 export { briefOf, displayMeaning, fullUnique, meaningItems, parseMeaning, rangeIndex, typeable } from "./senses";
 export { ProgressReset } from "./ResetProgress";
 export { StudentVocab } from "./StudentVocab";

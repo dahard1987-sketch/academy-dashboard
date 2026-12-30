@@ -86,6 +86,8 @@ export function choice<I extends ChoiceItem>(spec: {
   key: string; label: string; contentVersion: number; pool: I[]; defaults?: Partial<Config>;
   /** 최대 문항 수가 풀 크기와 다를 때 */
   max?: number;
+  /** 설정으로 문항을 고른다. 없으면 전부 */
+  only?: (params: Config["params"], item: I) => boolean;
   options: Option[] | ((item: I) => Option[]);
   prompt: (item: I) => ReactNode;
   explain: (item: I) => [string, ReactNode][];
@@ -96,8 +98,8 @@ export function choice<I extends ChoiceItem>(spec: {
   const label = (item: I) => opts(item).find((o) => o.value === item.answer)?.label ?? item.answer;
   return {
     key: spec.key, label: spec.label, contentVersion: spec.contentVersion, maxQuestions: max,
-    defaults: { version: 1, questionCount: Math.min(10, max), passCorrect: Math.min(8, max), ...spec.defaults },
-    prepare: spec.prepare ?? ((c, seed) => balanced(spec.pool, c.questionCount, seed)),
+    defaults: { version: 1, questionCount: Math.min(10, max), passCorrect: 0, ...spec.defaults }, retry: true,
+    prepare: spec.prepare ?? ((c, seed) => balanced(spec.only ? spec.pool.filter((x) => spec.only!(c.params, x)) : spec.pool, c.questionCount, seed)),
     grade: (item, a) => item.answer === a,
     Question: ({ item, answered, onAnswer }) => (
       <div className="flex flex-col gap-10">

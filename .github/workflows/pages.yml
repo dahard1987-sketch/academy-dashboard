@@ -25,6 +25,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: node scripts/check-imports.mjs
+      - run: node scripts/check-design.mjs
+      - run: npm test
       - run: npm run build
         env:
           PAGES_BASE_PATH: /${{ github.event.repository.name }}

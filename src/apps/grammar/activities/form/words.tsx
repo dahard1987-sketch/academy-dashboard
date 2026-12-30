@@ -22,9 +22,11 @@ export function parse(tagged: string): Word[] {
   return words;
 }
 
-const cache = new Map<number, Word[]>();
-export const wordsOf = (s: number) => { let w = cache.get(s); if (!w) { w = parse(SENTENCES[s][0]); cache.set(s, w); } return w; };
-export const translationOf = (s: number) => SENTENCES[s][1];
+/** 문항이 들고 다니는 문장(성분 표시)과 해석. 문장 표가 고쳐져도 풀던 문항은 처음 그대로다 */
+export type Src = [tagged: string, ko: string];
+export const srcOf = (s: number): Src => [SENTENCES[s][0], SENTENCES[s][1]];
+const cache = new Map<string, Word[]>();
+export const wordsOf = ([t]: Src) => { let w = cache.get(t); if (!w) { w = parse(t); cache.set(t, w); } return w; };
 
 /** 단어 from..to(제외)에 [ ]를 친 문장 */
 export function markOf(words: Word[], from = -1, to = -1) {

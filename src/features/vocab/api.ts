@@ -37,8 +37,8 @@ export const useMySets = (student: string) => useQuery({
   queryFn: async () => {
     const classes = must<{ class_id: string }[]>(await supabase.from("enrollments").select("class_id").eq("student_id", student)).map((e) => e.class_id);
     if (!classes.length) return [];
-    const tests = must<(Pick<Tables<"word_tests">, "id" | "class_id" | "date" | "range" | "verbs"> & { word_test_days: { vocab_days: VocabDay | null }[] })[]>(
-      await supabase.from("word_tests").select(`id,class_id,date,range,verbs,word_test_days!inner(vocab_days(${DAY}))`).in("class_id", classes).order("date"));
+    const tests = await fetchAll<Pick<Tables<"word_tests">, "id" | "class_id" | "date" | "range" | "verbs"> & { word_test_days: { vocab_days: VocabDay | null }[] }>((a, b) =>
+      supabase.from("word_tests").select(`id,class_id,date,range,verbs,word_test_days!inner(vocab_days(${DAY}))`).in("class_id", classes).order("date").order("id").range(a, b));
     const sets: VocabSet[] = tests.map(({ word_test_days, ...t }) => ({ ...t, days: daysOf(word_test_days) }));
     const dayIds = [...new Set(sets.flatMap((s) => s.days.map((d) => d.id)))];
     if (!dayIds.length) return [];
@@ -47,7 +47,7 @@ export const useMySets = (student: string) => useQuery({
     const seen = new Set(state.map((x) => x.card_id)), known = new Set(state.filter((x) => x.status === "known").map((x) => x.card_id));
     const weak = new Set(state.filter((x) => x.debt > 0).map((x) => x.card_id)), words = new Set(cards.map((c) => c.id)), other = [...weak].filter((id) => !words.has(id));
     const weakVerbs = await fetchDays(sets.some((s) => s.verbs) ? other : []);
-    const phases = must<Phase[]>(await supabase.from("study_phases").select(PHASE).eq("student_id", student).in("test_id", sets.map((s) => s.id)));
+    const phases = await fetchAll<Phase>((a, b) => supabase.from("study_phases").select(PHASE).eq("student_id", student).in("test_id", sets.map((s) => s.id)).order("test_id").order("mode").order("dir").range(a, b));
     return sets.map((s) => {
       const ids = new Set(s.days.map((d) => d.id));
       const mine = cards.filter((c) => ids.has(c.day_id));

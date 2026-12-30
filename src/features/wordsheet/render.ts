@@ -4,6 +4,8 @@ import { sheetSize, splitNotes, withoutNotes, type Seg, type Sheet } from "./eng
 
 const WEEK = "일월화수목금토";
 const STRETCH = 2.2;
+/** 빈칸 폭(px)은 몇 단계로만: 글자 수가 드러나지 않게 */
+const BLANK = [130, 200, 280];
 const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 export const dateLabel = (iso: string) => { const d = new Date(iso + "T00:00:00"); return `${d.getMonth() + 1}/${d.getDate()}(${WEEK[d.getDay()]})`; };
 const dd = (n: number) => String(Math.trunc(Number(n)) || 0).padStart(2, "0");
@@ -25,19 +27,21 @@ const koHtml = (ko: Seg[]) => ko.map(([b, t]) => (b ? `<b>${esc(t)}</b>` : esc(t
 
 export function sheetHtml(s: Sheet, isKey: boolean, logo: string) {
   const total = sheetSize(s), irr = s.irregular ?? [];
+  // 교재 번호는 정답지에만: 문제지에 있으면 책에서 답을 찾는 길이 된다
+  const src = (n: string) => (isKey ? `<span class="src">${esc(n)}</span>` : "");
   const uniq = (arr: string[]) => [...new Set(arr)];
   const words = s.words.map((q0, i) => {
     const q = q0.k === "m" ? { ...q0, a: uniq(q0.a) } : { ...q0, shown: uniq(q0.shown.map((t) => hideWord(t, q0.w))) };
     const prompt = q.k === "m" ? `<div class="prompt en">${esc(q.w)}</div>`
       : `<div class="prompt ko" data-items="${esc(JSON.stringify(q.shown))}">${esc(q.shown.join(", "))}</div>`;
     const ansItems = q.k === "m" ? q.a : [q.w];
-    return `<div class="word"><span class="num">${i + 1}</span>${prompt}<div class="write">${isKey ? `<span class="key-ans" data-items="${esc(JSON.stringify(ansItems))}">${esc(ansItems.join(", "))}</span>` : ""}</div><span class="src">${esc(q.n || "")}</span></div>`;
+    return `<div class="word"><span class="num">${i + 1}</span>${prompt}<div class="write">${isKey ? `<span class="key-ans" data-items="${esc(JSON.stringify(ansItems))}">${esc(ansItems.join(", "))}</span>` : ""}</div>${src(q.n || "")}</div>`;
   }).join("");
   const exs = s.examples.map(quizSentence).map((q, i) => `<div class="ex"><span class="num">${s.words.length + irr.length + i + 1}</span><div>
-      <div class="ex-en">${sentenceHtml(q.en)}</div><div class="ex-ko"><span>${koHtml(q.ko)}</span><span class="src">${esc(q.n || "")}</span></div></div></div>`).join("");
+      <div class="ex-en">${sentenceHtml(q.en)}</div><div class="ex-ko"><span>${koHtml(q.ko)}</span>${src(q.n || "")}</div></div></div>`).join("");
   const cell = (forms: string[]) => `<div class="write">${isKey ? `<span class="key-ans" data-items="${esc(JSON.stringify([forms.join(" / ")]))}">${esc(forms.join(" / "))}</span>` : forms.length > 1 ? `<span class="or">/</span>` : ""}</div>`;
   const irrSection = irr.length ? `<section><h3 class="sec-title">B. 불규칙동사</h3>
-      <div class="verbs" style="grid-template-rows:repeat(${Math.ceil(irr.length / 2)},auto)">${irr.map((v, i) => `<div class="verb"><span class="num">${s.words.length + i + 1}</span><div class="prompt en">${esc(v.w).replace(/\((.*)\)/, "<small>$1</small>")}</div>${cell(v.p)}${cell(v.pp)}<span class="src">${esc(v.n)}</span></div>`).join("")}</div></section>` : "";
+      <div class="verbs" style="grid-template-rows:repeat(${Math.ceil(irr.length / 2)},auto)">${irr.map((v, i) => `<div class="verb"><span class="num">${s.words.length + i + 1}</span><div class="prompt en">${esc(v.w).replace(/\((.*)\)/, "<small>$1</small>")}</div>${cell(v.p)}${cell(v.pp)}${src(v.n)}</div>`).join("")}</div></section>` : "";
   const exSection = s.examples.length
     ? `<section><h3 class="sec-title">${irr.length ? "C" : "B"}. 예문</h3><div class="examples">${exs}</div></section>` : "";
   return `<article class="sheet${isKey ? " key" : ""}">
@@ -136,7 +140,7 @@ function sizeBlanks(root: HTMLElement) {
     a.style.transform = "none";
     const w = a.getBoundingClientRect().width;
     a.style.transform = `scaleX(${STRETCH})`;
-    const width = `${Math.max(w * STRETCH, 28)}px`;
+    const width = `${BLANK.find((x) => w * STRETCH <= x) ?? w * STRETCH}px`;
     b.style.width = width;
     if (k[i]) k[i].style.width = width;
   });

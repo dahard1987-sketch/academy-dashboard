@@ -8,6 +8,7 @@ export const PATH = [
 export type PathMode = (typeof PATH)[number]["mode"];
 /** again: 단계를 다 한 뒤 아직 약한 단어. 하나도 없어야 세트가 끝난다 */
 export type StepMode = PathMode | "again";
+export const modeLabel: Record<Mode | "again", string> = { flash: "낱말카드", choice: "객관식", typing: "쓰기", example: "예문", listen: "듣기", irregular: "불규칙", again: "틀린 단어" };
 export type Phase = Pick<Tables<"study_phases">, "test_id" | "mode" | "dir" | "targets" | "solved" | "days">;
 /** 단계 하나. 아직 안 연 단계의 수는 예상 */
 export type Step = { mode: StepMode; dir: Dir; total: number; left: number; opened: boolean };

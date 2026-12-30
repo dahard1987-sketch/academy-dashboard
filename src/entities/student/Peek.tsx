@@ -7,7 +7,7 @@ import { useStudent } from "./api";
 import { StudentSummary } from "./Summary";
 
 export const STUDENT_TABS: { value: StudentTab; label: string }[] = [
-  { value: "overview", label: "개요" }, { value: "classes", label: "수강 반" }, { value: "attendance", label: "출결" }, { value: "homework", label: "숙제" },
+  { value: "overview", label: "개요" }, { value: "classes", label: "수강 반" }, { value: "attendance", label: "출결" }, { value: "homework", label: "숙제" }, { value: "study", label: "온라인 학습" },
   { value: "words", label: "단어시험" }, { value: "credits", label: "크레딧" }, { value: "reading", label: "독서" }, { value: "notes", label: "상담" },
 ];
 

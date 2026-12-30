@@ -12,8 +12,14 @@ export type Given = Assignment & { learning_recipients: { student_id: string; re
 export type MyAssignment = { revoked_at: string | null; learning_assignments: Assignment | null; learning_attempts: Attempt[] };
 export type NewAssignment = Partial<Pick<Assignment, "class_id" | "student_id">> & Pick<Assignment, "title" | "app" | "activity" | "content_version" | "opens_on" | "due_on"> & { config: Record<string, unknown> };
 
-/** 낼 수 있는 활동. app이 없으면 문법. fixed면 문항 수를 바꾸지 못한다(회차 전체를 푼다). short는 묶음 안에서 쓰는 이름, tags는 고르는 화면의 분류 */
-export type ActivityOption = { app?: "listening"; fixed?: boolean; key: string; label: string; short?: string; group?: string; tags?: { book: string; type?: string; level?: string }; contentVersion: number; maxQuestions: number; defaults: { version: 1; questionCount: number; passCorrect: number; params?: Record<string, unknown> } };
+type Params = Record<string, unknown> | undefined;
+/** 과제마다 고르는 설정 한 줄. 고른 값은 config.params[key]. one이면 하나(문자열), 아니면 여럿(배열, 비면 전체) */
+export type Setting = { key: string; name: string; one?: boolean; options: { value: string; label: string }[] };
+/**
+ * 낼 수 있는 활동. app이 없으면 문법. fixed면 문항 수를 바꾸지 못한다(회차 전체를 푼다). short는 묶음 안에서 쓰는 이름.
+ * size는 그 설정으로 낼 수 있는 문항 수, presets는 교재 단원을 고르면 채워지는 설정
+ */
+export type ActivityOption = { settings?: Setting[]; size?: (params: Params) => number; presets?: { book: string; name: string; params: Record<string, unknown> }[]; app?: "listening"; fixed?: boolean; key: string; label: string; short?: string; group?: string; contentVersion: number; maxQuestions: number; defaults: { version: 1; questionCount: number; passCorrect: number; params?: Record<string, unknown> } };
 /** 앱이 달라도 활동 이름이 같을 수 있다 */
 export const idOf = (a: { app?: string; key: string }) => `${a.app ?? "grammar"}:${a.key}`;
 /** 아직 마감 전 */
@@ -41,8 +47,8 @@ export const useGiven = (of: Scope) => useQuery({
 
 export const useStudentAssignments = (studentId: string) => useQuery({
   queryKey: learnKeys.student(studentId),
-  queryFn: async () => (must<MyAssignment[]>(await supabase.from("learning_recipients")
-    .select(`revoked_at, learning_assignments(*), ${ATT}`).eq("student_id", studentId)) ?? [])
+  queryFn: async () => (await fetchAll<MyAssignment>((a, b) => supabase.from("learning_recipients")
+    .select(`revoked_at, learning_assignments(*), ${ATT}`).eq("student_id", studentId).order("assignment_id").range(a, b)))
     .filter((r) => r.learning_assignments)
     .sort((a, b) => b.learning_assignments!.due_on.localeCompare(a.learning_assignments!.due_on)),
 });

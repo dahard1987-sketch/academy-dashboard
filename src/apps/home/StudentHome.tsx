@@ -7,6 +7,7 @@ import { useClassSlots, type Slot } from "@features/timetable";
 import { firstLoad, ClassRow, Student, addDays, to, today, weekdayOf, useNowMin, type Profile } from "@core";
 import { useBase } from "@entities/class";
 import { AttendanceList, CreditList, useCredits, useMyStudents, useReading, useStudentClasses } from "@entities/student";
+import { StudentHistory } from "@features/history";
 import { StudentHomework } from "@features/homework";
 import { ListeningShelf } from "@features/listening";
 import { useOnehourRate } from "@features/onehour";
@@ -86,8 +87,15 @@ function Detail({ s, solve }: { s: Student; solve: boolean }) {
         </Card>
       </PageSection>
 
+      {solve && (
+        <PageSection title="온라인 학습">
+          <Card><StudyTime id={s.id} /></Card>
+          <StudentHistory id={s.id} />
+        </PageSection>
+      )}
+
       <PageSection title="숙제">
-        <Card>{solve && <StudyTime id={s.id} />}<StudentHomework id={s.id} solve={solve} /></Card>
+        <Card><StudentHomework id={s.id} solve={solve} /></Card>
       </PageSection>
 
       <ListeningShelf student={s.id} frame={(x) => <PageSection title="리스닝"><Card>{x}</Card></PageSection>} />

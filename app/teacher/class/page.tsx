@@ -5,9 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import clsx from "clsx";
 import { Search, Table2 } from "lucide-react";
 import { AppShell, ProductMenuGroup, ProductMenuItem, STAFF } from "@apps/shell";
-import { Skeleton, EmptyState, Input, Select, Tabs, buttonClass, LoadError } from "@ui";
+import { PageContainer, Skeleton, EmptyState, Input, Select, Tabs, buttonClass, LoadError } from "@ui";
 import { firstLoad, to, ClassRow, Student, planMonth, today, useProfile, type Profile } from "@core";
 import { useBaseFor, ClassTermNav, useClassStudents, groupClasses } from "@entities/class";
+import { HistoryBoard } from "@features/history";
 import { RoomLink } from "@entities/room";
 import { TeacherLink } from "@entities/teacher";
 import { StudentsTab } from "./StudentsTab";
@@ -28,6 +29,7 @@ const TABS = [
   { value: "extra", label: "반 숙제" },
   { value: "personal", label: "개별 숙제" },
   { value: "homework", label: "원아워 · 독서" },
+  { value: "study", label: "온라인 학습" },
   { value: "words", label: "단어시험" },
   { value: "scores", label: "성적" },
   { value: "credits", label: "크레딧" },
@@ -145,6 +147,7 @@ function ClassTab({ tab, cls, students, me }: { tab: Tab; cls: ClassRow; student
     case "extra": return <ExtraHomeworkTab {...props} />;
     case "personal": return <StudentHomeworkTab {...props} />;
     case "homework": return <HomeworkTab {...props} />;
+    case "study": return <PageContainer className="py-6"><HistoryBoard students={students} /></PageContainer>;
     case "words": return <WordsTab {...props} />;
     case "scores": return <ScoresTab {...props} />;
     case "credits": return <CreditsTab {...props} />;
