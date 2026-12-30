@@ -22,6 +22,7 @@ export function PathBar({ steps, className, onColor, streak = 0 }: { steps: Step
 export function Fill({ at, tone, streak }: { at: number; tone: string; streak: number }) {
   return (
     <span className={clsx("relative block h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none", streak >= 5 ? "vocab-molten" : tone)} style={{ width: `${Math.max(at * 100, streak >= 3 ? 8 : 0)}%` }}>
+      {streak >= 5 && streak % 5 === 0 && <span key={streak} aria-hidden className="absolute inset-0 overflow-hidden rounded-full"><span className="vocab-sweep absolute inset-y-0 left-0 w-1/2" /></span>}
       <Fire n={streak} />
     </span>
   );

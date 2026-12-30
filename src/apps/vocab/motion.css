@@ -10,7 +10,13 @@
 @keyframes vocab-intro { from { transform: translateY(24px) scale(0.85); opacity: 0; } 60% { transform: translateY(0) scale(1.05); opacity: 1; } }
 @keyframes vocab-up { from { transform: translateY(100%); } }
 @keyframes vocab-roll { from { transform: translateY(70%); opacity: 0; } }
-@keyframes vocab-big { 25% { transform: scale(1.9); } 60% { transform: scale(1.7); } }
+@keyframes vocab-big { 0% { transform: translateY(60%) scale(0.8); } 30% { transform: translateY(0) scale(1.5); } 60% { transform: scale(1.35); } }
+@keyframes vocab-spark {
+  from { transform: translate(-50%, -50%) scale(var(--s)); opacity: 1; animation-timing-function: cubic-bezier(0.1, 0.7, 0.4, 1); }
+  45% { transform: translate(calc(-50% + var(--x) * 0.7), calc(-50% + var(--up))) scale(var(--s)); opacity: 1; animation-timing-function: ease-in; }
+  to { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--down))) scale(0.2); opacity: 0; }
+}
+@keyframes vocab-sweep { from { transform: translateX(-100%); } to { transform: translateX(200%); } }
 @keyframes vocab-drop { from { transform: translateY(-2.6rem) scale(1.25); color: rgb(var(--destructive)); } }
 @keyframes vocab-show { from { transform: translateY(6px); opacity: 0; } }
 @keyframes vocab-miss { from { color: rgb(var(--destructive)); } 60% { color: rgb(var(--destructive)); } }
@@ -31,6 +37,8 @@
 .vocab-up { animation: vocab-up 180ms ease-out backwards; }
 .vocab-roll { animation: vocab-roll 140ms ease-out backwards; }
 .vocab-molten { background: linear-gradient(90deg, rgb(var(--fire-core)), rgb(var(--fire))); }
+.vocab-spark { background: linear-gradient(rgb(var(--fire-core)), rgb(var(--fire))); animation: vocab-spark 750ms var(--wait) both; }
+.vocab-sweep { background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.85), transparent); animation: vocab-sweep 700ms 100ms ease-in-out both; }
 .vocab-big { animation: vocab-big 900ms ease-out; }
 .vocab-drop { transform-origin: 0 50%; animation: vocab-drop 180ms ease-out backwards; }
 .vocab-show { animation: vocab-show 160ms 120ms ease-out backwards; }
@@ -45,5 +53,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .vocab-rise, .vocab-enter, .vocab-intro, .vocab-up, .vocab-roll, .vocab-big, .vocab-drop, .vocab-show, .vocab-bump, .vocab-ring { animation: none; }
-  .vocab-toss, .vocab-wave, .vocab-confetti { display: none; }
+  .vocab-toss, .vocab-wave, .vocab-confetti, .vocab-spark, .vocab-sweep { display: none; }
 }
