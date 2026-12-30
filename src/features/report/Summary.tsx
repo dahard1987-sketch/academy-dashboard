@@ -14,7 +14,7 @@ function Score({ label, score, max, note }: { label: string; score?: number; max
   );
 }
 
-function Subject({ paper, s, all }: { paper: PaperOut; s: Pupil; all: Pupil[] }) {
+function Subject({ paper, s, all, own }: { paper: PaperOut; s: Pupil; all: Pupil[]; own?: boolean }) {
   const exam = examOf(s, paper);
   if (!exam) return null;
   const wrong = wrongOf(paper, exam), same = samePoints(paper.item_list);
@@ -25,7 +25,7 @@ function Subject({ paper, s, all }: { paper: PaperOut; s: Pupil; all: Pupil[] })
         <div key={t.name} className="tp">
           <span className="nm"><span className={t.weak ? "ink" : undefined}>{t.name /* link-ok */}</span></span>
           <span className="ct">{t.right}/{t.total}</span>
-          <span className="br"><i style={{ width: pct(t.rate) }} /><u style={{ left: pct(t.classRate) }} /></span>
+          <span className="br"><i style={{ width: pct(t.rate) }} />{!own && <u style={{ left: pct(t.classRate) }} />}</span>
           <span className="pc">{pct(t.rate)}</span>
         </div>
       ))}
@@ -35,7 +35,7 @@ function Subject({ paper, s, all }: { paper: PaperOut; s: Pupil; all: Pupil[] })
 }
 
 function Words({ r, s }: { r: Report; s: Pupil }) {
-  const tests = r.word_tests.filter((t) => t.avg !== null || s.word.some((w) => w.test_id === t.id));
+  const tests = r.word_tests.filter((t) => r.own || t.avg !== null || s.word.some((w) => w.test_id === t.id));
   if (!tests.length) return null;
   const sent = tests.some((t) => t.sentence_max !== null), pass = tests.some((t) => t.pass !== null);
   const away = (d: string) => s.attendance.days.some((x) => x.date === d && x.status === "absent");
@@ -43,14 +43,14 @@ function Words({ r, s }: { r: Report; s: Pupil }) {
     <section>
       <h3>단어시험</h3>
       <table className="wt">
-        <thead><tr><th>날짜</th><th>범위</th><th className="n">{sent ? "단어" : "점수"}</th><th className="n">반평균</th>{sent && <><th className="n">문장</th><th className="n">반평균</th></>}{pass && <th className="n">통과 기준</th>}<th className="rs">결과</th></tr></thead>
+        <thead><tr><th>날짜</th><th>범위</th><th className="n">{sent ? "단어" : "점수"}</th>{!r.own && <th className="n">반평균</th>}{sent && <><th className="n">문장</th>{!r.own && <th className="n">반평균</th>}</>}{pass && <th className="n">통과 기준</th>}<th className="rs">결과</th></tr></thead>
         <tbody>{tests.map((t) => {
           const w = s.word.find((x) => x.test_id === t.id), o = wordOutcome(t, w, away(t.date)), took = w?.status === "taken";
           return (
             <tr key={t.id}>
               <td>{mdLabel(t.date)}</td><td>{t.range}</td>
-              <td className="n">{took && w.score !== null && <><b>{w.score}</b><i>/{t.max}</i></>}</td><td className="n sub">{t.avg}</td>
-              {sent && <><td className="n">{took && w.sentence_score !== null && <><b>{w.sentence_score}</b><i>/{t.sentence_max}</i></>}</td><td className="n sub">{t.sentence_avg}</td></>}
+              <td className="n">{took && w.score !== null && <><b>{w.score}</b><i>/{t.max}</i></>}</td>{!r.own && <td className="n sub">{t.avg}</td>}
+              {sent && <><td className="n">{took && w.sentence_score !== null && <><b>{w.sentence_score}</b><i>/{t.sentence_max}</i></>}</td>{!r.own && <td className="n sub">{t.sentence_avg}</td>}</>}
               {pass && <td className="n sub">{t.sentence_pass === null ? t.pass : `${t.pass}, ${t.sentence_pass}`}</td>}
               <td className="rs"><span className={o.open ? "ink" : undefined}>{o.text}</span></td>
             </tr>
@@ -93,7 +93,7 @@ export function Summary({ r, s, top }: { r: Report; s: Pupil; top: React.ReactNo
         {word && <Score label="단어시험 평균" score={word.score} max={word.max} note={versus(word.score, word.avg)} />}
         {sentence && <Score label="문장시험 평균" score={sentence.score} max={sentence.max} note={versus(sentence.score, sentence.avg)} />}
       </div>
-      {s.exams.length > 0 && <><Gap /><div className="sbs"><span className="key"><u />반평균</span>{r.papers.map((p) => <Subject key={p.id} paper={p} s={s} all={r.students} />)}</div></>}
+      {s.exams.length > 0 && <><Gap /><div className="sbs">{!r.own && <span className="key"><u />반평균</span>}{r.papers.map((p) => <Subject key={p.id} paper={p} s={s} all={r.students} own={r.own} />)}</div></>}
       <Gap />
       <Words r={r} s={s} />
       <Gap />

@@ -1126,6 +1126,33 @@ export type Database = {
         }
         Relationships: []
       }
+      report_cards: {
+        Row: {
+          student_id: string
+          class_id: string
+          month: string
+          body: Json
+          published_at: string
+          published_by: string | null
+        }
+        Insert: {
+          student_id: string
+          class_id: string
+          month: string
+          body: Json
+          published_at?: string
+          published_by?: string | null
+        }
+        Update: {
+          student_id?: string
+          class_id?: string
+          month?: string
+          body?: Json
+          published_at?: string
+          published_by?: string | null
+        }
+        Relationships: []
+      }
       rooms: {
         Row: {
           id: string

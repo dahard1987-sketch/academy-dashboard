@@ -32,8 +32,8 @@ const cls = (tab) => `/teacher/class/?id=${CLS}&tab=${tab}`;
 const ROUTES = {
   director: ["/director/", "/director/classes/", "/director/rooms/", "/bell/", "/calendar/", ...TABS.map(cls), "/teacher/schedule/", `/t/?id=${TCH}`, `/r/?id=${ROOM}`, "/teacher/handouts/", ...["overview", "words", "notes"].map((t) => `/s/?id=${STU}&tab=${t}`), `/print/handout/?class=${CLS}`, `/print/report/?class=${CLS}`, "/print/report/", `/print/report/?student=${STU}`, "/books/", "/learn/", "/learn/?tab=grammar", "/learn/?tab=vocab", "/learn/vocab/?day=1", `/s/?id=${STU}&tab=homework`, "/learn/?activity=ing", "/learn/?activity=to", "/learn/?activity=role", "/learn/?activity=parts", "/learn/?activity=prep", "/learn/?activity=verbs", "/learn/?activity=cats", "/learn/?activity=agree", "/learn/?activity=form", "/learn/?tab=history", "/vocab/?tab=history", `/s/?id=${STU}&tab=study`, "/vocab/", "/vocab/?tab=cards&day=2", "/print/words/?test=999999", "/teacher/class/?id=none", "/director/accounts/", ...(WT ? [`/print/words/?test=${WT}`] : [])],
   teacher: ["/teacher/", cls("students"), "/teacher/schedule/", "/teacher/handouts/", "/calendar/", "/bell/"],
-  student: ["/student/", "/calendar/"],
-  parent: ["/parent/", "/calendar/"],
+  student: ["/student/", "/student/?tab=record", "/print/report/", "/calendar/"],
+  parent: ["/parent/", "/print/report/", "/calendar/"],
 };
 
 // out/ 정적 서버 (trailingSlash 구조)

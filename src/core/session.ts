@@ -20,8 +20,10 @@ let lastUser: string | null | undefined; // undefined = 아직 모름
 
 /** 로그인한 사람이 바뀌면 앞사람의 미저장 입력과 조회 결과를 버린다 */
 function userChanged(id: string | null) {
-  if (lastUser && lastUser !== id) { dropDrafts(); void queryClient.cancelQueries(); queryClient.clear(); }
+  const other = !!lastUser && lastUser !== id;
+  if (other) { dropDrafts(); void queryClient.cancelQueries(); queryClient.clear(); }
   lastUser = id;
+  return other;
 }
 
 export async function loadProfile(): Promise<Profile | null> {
@@ -29,6 +31,9 @@ export async function loadProfile(): Promise<Profile | null> {
   if (!s.session) return (cached = null);
   if (cached && cached.user_id === s.session.user.id) return cached;
   const { data } = await supabase.from("profiles").select("*").eq("user_id", s.session.user.id).maybeSingle();
+  // 기다리는 사이 다른 사람으로 바뀌었으면 앞사람 것을 남기지 않는다
+  const { data: after } = await supabase.auth.getSession();
+  if (after.session?.user.id !== s.session.user.id) return loadProfile();
   return (cached = (data as Profile) ?? null);
 }
 
@@ -48,7 +53,7 @@ export function useProfile() {
     let alive = true;
     loadProfile().then((p) => alive && setProfile(p));
     const { data } = supabase.auth.onAuthStateChange((_, session) => {
-      userChanged(session?.user.id ?? null);
+      if (userChanged(session?.user.id ?? null)) setProfile(undefined); // 앞사람의 화면을 바로 지운다
       cached = undefined;
       loadProfile().then((p) => alive && setProfile(p));
     });

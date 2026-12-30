@@ -3,25 +3,30 @@ import "../handout/handout.css";
 import "./report.css";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { to, useProfile } from "@core";
+import { homeOf, to, useProfile } from "@core";
 import { BackLink, Button, EmptyState, LoadError } from "@ui";
 import { useAllClasses } from "@entities/class";
 import { useStudent } from "@entities/student";
-import { Shelf, useMonths } from "@features/report";
+import { FamilyReport, Shelf, useMonths, useOpened, usePublish } from "@features/report";
 
 export default function ReportPage() {
   return <Suspense><Gate /></Suspense>;
 }
 
 function Gate() {
-  const profile = useProfile();
+  const profile = useProfile(), params = useSearchParams();
   const router = useRouter();
   const staff = !!profile && (profile.role === "teacher" || profile.role === "director");
   useEffect(() => {
     if (profile === null) router.replace(to.login());
-    else if (profile && !staff) router.replace("/");
-  }, [profile, staff, router]);
-  return staff ? <View /> : <div className="ho-root" />;
+  }, [profile, router]);
+  useEffect(() => { if (profile && !staff) document.title = "성적표"; }, [profile, staff]);
+  if (!profile) return <div className="ho-root" />;
+  if (staff) return <View />;
+  // 학생과 학부모는 공개된 확정본만 읽는 다른 화면. 사람이나 자녀가 바뀌면 처음부터 다시 그린다
+  const [student, classId, month] = ["student", "class", "month"].map((k) => params.get(k) ?? "");
+  return <FamilyReport key={[profile.user_id, student, classId, month].join("|")} user={profile.user_id} student={student} classId={classId} month={month}
+    back={profile.role === "student" ? to.studentHome("record") : homeOf(profile.role)} />;
 }
 
 const STEP = 6; // 한 번에 펼치는 반과 달의 수
@@ -40,6 +45,8 @@ function Desk({ classId, student }: { classId: string; student: string }) {
   const [picked, setPicked] = useState<Set<string>>(new Set()), [many, setMany] = useState(STEP);
   const set = (keys: string[], on: boolean) => setPicked((old) => { const s = new Set(old); keys.forEach((k) => (on ? s.add(k) : s.delete(k))); return s; });
   const list = (months.data ?? []).filter((m) => !classId || m.classId === classId);
+  const page = list.slice(0, many), opened = useOpened(page), publish = usePublish();
+  const keys = [...picked], undo = keys.length > 0 && keys.every((k) => opened.get(k) === "open"); // 고른 것이 이미 모두 공개돼 있으면 거두기
   const nameOf = (id: string) => classes?.find((c) => c.id === id)?.name ?? id;
   const shown = [...new Set([...(months.data ?? []).map((m) => m.classId), ...(classId ? [classId] : [])])].map((id) => ({ id, name: nameOf(id) })).sort((a, b) => a.name.localeCompare(b.name));
   useEffect(() => { document.title = [student ? name : classId && nameOf(classId), "성적표"].filter(Boolean).join(" "); });
@@ -55,12 +62,14 @@ function Desk({ classId, student }: { classId: string; student: string }) {
           </select>
         )}
         <span className="sp" />
+        {publish.isError && <span role="alert" className="msg">저장 안 됨</span>}
+        <Button onClick={() => publish.mutate({ keys, open: !undo })} disabled={!picked.size || publish.isPending}>{undo ? "공개 취소" : "공개"}{picked.size > 0 && ` ${picked.size}명`}</Button>
         <Button className="primary" onClick={() => window.print()} disabled={!picked.size}>인쇄{picked.size > 0 && ` ${picked.size}명`}</Button>
       </div>
       {months.isError && !months.data && <LoadError onRetry={() => void months.refetch()} />}
       {months.data && !list.length && <EmptyState title="성적 없음" />}
       <div className="ho-scroll shelves">
-        {list.slice(0, many).map((m) => <Shelf key={`${m.classId}|${m.month}`} m={m} student={student || undefined} pick={{ on: picked, set }} />)}
+        {page.map((m) => <Shelf key={`${m.classId}|${m.month}`} m={m} student={student || undefined} pick={{ on: picked, set }} opened={opened} />)}
         {list.length > many && <div className="more"><Button onClick={() => setMany(many + STEP)}>더 보기</Button></div>}
       </div>
     </div>

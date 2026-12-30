@@ -55,3 +55,9 @@ test("성적이 있는 반과 달은 한 번씩, 최근 달부터", () => {
   const rows = [["C1", "2026-11-03"], ["C2", "2026-12-01"], ["C1", "2026-12-05"], ["C1", "2026-12-19"]].map(([class_id, date]) => ({ class_id, date }));
   assert.deepEqual(monthsOf(rows).map((m) => `${m.month} ${m.classId}`), ["2026-12 C1", "2026-12 C2", "2026-11 C1"]);
 });
+
+test("확정본에는 반평균이 없고 본인 점수를 평균처럼 적지 않는다", () => {
+  const s = { word: [R({ score: 40 })] };
+  assert.deepEqual(wordMean([{ ...T, avg: null }], s, "word"), { score: 40, avg: null, max: 40 });
+  assert.equal(versus(86, null), "");
+});

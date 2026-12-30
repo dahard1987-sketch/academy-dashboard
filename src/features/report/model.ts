@@ -2,7 +2,7 @@
 import { parseISO } from "@core";
 
 export type Content = { stem: string; box?: string[]; lines?: string[]; opts?: string[]; cols?: number; passage?: string[]; notes?: string[] };
-export type Item = { no: number; kind: string; topic: string | null; answer: string; points: number; content?: Content | null };
+export type Item = { no: number; kind: string; topic: string | null; answer?: string | null; points: number; content?: Content | null };
 export type PaperOut = { id: number; subject: string; max: number; entered: number; avg: number | null; item_list: Item[] };
 export type WordTest = { id: number; date: string; range: string; max: number | null; pass: number | null; sentence_max: number | null; sentence_pass: number | null; avg: number | null; sentence_avg: number | null };
 export type WordResult = { test_id: number; score: number | null; sentence_score: number | null; status: "taken" | "skipped" | "absent"; retest_result: string | null };
@@ -18,6 +18,8 @@ export type Pupil = {
 export type Report = {
   class: { id: string; name: string; teacher_name: string | null; honorific: "Mr." | "Ms." | null };
   from: string; to: string; sessions: string[]; word_tests: WordTest[]; papers: PaperOut[]; students: Pupil[];
+  /** 학생과 학부모용 확정본: 본인 한 줄뿐이고 반평균이 없다 */
+  own?: boolean;
 };
 
 export const examOf = (s: Pupil, p: PaperOut) => s.exams.find((e) => e.paper_id === p.id);
@@ -72,11 +74,11 @@ export function wordMean(tests: WordTest[], s: Pupil, kind: "word" | "sentence")
   const rows = tests.flatMap((t) => {
     const r = s.word.find((w) => w.test_id === t.id && w.status === "taken");
     const [score, max, avg] = kind === "word" ? [r?.score, t.max, t.avg] : [r?.sentence_score, t.sentence_max, t.sentence_avg];
-    return score == null || !max ? [] : [{ score, max, avg: avg ?? score }];
+    return score == null || !max ? [] : [{ score, max, avg }];
   });
   if (!rows.length) return null;
   const same = rows.every((r) => r.max === rows[0].max), k = (n: number, max: number) => (same ? n : (n / max) * 100);
-  return { score: mean(rows.map((r) => k(r.score, r.max)))!, avg: mean(rows.map((r) => k(r.avg, r.max))), max: same ? rows[0].max : 100 };
+  return { score: mean(rows.map((r) => k(r.score, r.max)))!, avg: rows.some((r) => r.avg === null) ? null : mean(rows.map((r) => k(r.avg!, r.max))), max: same ? rows[0].max : 100 };
 }
 
 const WORST = ["none", "partial", "done"];

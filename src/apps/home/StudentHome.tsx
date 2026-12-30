@@ -12,6 +12,7 @@ import { StudentHomework } from "@features/homework";
 import { ListeningShelf } from "@features/listening";
 import { useOnehourRate } from "@features/onehour";
 import { readingStat } from "@features/reading";
+import { CardRows } from "@features/report";
 import { StudyTime } from "@features/study";
 import { VocabShelf } from "@features/vocab";
 import { StudentWords } from "@features/words";
@@ -34,7 +35,7 @@ export function StudentHome({ me }: { me: Profile }) {
         <Tabs items={[{ value: "todo", label: "할 일" }, { value: "words", label: "단어장" }, { value: "record", label: "내 기록" }]} value={tab} className="border-b-0 pt-2"
           onChange={(t) => router.push(to.studentHome(t === "todo" ? undefined : t))} />
       </PageContainer></div>
-      {tab === "record" ? <Detail key={s.id} s={s} solve /> : tab === "words" ? <PageContainer size="small" className="py-6 sm:py-8"><VocabShelf key={s.id} student={s.id} /></PageContainer> : <Todo key={s.id} s={s} />}
+      {tab === "record" ? <Detail key={s.id} s={s} user={me.user_id} solve /> : tab === "words" ? <PageContainer size="small" className="py-6 sm:py-8"><VocabShelf key={s.id} student={s.id} /></PageContainer> : <Todo key={s.id} s={s} />}
     </>
   );
   return (
@@ -44,12 +45,12 @@ export function StudentHome({ me }: { me: Profile }) {
           <div className="flex gap-1.5 pb-4">{kids.data.map((k) => <Chip key={k.id} selected={k.id === s.id} onClick={() => setSid(k.id)}>{k.name_ko}{/* link-ok */}</Chip>)}</div>
         )}
       </PageHeader>
-      <Detail key={s.id} s={s} solve={false} />
+      <Detail key={s.id} s={s} user={me.user_id} solve={false} />
     </>
   );
 }
 
-function Detail({ s, solve }: { s: Student; solve: boolean }) {
+function Detail({ s, user, solve }: { s: Student; /** 로그인한 사람 */ user: string; solve: boolean }) {
   const base = useBase();
   const nowMin = useNowMin();
   const t = today();
@@ -87,6 +88,8 @@ function Detail({ s, solve }: { s: Student; solve: boolean }) {
           </div>
         </Card>
       </PageSection>
+
+      <CardRows user={user} student={s.id} frame={(x) => <PageSection title="성적표"><Card>{x}</Card></PageSection>} />
 
       {solve && (
         <PageSection title="온라인 학습">
