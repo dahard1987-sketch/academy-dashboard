@@ -1,25 +1,38 @@
-import { useEffect, useRef, type CSSProperties } from "react";
-import clsx from "clsx";
-import "./motion.css";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-const TONGUE = "M12 0C13 7 21 11 21 21c0 7-4 11-9 11s-9-4-9-11C3 15 7 13 8 8c2 2 3 3 3 5 2-3 2-8 1-13Z";
-const CORE = "M12 14c1 4 5 6 5 11 0 4-2 6-5 6s-5-2-5-6c0-4 4-6 5-11Z";
-/** 불꽃 하나. 겉은 주황, 속은 노랑 */
-export const Flame = ({ size, className, style }: { size: number; className?: string; style?: CSSProperties }) => (
-  <svg viewBox="0 0 24 32" width={size * 0.75} height={size} className={className} style={style} aria-hidden><path d={TONGUE} className="fill-[rgb(var(--fire))]" /><path d={CORE} className="fill-[rgb(var(--fire-core))]" /></svg>
-);
+const BASE = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/fx`; // 구글 Noto 움직이는 이모지, CC BY 4.0(public/fx/LICENSE.txt)
+const sizeOf = (n: number) => (n >= 10 ? 60 : n >= 5 ? 48 : 36);
 
-/** 진행 막대의 찬 부분에 붙은 불. 3부터 끝에 불꽃 하나, 5부터 막대를 따라 이어진 불길, 10부터 더 높다. 문제를 푸는 동안에는 멈춰 있고,
- *  맞힐 때 한 번 솟고 5의 배수에서 크게 타오른다. 끊기면 사그라든다. 막대 밖으로 넘쳐 그려도 자리는 차지하지 않는다 */
+/** 막대 끝에 붙은 불 하나. 연속 3부터 타고 5와 10에서 커진다. 맞힐 때마다 한 번 솟고 5의 배수에서는 크게 타오른다. 끊기면 꺼진다.
+ *  막대 밖으로 넘쳐 그려도 자리는 차지하지 않는다 */
 export function Fire({ n }: { n: number }) {
-  const last = useRef(0), out = n < 3 && last.current >= 3, size = out ? last.current : n;
-  useEffect(() => { last.current = n; }, [n]);
-  if (size < 3) return null;
-  const all = size >= 5, high = size >= 10;
+  const box = useRef<HTMLSpanElement>(null), old = useRef(n);
+  const [size, setSize] = useState(n >= 3 ? sizeOf(n) : 0); // 꺼지는 동안에도 남아 있는 크기
+  useEffect(() => { new Image().src = `${BASE}/fire.webp`; }, []); // 셋째 정답에서 늦지 않게 미리 받는다
+  useLayoutEffect(() => { if (n >= 3) setSize(sizeOf(n)); }, [n]);
+  useLayoutEffect(() => {
+    const was = old.current, el = box.current;
+    if (!size || !el || (n === was && n >= 3)) return;
+    old.current = n;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (n < 3) {
+      if (calm) { setSize(0); return; }
+      const out = el.animate([{ transform: "scale(1)", opacity: 1 }, { transform: "scale(0.2)", opacity: 0 }], { duration: 220, easing: "ease-in", fill: "forwards" });
+      out.onfinish = () => setSize(0);
+      return () => out.cancel();
+    }
+    if (calm) return;
+    if (n % 5 === 0) el.animate([{ transform: "scale(0.8)" }, { transform: "scale(2.5)", offset: 0.22, easing: "ease-in-out" }, { transform: "scale(2.3)", offset: 0.7, easing: "ease-in-out" }, { transform: "scale(1)" }], { duration: 1100, easing: "ease-out" });
+    else el.animate([{ transform: n === 3 ? "scale(0)" : "scale(1)" }, { transform: "scale(1.35)", offset: 0.5 }, { transform: "scale(1)" }], { duration: 300, easing: "ease-out" });
+  }, [n, size]);
+  if (!size) return null;
   return (
-    <span key={size} aria-hidden className={clsx("pointer-events-none absolute inset-x-1 bottom-1/2 h-0", out ? "vocab-die" : size % 5 ? "vocab-hop" : "vocab-flare")}>
-      {all && <span className="absolute inset-x-0 bottom-0" style={{ height: high ? 28 : 20 }}><span className="vocab-blaze absolute inset-0" /><span className="vocab-blaze vocab-blaze-in absolute inset-x-0 bottom-0 h-[60%]" /></span>}
-      <span className="absolute -bottom-1 right-0 translate-x-1/2"><Flame size={all ? (high ? 38 : 30) : 24} className="block" /></span>
+    <span ref={box} aria-hidden className="pointer-events-none absolute right-0 top-1/2 z-20 origin-[50%_30%]" style={{ width: size, height: size, marginRight: -size / 2, marginTop: -size * 0.62 }}>
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcSet={`${BASE}/fire-still.webp`} />
+        {/* eslint-disable-next-line @next/next/no-img-element -- 정적 배포라 그대로 쓴다 */}
+        <img src={`${BASE}/fire.webp`} alt="" className="block size-full max-w-none" />
+      </picture>
     </span>
   );
 }

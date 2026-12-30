@@ -1,0 +1,6 @@
+fire.webp, fire-still.webp
+Noto Emoji Animation, "Fire" (U+1F525), Google
+https://googlefonts.github.io/noto-emoji-animation/
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Changes: resized from 512 to 144 pixels and recompressed.

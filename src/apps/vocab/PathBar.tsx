@@ -18,7 +18,7 @@ export function PathBar({ steps, className, onColor, streak = 0 }: { steps: Step
   );
 }
 
-/** 막대의 찬 부분. 5연속부터 전체가 금빛이고 불꽃이 위로 넘친다 */
+/** 막대의 찬 부분. 5연속부터 전체가 불빛이고 끝에 불이 붙는다 */
 export function Fill({ at, tone, streak }: { at: number; tone: string; streak: number }) {
   return (
     <span className={clsx("relative block h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none", streak >= 5 ? "vocab-molten" : tone)} style={{ width: `${Math.max(at * 100, streak >= 3 ? 8 : 0)}%` }}>
